@@ -1,0 +1,72 @@
+name: BALTA dated close recovery December 2026
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/balta-close-recovery-20261203.yml']
+permissions:
+  contents: read
+concurrency:
+  group: balta-ai-paper-research
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.repository == 'baltazzadesign/market-dashboard' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 60837a2f48863e50f04da2b5421c50f8bb7f0d37
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Check dated plans, run the close worker and repeat the final close
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          KIS_APPKEY: ${{ secrets.KIS_APPKEY }}
+          KIS_APPSECRET: ${{ secrets.KIS_APPSECRET }}
+          KIS_BASE: ${{ secrets.KIS_BASE }}
+          MARKET_HOLIDAYS: ${{ vars.MARKET_HOLIDAYS }}
+        shell: bash
+        run: |
+          set -eu
+          for day in 2026-11-30 2026-12-01 2026-12-02 2026-12-02; do
+            export TARGET_DAY="$day"
+            plan="$RUNNER_TEMP/close-plan.log"
+            runlog="$RUNNER_TEMP/close-live.log"
+            export PLAN_FILE="$plan"
+            plan_result=0
+            node --import tsx scripts/balta-ai-research.ts --phase=close --date="$day" --dry-run > "$plan" 2>&1 || plan_result=$?
+            node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const entries=fs.readFileSync(process.env.PLAN_FILE,'utf8').split('\n')
+            .filter(s=>s.startsWith('[balta-ai] Dry run; no DB writes '))
+            .map(s=>JSON.parse(s.slice(s.indexOf('{'))));
+          const last=entries.at(-1);
+          if(last?.date!==process.env.TARGET_DAY || last?.details?.stage!=='completion')
+            throw Error('Dated price preflight did not reach completion: '+(last?.details?.reason??'unavailable'));
+          const cohorts={
+            '2026-11-30':['2026-11-30','2026-11-27','2026-11-25','2026-11-23'],
+            '2026-12-01':['2026-12-01','2026-11-30','2026-11-26','2026-11-24'],
+            '2026-12-02':['2026-12-02','2026-12-01','2026-11-27','2026-11-25']
+          };
+          const keys=last.details.storage.plannedKeys.balta_ai_outcomes??[];
+          for(const key of keys){
+            const [signal,strategy,code,h]=key.split(':');
+            const i=['0','1','3','5'].indexOf(h);
+            if(!['FLOW_V1','FLOW_ACCEL_V1'].includes(strategy)||!/^\d{6}$/.test(code)||
+               !Object.entries(cohorts).some(([exit,dates])=>exit<=process.env.TARGET_DAY&&dates[i]===signal))
+              throw Error('Unexpected outcome in dated plan');
+          }
+          console.log(process.env.TARGET_DAY,'planned outcomes:',keys.length,'price conflicts:',last.details.priceRevisionConflicts);
+          JS
+            live_result=0
+            node --import tsx scripts/balta-ai-research.ts --phase=close --date="$day" > "$runlog" 2>&1 || live_result=$?
+            echo "$day dry status $plan_result, live status $live_result"
+            if ! grep -q '"confirmedOutcomeWrites"' "$runlog"; then echo "Worker stopped before outcome verification"; exit 1; fi
+            grep -E '"(attempted|confirmedOutcomeWrites|unconfirmedOutcomeWrites|unavailable|sourceErrors|priceRevisionConflicts)": [0-9]+,?$' "$runlog" | head -8
+          done
