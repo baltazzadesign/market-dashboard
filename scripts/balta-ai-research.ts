@@ -63,10 +63,12 @@ async function runLog(date:string,phase:string,result:string,details:unknown){
     storage:{planned:paperStore.planned,verified:paperStore.verified,
       plannedKeys:paperStore.dryRun?paperStore.plannedKeys:undefined}};
   if(paperStore.dryRun){console.log('[balta-ai] Dry run; no DB writes',JSON.stringify({date,phase,result:'dry_run',evaluation:result,details:safeDetails}));return;}
-  // This legacy table has one row per date/phase. Preserve an earlier success
-  // when a later attempt fails; attempt diagnostics still go to Actions logs.
-  const previous=await db<{result:string}[]>('balta_ai_run_log?select=result&trade_date=eq.'+date+'&phase=eq.'+phase);
-  if(previous.some(r=>r.result==='complete')&&result!=='complete')return;
+  // Close attempts are journaled atomically by the database before preserving
+  // a previous success. The morning writer retains its existing behavior.
+  if(phase!=='close'){
+    const previous=await db<{result:string}[]>('balta_ai_run_log?select=result&trade_date=eq.'+date+'&phase=eq.'+phase);
+    if(previous.some(r=>r.result==='complete')&&result!=='complete')return;
+  }
   await db('balta_ai_run_log?on_conflict=trade_date,phase',{method:'POST',
     headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
     body:JSON.stringify({trade_date:date,phase,result,details:safeDetails,executed_at:new Date().toISOString()})});
