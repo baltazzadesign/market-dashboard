@@ -19,7 +19,8 @@ export function seoulDate(now: Date): string {
   return new Date(now.getTime()+9*3600000).toISOString().slice(0,10);
 }
 // GitHub does not supply an occurrence timestamp for cron. Our explicit policy is
-// the latest matching occurrence <= the ORIGINAL run.created_at, within 12 hours.
+// Morning selection keeps its 12-hour window. A close trigger can reconcile the
+// last elapsed close slot until the next day, using only frozen signals and bars.
 // Never use run_started_at (changes on rerun), the runner clock, or a previous
 // trading day fallback. Longer/ambiguous delays require a dated manual dispatch.
 export function resolveScheduledResearch(schedule: string, createdAt: string) {
@@ -33,7 +34,9 @@ export function resolveScheduledResearch(schedule: string, createdAt: string) {
     const slot=new Date(created); slot.setUTCHours(spec.hour,spec.minute,0,0);
     slot.setUTCDate(slot.getUTCDate()-day);
     if (slot.getTime()>created || !spec.days.includes(slot.getUTCDay())) continue;
-    if (created-slot.getTime()>12*3600000) throw new ResearchBoundaryError('SCHEDULE_DELAY_OUTSIDE_WINDOW');
+    const delay = created - slot.getTime();
+    if (spec.phase === 'close' ? delay >= 24 * 3600000 : delay > 12 * 3600000)
+      throw new ResearchBoundaryError('SCHEDULE_DELAY_OUTSIDE_WINDOW');
     return {phase:spec.phase,tradeDate:seoulDate(slot),scheduledAt:slot.toISOString(),runCreatedAt:createdAt,
       schedule,selection:'latest_schedule_before_original_run_creation' as const};
   }

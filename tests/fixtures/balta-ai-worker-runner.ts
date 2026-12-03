@@ -65,6 +65,7 @@ globalThis.fetch=async(input,options={})=>{
   return response({rt_cd:'0',output2:scenario==='missing-price'?[]:['20261027','20261028'].map(date=>({
     stck_bsop_date:date,...Object.fromEntries(['stck_oprc','stck_clpr','stck_hgpr','stck_lwpr'].map(k=>[k,scenario==='canonical'&&date==='20261027'?'100':'120'])),acml_vol:'10',
     ...(scenario==='close-revised'&&date==='20261027'?{stck_oprc:'100',stck_hgpr:'140',stck_lwpr:'70',stck_clpr:'110'}:{}),
+    ...(scenario==='halted'?{acml_vol:'0'}:{}),
   }))});
 };
 async function run(){
@@ -76,10 +77,14 @@ async function run(){
   }
   const {main}=await import('../../scripts/balta-ai-research');
   const args=['--phase=close','--date=2026-10-28',...(scenario==='dry-run'?['--dry-run']:[])];
-  const now=new Date(scenario==='early'?'2026-10-28T07:29:00Z':'2026-10-28T15:06:07Z');
+  const now=new Date(scenario==='early'?'2026-10-28T07:29:00Z':scenario==='provisional'?'2026-10-28T08:17:00Z':'2026-10-28T15:06:07Z');
   await main(args,now);
   const outcomes=tables.balta_ai_outcomes??[];
-  if(['early','lost-write','missing-price','revised'].includes(scenario)){
+  if(scenario==='provisional'){
+    assert.equal(outcomes.length,0);
+    assert.equal(tables.balta_ai_run_log[0].details.reason,'WAITING_FOR_VENDOR_DAILY_BARS');
+    assert.ok(posts.every(table=>table==='balta_ai_run_log'));
+  }else if(['early','lost-write','missing-price','revised','halted'].includes(scenario)){
     assert.equal(process.exitCode,1);
     assert.equal(outcomes.length,0);
     assert.equal(tables.balta_ai_run_log[0].result,'incomplete');

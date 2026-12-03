@@ -502,6 +502,10 @@ async function archivePortfolioBars(
 }
 
 async function close(date:string,now:Date){
+  if(closePriceStatus(date,now)==='provisional'){
+    await runLog(date,'close','incomplete',{reason:'WAITING_FOR_VENDOR_DAILY_BARS',priceStatus:'provisional'});
+    return;
+  }
   stage='load_signals';
   const prior=earliestDate(25,date);
   const signals=await db<Signal[]>('balta_ai_signals?select=trade_date,strategy,source_date,generated_at,picks&trade_date=gte.'+prior+'&trade_date=lte.'+date+'&order=trade_date.desc&limit=160');
@@ -528,6 +532,7 @@ async function close(date:string,now:Date){
   let attempted=0,pending=0,unavailable=0,sourceErrors=0,alreadyRecorded=0;
   const sourceFailures:{code:string;signalDate:string;reason:string}[]=[];
   const newlyWrittenOutcomeKeys=new Set<string>();
+  const expectedOutcomeKeys=new Set<string>();
   let simulationsRecorded=0,simulationUnavailable=0,stopFollowupsRecorded=0,followupUnavailable=0;
   const cache=new Map<string,Promise<StockBar[]>>();
   for(const signal of signals){
@@ -538,6 +543,8 @@ async function close(date:string,now:Date){
       const start=calendar.indexOf(signal.trade_date);
       if(start<0){unavailable+=4;continue;} // Missing exchange calendar: never invent a holding period.
       const horizons=[0,1,3,5];
+      for(const h of horizons)if(calendar[start+h])
+        expectedOutcomeKeys.add([signal.trade_date,signal.strategy,pick.code,h].join(':'));
       const due=horizons.filter(h=>Boolean(calendar[start+h])&&(
         !completed.has([signal.trade_date,signal.strategy,pick.code,h].join(':'))||
         !completedSims.has([signal.trade_date,signal.strategy,pick.code,h].join(':'))));
@@ -568,7 +575,10 @@ async function close(date:string,now:Date){
         priceConflictDetails.push({code:pick.code,signalDate:signal.trade_date,dates:reconciled.conflicts});
         continue; // Manual review/versioned price data is required; never mix bases.
       }
-      bars=reconciled.bars;
+      // Frozen OHLC supplies the price basis. A positive vendor volume confirms
+      // that a trade actually took place on the entry or exit date.
+      const tradedDays=new Set(bars.filter(b=>b.volume!==null && b.volume>0).map(b=>b.date));
+      bars=reconciled.bars.filter(b=>tradedDays.has(b.date));
       for(const b of bars){
        if(b.date<signal.trade_date||b.date>date||!calendar.includes(b.date))continue;
        const k=b.date+':'+pick.code;
@@ -630,6 +640,7 @@ async function close(date:string,now:Date){
   // Confirm outcomes with a DB read, not merely an insert-if-absent HTTP response.
   const confirmedOutcomes=await savedOutcomeKeys(prior);
   const missingOutcomeKeys=paperStore.dryRun?[]:[...newlyWrittenOutcomeKeys].filter(k=>!confirmedOutcomes.has(k));
+  const missingDue=paperStore.dryRun?0:[...expectedOutcomeKeys].filter(k=>!confirmedOutcomes.has(k)).length;
   const summary=await loadOutcomeRows(prior,undefined,date);
   const priorResults=await loadOutcomeRows(earliestDate(120,date),1,date);
   const preference=comparePairedDailyReturns(priorResults);
@@ -642,10 +653,12 @@ async function close(date:string,now:Date){
     return {horizon,count:r.length,mean_pct:avg,win_rate_pct:r.length?100*r.filter(x=>Number(x.return_pct)>0).length/r.length:null,
       interpretation:r.length<30?'LOW_SAMPLE_DO_NOT_OPTIMIZE':'DESCRIPTIVE_ONLY'};
   })]));
-  const incomplete=Boolean(sourceErrors||unavailable||simulationUnavailable||followupUnavailable||missingPortfolioMarks||benchmark.missing||missingOutcomeKeys.length||priceRevisionConflicts);
+  const incomplete=Boolean(missingDue||sourceErrors||unavailable||simulationUnavailable||followupUnavailable||missingPortfolioMarks||benchmark.missing||missingOutcomeKeys.length||priceRevisionConflicts);
   stage='completion';
   await runLog(date,'close',incomplete?'incomplete':'complete',{signals:signals.length,attempted,confirmedOutcomeWrites:paperStore.dryRun?0:attempted-missingOutcomeKeys.length,unconfirmedOutcomeWrites:missingOutcomeKeys.length,priceStatus:closePriceStatus(date,now),simulationsRecorded,simulationUnavailable,stopFollowupsRecorded,followupUnavailable,priceBarsArchived,missingPortfolioMarks,alreadyRecorded,pending,unavailable,sourceErrors,benchmark,comparison,
     preference,persistentPreference,liquidityPreference,cashPreference,sourceFailures,priceRevisionConflicts,priceConflictDetails,
+    expectedMatured:expectedOutcomeKeys.size,missingMatured:paperStore.dryRun?null:missingDue,
+    durationMs:Date.now()-Date.parse(String(runContext.startedAt)),
     sourcePriceRevisions:priceRevisionDetails.size,priceRevisionDetails:[...priceRevisionDetails.values()],
     caution:'OHLC simulated stops/takes are not executable fills. No official commissions, tax or slippage charged in stored gross results; only hypothetical net estimates on dashboard.'});
   console.log(JSON.stringify({date,phase:'close',dryRun:paperStore.dryRun,attempted,confirmedOutcomeWrites:paperStore.dryRun?0:attempted-missingOutcomeKeys.length,unconfirmedOutcomeWrites:missingOutcomeKeys.length,priceStatus:closePriceStatus(date,now),simulationsRecorded,simulationUnavailable,stopFollowupsRecorded,followupUnavailable,priceBarsArchived,missingPortfolioMarks,alreadyRecorded,pending,unavailable,sourceErrors,benchmark,comparison,preference,persistentPreference,liquidityPreference,cashPreference},null,2));

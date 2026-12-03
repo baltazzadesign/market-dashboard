@@ -40,8 +40,16 @@ test('target absolute cutoff, future and invalid dates, unverified year fail clo
 test('unknown cron, malformed timestamp and delays beyond the inference window fail',()=>{
   assert.throws(()=>resolveScheduledResearch('0 8 * * *','2026-10-28T15:06:07Z'),/UNKNOWN/);
   assert.throws(()=>resolveScheduledResearch('17 8 * * 1-5','2026-10-28T15:06:07'),/INVALID/);
-  assert.throws(()=>resolveScheduledResearch('17 8 * * 1-5','2026-10-28T20:17:01Z'),/OUTSIDE_WINDOW/);
+  assert.throws(()=>resolveScheduledResearch('37 22 * * 0-4','2026-10-28T11:00:00Z'),/OUTSIDE_WINDOW/);
   assert.throws(()=>resolveScheduledResearch('17 8 * * 1-5','2026-10-31T15:00:00Z'),/OUTSIDE_WINDOW/);
+});
+test('late close reconciles the last elapsed slot with an immutable date',()=>{
+  for (const [cron,created,day] of [
+    ['17 8 * * 1-5','2026-11-30T21:25:00Z','2026-11-30'],
+    ['47 9 * * 1-5','2026-11-30T22:55:00Z','2026-11-30'],
+    ['17 8 * * 1-5','2026-12-02T05:47:00Z','2026-12-01'],
+    ['47 9 * * 1-5','2026-12-02T07:17:00Z','2026-12-01'],
+  ]) assert.equal(resolveScheduledResearch(cron,created).tradeDate,day);
 });
 test('workflow resolver reads original metadata on rerun and writes a fixed target',()=>{
   const dir=mkdtempSync(join(tmpdir(),'balta-context-')),output=join(dir,'output');
