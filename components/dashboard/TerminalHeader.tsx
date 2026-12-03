@@ -116,6 +116,20 @@ export default function TerminalHeader() {
     setMenu(mode);
   }
 
+  function accountTools() {
+    return <div className={styles.accountTools}>
+      {member && <MemberHeaderStatus member={member}/>}
+      <nav aria-label="개인 도구 및 더보기" className={styles.accountLinks}>
+        {accountLinks.map(link => link.href.endsWith('.html') ? <a key={link.href} href={link.href}>{link.label}</a> : pageLink(link))}
+      </nav>
+      <div className={styles.settings}>
+        <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
+        <button type="button" onClick={logout}><Icon name="logout"/>로그아웃</button>
+      </div>
+      {message && <p role="alert">{message}</p>}
+    </div>;
+  }
+
   return <>
     <header className={'terminal-header ' + styles.header}>
       <div className={'terminal-header-inner ' + styles.frame}>
@@ -166,15 +180,10 @@ export default function TerminalHeader() {
             </details>)}
           </nav>
         </>}
-        {member && <MemberHeaderStatus member={member}/>}
-        <nav aria-label="개인 도구 및 더보기" className={styles.accountLinks}>
-          {accountLinks.map(link => link.href.endsWith('.html') ? <a key={link.href} href={link.href}>{link.label}</a> : pageLink(link))}
-        </nav>
-        <div className={styles.settings}>
-          <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
-          <button type="button" onClick={logout}><Icon name="logout"/>로그아웃</button>
-        </div>
-        {message && <p role="alert">{message}</p>}
+        {menu === 'all' ? <details className={styles.accordion}>
+          <summary>내 정보 · 더보기<span className={styles.chevron} aria-hidden="true"/></summary>
+          {accountTools()}
+        </details> : accountTools()}
       </div>
     </Modal>
     {member && <PredictionNotifications key={member.id}/>}
