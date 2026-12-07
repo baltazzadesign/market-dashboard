@@ -17,6 +17,9 @@ async function handleWeatherRequest(request: Request, load: (id: string) => Prom
   if (!region) return Response.json({status:'unavailable',reason:'location_required',region:null}, {headers});
   let result: WeatherResult;
   try { result = await load(region.id); } catch { result = {status:'unavailable',reason:'upstream_error'}; }
+  if (result.status === 'unavailable' && result.retryAt !== undefined) {
+    Object.assign(headers, {'Retry-After': String(Math.max(1, Math.ceil((result.retryAt - Date.now()) / 1000)))});
+  }
   const body: WeatherPayload = {...result,region:{id:region.id,label:region.label,source:selected?'manual':'approximate'}};
   return Response.json(body, {status:result.status === 'ok' ? 200 : 503,headers});
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
-import { isWeatherFresh, precipitationLabels, WEATHER_REFRESH_MS, WEATHER_REGIONS, weatherParticleCount, type WeatherObservation, type WeatherPayload } from '@/lib/weather-model';
+import { isWeatherFresh, precipitationLabels, WEATHER_REFRESH_MS, WEATHER_RETRY_MS, WEATHER_REGIONS, weatherParticleCount, type WeatherObservation, type WeatherPayload } from '@/lib/weather-model';
 import styles from './WeatherWidget.module.css';
 
 const STORAGE_KEY = 'balta.weather.v1';
@@ -82,27 +82,37 @@ function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props)
   const requestVersion=useRef(0);
   useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(preferences));}catch{}},[preferences]);
   useEffect(()=>{
-    let disposed=false,timer:ReturnType<typeof setTimeout>|undefined,controller:AbortController|undefined,inFlight=false,lastAttempt=0;
+    let disposed=false,timer:ReturnType<typeof setTimeout>|undefined,controller:AbortController|undefined,inFlight=false,nextAttempt=0;
     const version=++requestVersion.current;
     const refresh=async()=>{
       if(disposed||document.hidden||inFlight)return;
-      if(lastAttempt && Date.now()-lastAttempt<WEATHER_REFRESH_MS)return;
-      inFlight=true;lastAttempt=Date.now();controller=new AbortController();
+      if(timer)clearTimeout(timer);
+      if(Date.now()<nextAttempt){timer=setTimeout(refresh,nextAttempt-Date.now());return;}
+      inFlight=true;controller=new AbortController();
+      let delay=WEATHER_RETRY_MS;
       const timeout=setTimeout(()=>controller?.abort(),12000);
       try{
         const response=await fetch('/api/weather'+(preferences.region==='auto'?'':'?region='+encodeURIComponent(preferences.region)),{cache:'no-store',signal:controller.signal});
         const next=await response.json() as WeatherPayload;
+        if(response.ok && next.status==='ok' && next.observation && isWeatherFresh(next.observation)){
+          delay=Math.min(WEATHER_REFRESH_MS,Date.parse(next.observation.validUntil)-Date.now());
+        }else if(next.reason==='location_required'){
+          delay=WEATHER_REFRESH_MS;
+        }else{
+          const retrySeconds=Number(response.headers.get('Retry-After'));
+          if(Number.isFinite(retrySeconds) && retrySeconds>0)delay=Math.min(WEATHER_REFRESH_MS,retrySeconds*1000);
+        }
         if(!disposed&&version===requestVersion.current){
           if(response.ok&&next.status==='ok'&&next.observation&&isWeatherFresh(next.observation)){setPayload(next);setExpired(false);}
           else {setPayload({status:'unavailable',region:next.region??null,reason:next.reason??'upstream_error'});setExpired(false);}
         }
       }catch{if(!disposed&&version===requestVersion.current)setPayload({status:'unavailable',region:null,reason:'upstream_error'});}
-      finally{clearTimeout(timeout);inFlight=false;if(!disposed){setLoading(false);timer=setTimeout(refresh,WEATHER_REFRESH_MS);}}
+      finally{clearTimeout(timeout);inFlight=false;if(!disposed){setLoading(false);nextAttempt=Date.now()+Math.max(1000,delay);if(!document.hidden)timer=setTimeout(refresh,Math.max(1000,delay));}}
     };
     const visibility=()=>{
       if(document.hidden){if(timer)clearTimeout(timer);return;}
       if(timer)clearTimeout(timer);
-      const remaining=WEATHER_REFRESH_MS-(Date.now()-lastAttempt);
+      const remaining=nextAttempt-Date.now();
       if(remaining<=0)void refresh();else timer=setTimeout(refresh,remaining);
     };
     void refresh();document.addEventListener('visibilitychange',visibility);
@@ -118,7 +128,7 @@ function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props)
   const observation=payload?.status==='ok'&&!expired?payload.observation:undefined;
   const fresh=observation&&isWeatherFresh(observation);
   const regionLabel=payload?.region?payload.region.label+(payload.region.source==='approximate'?' 인근':''):'';
-  const status=loading?'날씨 확인 중':fresh?`${regionLabel} · ${precipitationLabels[observation.precipitation]} · ${observation.temperatureC.toFixed(1)}°C`:payload?.reason==='location_required'?'날씨 · 지역 선택':expired?'날씨 갱신 대기':'날씨 확인 불가';
+  const status=loading?'날씨 확인 중':fresh?`${regionLabel} · ${precipitationLabels[observation.precipitation]} · ${observation.temperatureC.toFixed(1)}°C`:payload?.reason==='location_required'?'날씨 · 지역 선택':payload?.reason==='not_configured'?'날씨 확인 불가':([regionLabel,'날씨 갱신 대기'].filter(Boolean).join(' · '));
   const changeRegion=(region:string)=>{requestVersion.current++;setPayload(null);setExpired(false);setLoading(true);setPreferences(p=>({...p,region}));};
   return <>
     <div className={styles.strip} data-weather-status="true" data-export-ignore="true">
@@ -136,7 +146,7 @@ function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props)
         <p>선택한 도시 중심의 관측값이며, 같은 지역 안에서도 날씨가 다를 수 있습니다. 10분마다 확인합니다.</p>
         {fresh&&<p className={styles.observation}>관측 {new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(observation.observedAt))} KST<br/>1시간 강수량 {observation.precipitationMm===null?'확인 불가':`${observation.precipitationMm} mm`}</p>}
         {reduced&&<p>기기의 동작 줄이기 설정에 따라 애니메이션을 표시하지 않습니다.</p>}
-        {!fresh&&!loading&&<p role="status">최신 날씨를 확인할 때까지 효과를 잠시 쉽니다.</p>}
+        {!fresh&&!loading&&<p role="status">{payload?.reason==='location_required'?'날씨를 보려면 지역을 선택해 주세요.':'최신 관측값을 받으면 날씨 효과가 자동으로 다시 시작됩니다.'}</p>}
         <a href="https://apihub.kma.go.kr/apiList.do?seqApi=10" target="_blank" rel="noreferrer">자료: 기상청 초단기실황</a>
       </div>
     </Modal>

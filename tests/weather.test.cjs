@@ -105,6 +105,17 @@ test('shared cache separates cities/buckets, deduplicates concurrency and caches
   await server.getWeather('seoul');assert.equal(calls,1);await server.getWeather('busan');assert.equal(calls,2);
   time+=600000;fail=true;assert.equal((await server.getWeather('seoul')).status,'unavailable');assert.equal(calls,3);
   await server.getWeather('seoul');assert.equal(calls,3);await server.getWeather('arbitrary');assert.equal(calls,3);
+  const firstFailure=await server.getWeather('seoul');
+  assert.equal(firstFailure.retryAt,time+60000);
+  time+=59999;await server.getWeather('seoul');assert.equal(calls,3);
+  time++;fail=false;
+  const recovered=await Promise.all(Array.from({length:12},()=>server.getWeather('seoul')));
+  assert(recovered.every(r=>r.status==='ok'));assert.equal(calls,4);
+  time+=60000;await server.getWeather('seoul');assert.equal(calls,4);
+  time+=600000;fail=true;await server.getWeather('seoul');time+=60000;
+  const stillDown=await server.getWeather('seoul');
+  assert.equal(stillDown.retryAt,(Math.floor(time/600000)+1)*600000);
+  time+=60000;await server.getWeather('seoul');assert.equal(calls,6);
 });
 test('API validates location and returns private no-store, sanitized errors and correct region',async()=>{
   const route=load('app/api/weather/route.ts',{'@/lib/weather-model':model,'@/lib/weather-server':{getWeather:async()=>({status:'unavailable',reason:'not_configured'})}},{},'\nexport {handleWeatherRequest};');
@@ -114,6 +125,8 @@ test('API validates location and returns private no-store, sanitized errors and 
   for(const query of ['?region=unknown','?region=','?region=seoul&region=busan'])assert.equal((await route.handleWeatherRequest(new Request('https://example.test/api/weather'+query),get,false)).status,400);
   const response=await route.handleWeatherRequest(new Request('https://example.test/api/weather?region=seoul'),get,false);
   assert.equal(response.status,503);assert.equal(response.headers.get('Cache-Control'),'private, no-store');assert.equal((await response.json()).region.id,'seoul');assert.equal(calls,1);
+  const retry=await route.handleWeatherRequest(new Request('https://example.test/api/weather?region=seoul'),async()=>({status:'unavailable',reason:'upstream_error',retryAt:Date.now()+60000}),false);
+  assert.equal(retry.headers.get('Retry-After'),'60');
   const failed=await route.handleWeatherRequest(new Request('https://example.test/api/weather?region=busan'),async()=>{throw new Error('private');},false);
   assert.equal((await failed.json()).reason,'upstream_error');
 });

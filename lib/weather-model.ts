@@ -1,4 +1,5 @@
 export const WEATHER_REFRESH_MS = 10 * 60 * 1000;
+export const WEATHER_RETRY_MS = 60 * 1000;
 export const WEATHER_MAX_AGE_MS = 80 * 60 * 1000;
 export type Precipitation = 'none' | 'rain' | 'snow' | 'sleet';
 export type WeatherRegion = { id: string; label: string; lat: number; lon: number };
@@ -86,7 +87,7 @@ export type WeatherObservation = {
   observedAt: string; fetchedAt: string; validUntil: string;
 };
 export type WeatherFailure = 'not_configured' | 'upstream_error' | 'no_data' | 'stale';
-export type WeatherResult = {status:'ok'; observation:WeatherObservation} | {status:'unavailable'; reason:WeatherFailure};
+export type WeatherResult = {status:'ok'; observation:WeatherObservation} | {status:'unavailable'; reason:WeatherFailure; retryAt?:number};
 export type WeatherPayload = {
   region: {id:string; label:string; source:'manual'|'approximate'} | null;
   status: 'ok' | 'unavailable'; observation?: WeatherObservation;
