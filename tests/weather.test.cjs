@@ -50,7 +50,7 @@ test('missing key makes no upstream call',async()=>{
 test('server request uses official HTTPS and encodes decoding key exactly once',async()=>{
   let requested;
   const result=await kma.loadKmaWeather(region,'fixture+/%=',now,async url=>{requested=url;return fixture(url);});
-  assert.equal(requested.origin,'https://apis.data.go.kr');assert.equal(requested.searchParams.get('serviceKey'),'fixture+/%=');
+  assert.equal(requested.pathname,'/api/typ02/openApi/VilageFcstInfoService_2.0/getUltraSrtNcst');assert.equal(requested.origin,'https://apihub.kma.go.kr');assert.equal(requested.searchParams.get('authKey'),'fixture+/%=');
   assert.equal(result.status,'ok');assert.equal(result.observation.precipitation,'snow');assert.equal(result.observation.temperatureC,-2.5);
   assert.equal(JSON.stringify(result).includes('fixture'),false);assert.equal(model.isWeatherFresh(result.observation,now),true);
   assert.equal(model.isWeatherFresh(result.observation,now+600000),false);
@@ -62,7 +62,7 @@ test('all precipitation states parse independently of zero or subzero temperatur
   }
 });
 test('HTTP, timeout, XML/JSON, auth and quota errors fail closed without leaking details or retrying',async()=>{
-  for(const transport of [async()=>{throw new Error('serviceKey=private');},async()=>'<xml>private</xml>',async()=>({response:{header:{resultCode:'30',resultMsg:'private'}}}),async()=>({response:{header:{resultCode:'22'}}}),async()=>null]){
+  for(const transport of [async()=>{throw new Error('authKey=private');},async()=>'<xml>private</xml>',async()=>({response:{header:{resultCode:'30',resultMsg:'private'}}}),async()=>({response:{header:{resultCode:'22'}}}),async()=>null]){
     let count=0;const result=await kma.loadKmaWeather(region,'fixture',now,async url=>{count++;return transport(url);});
     assert.deepEqual(result,{status:'unavailable',reason:'upstream_error'});assert.equal(count,1);
   }

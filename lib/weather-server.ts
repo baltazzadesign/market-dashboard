@@ -10,7 +10,7 @@ const cachedWeather = unstable_cache(async (regionId: string, bucket: number): P
   const region = findWeatherRegion(regionId);
   if (!region) return {status:'unavailable',reason:'no_data'};
   return loadKmaWeather(region, process.env.KMA_API_KEY);
-}, ['balta-kma-weather-v1'], {revalidate:600});
+}, ['balta-kma-hub-weather-v2'], {revalidate:600});
 const pending = new Map<string, Promise<WeatherResult>>();
 export async function getWeather(regionId: string): Promise<WeatherResult> {
   if (!findWeatherRegion(regionId)) return {status:'unavailable',reason:'no_data'};

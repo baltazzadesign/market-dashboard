@@ -137,7 +137,7 @@ function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props)
         {fresh&&<p className={styles.observation}>관측 {new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(observation.observedAt))} KST<br/>1시간 강수량 {observation.precipitationMm===null?'확인 불가':`${observation.precipitationMm} mm`}</p>}
         {reduced&&<p>기기의 동작 줄이기 설정에 따라 애니메이션을 표시하지 않습니다.</p>}
         {!fresh&&!loading&&<p role="status">최신 날씨를 확인할 때까지 효과를 잠시 쉽니다.</p>}
-        <a href="https://www.data.go.kr/data/15084084/openapi.do" target="_blank" rel="noreferrer">자료: 기상청 초단기실황</a>
+        <a href="https://apihub.kma.go.kr/apiList.do?seqApi=10" target="_blank" rel="noreferrer">자료: 기상청 초단기실황</a>
       </div>
     </Modal>
   </>;

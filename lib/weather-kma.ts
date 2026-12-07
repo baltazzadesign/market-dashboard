@@ -5,12 +5,12 @@ type KmaItem = {baseDate?:unknown; baseTime?:unknown; nx?:unknown; ny?:unknown; 
 type KmaBody = {response?:{header?:{resultCode?:unknown};body?:{items?:{item?:KmaItem[]}}}};
 export type KmaTransport = (url: URL) => Promise<unknown>;
 
-// Native HTTPS avoids Next's fetch URL tracing/caching a URL containing serviceKey.
+// Native HTTPS avoids Next's fetch URL tracing/caching a URL containing authKey.
 // Never log/rethrow the raw request, upstream body or error (all may contain credentials).
 export const requestKma: KmaTransport = url => new Promise((resolve, reject) => {
   const request = get(url, {headers:{Accept:'application/json'}}, response => {
     let body = '';
-    if (response.statusCode !== 200) { response.resume(); reject(new Error('KMA unavailable')); return; }
+    if (response.statusCode !== 200) { console.warn("KMA weather HTTP status", response.statusCode); response.resume(); reject(new Error('KMA unavailable')); return; }
     response.setEncoding('utf8');
     response.on('data', (chunk: string) => { body += chunk; if (body.length > 100000) request.destroy(new Error('KMA unavailable')); });
     response.on('end', () => { try { resolve(JSON.parse(body)); } catch { reject(new Error('KMA unavailable')); } });
@@ -30,7 +30,11 @@ function numeric(value: unknown) {
 function parse(data: unknown, base: ReturnType<typeof kmaBaseTime>, grid: ReturnType<typeof toKmaGrid>, now: number): WeatherResult {
   const response = (data as KmaBody | null)?.response;
   if (String(response?.header?.resultCode) === '03') return {status:'unavailable',reason:'no_data'};
-  if (String(response?.header?.resultCode) !== '00') return {status:'unavailable',reason:'upstream_error'};
+  if (String(response?.header?.resultCode) !== '00') {
+    const code = String(response?.header?.resultCode);
+    console.warn('KMA weather result', /^[0-9]{2}$/.test(code) ? code : 'unexpected_format');
+    return {status:'unavailable',reason:'upstream_error'};
+  }
   const items = response?.body?.items?.item;
   if (!Array.isArray(items) || !items.length) return {status:'unavailable',reason:'no_data'};
   const matching = items.filter(i => i.baseDate === base.baseDate && i.baseTime === base.baseTime && Number(i.nx) === grid.nx && Number(i.ny) === grid.ny);
@@ -52,8 +56,8 @@ export async function loadKmaWeather(region: WeatherRegion, key: string | undefi
   // At most one previous-hour fallback, only when the current observation has not arrived.
   for (let attempt = 0; attempt < 2; attempt++) {
     const base = kmaBaseTime(now - attempt * 3600000);
-    const url = new URL('https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst');
-    url.search = new URLSearchParams({serviceKey:key.trim(),pageNo:'1',numOfRows:'20',dataType:'JSON',base_date:base.baseDate,base_time:base.baseTime,nx:String(grid.nx),ny:String(grid.ny)}).toString();
+    const url = new URL('https://apihub.kma.go.kr/api/typ02/openApi/VilageFcstInfoService_2.0/getUltraSrtNcst');
+    url.search = new URLSearchParams({authKey:key.trim(),pageNo:'1',numOfRows:'20',dataType:'JSON',base_date:base.baseDate,base_time:base.baseTime,nx:String(grid.nx),ny:String(grid.ny)}).toString();
     try {
       const result = parse(await transport(url), base, grid, now);
       if (result.status === 'ok' || result.reason !== 'no_data' || attempt === 1) return result;
