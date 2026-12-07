@@ -1,5 +1,6 @@
 "use client";
 import PredictionNotifications from './PredictionNotifications';
+import WeatherWidget from './WeatherWidget';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -64,6 +65,7 @@ export default function TerminalHeader() {
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const [menu, setMenu] = useState<'account' | 'all' | null>(null), [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState(''), [soft, setSoft] = useState(false), [message, setMessage] = useState('');
+  const [weatherSettingsOpen, setWeatherSettingsOpen] = useState(false);
   const activeGroup = groups.find(group => group.sections.some(section => section.links.some(link => isCurrent(path, link.href))));
 
   useEffect(() => { try { const value = localStorage.getItem('balta.soft-dark') === '1'; setSoft(value); document.documentElement.dataset.terminalContrast = value ? 'soft' : 'black'; } catch {} }, []);
@@ -124,6 +126,7 @@ export default function TerminalHeader() {
       </nav>
       <div className={styles.settings}>
         <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
+        <button type="button" onClick={()=>{setMenu(null);setWeatherSettingsOpen(true);}}><Icon name="settings"/>날씨 설정</button>
         <button type="button" onClick={logout}><Icon name="logout"/>로그아웃</button>
       </div>
       {message && <p role="alert">{message}</p>}
@@ -165,6 +168,7 @@ export default function TerminalHeader() {
         </div>
       </div>
     </header>
+    <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
     <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog}>
       <div className={styles.menuContent}>
         {menu === 'all' && <>
