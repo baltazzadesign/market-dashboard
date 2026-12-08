@@ -1,6 +1,8 @@
 "use client";
 import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
+import { MotionSettings } from './LiveInterface';
+import { MemberCelebration } from './LiveEffects';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -125,6 +127,7 @@ export default function TerminalHeader() {
         {accountLinks.map(link => link.href.endsWith('.html') ? <a key={link.href} href={link.href}>{link.label}</a> : pageLink(link))}
       </nav>
       <div className={styles.settings}>
+        <MotionSettings/>
         <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
         <button type="button" onClick={()=>{setMenu(null);setWeatherSettingsOpen(true);}}><Icon name="settings"/>날씨 설정</button>
         <button type="button" onClick={logout}><Icon name="logout"/>로그아웃</button>
@@ -190,6 +193,6 @@ export default function TerminalHeader() {
         </details> : accountTools()}
       </div>
     </Modal>
-    {member && <PredictionNotifications key={member.id}/>}
+    {member && <><PredictionNotifications key={member.id}/><MemberCelebration member={member}/></>}
   </>;
 }

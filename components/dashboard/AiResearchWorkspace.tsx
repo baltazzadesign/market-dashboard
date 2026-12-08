@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import { ResearchRadar, MotionValue } from './LiveEffects';
 import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
@@ -109,6 +110,7 @@ export default function AiResearchWorkspace(){
       </div>
     </div>
 
+    <ResearchRadar runs={runs} loading={loading} error={!!error} observations={stats.observations}/>
     <div className={styles.controls}>
       <div className={styles.buttonGroup} aria-label="조회 기간">
         {periods.map(v=><button key={v} aria-pressed={days===v} className={days===v?styles.active:''} onClick={()=>setDays(v)}>{v}일</button>)}
@@ -134,8 +136,8 @@ export default function AiResearchWorkspace(){
     </div>}
 
     <div className={styles.metricGrid} aria-label="연구 성과 지표">
-      <div className={styles.metric}><span>수집된 후보 관측</span><strong>{error||loading?'—':nf.format(candidateCount)}<small>건</small></strong><p>전략별 선택 종목의 누적 관측 건수 · {dates.length}거래일</p></div>
-      <div className={styles.metric}><span>검증 완료</span><strong>{error||loading?'—':nf.format(stats.observations)}<small>건</small></strong><p>선택한 기간·전략·보유 기간의 평가 수</p></div>
+      <div className={styles.metric}><span>수집된 후보 관측</span><strong><MotionValue scope={String(days)+strategy} value={error||loading?'—':nf.format(candidateCount)}/><small>건</small></strong><p>전략별 선택 종목의 누적 관측 건수 · {dates.length}거래일</p></div>
+      <div className={styles.metric}><span>검증 완료</span><strong><MotionValue scope={String(days)+strategy+horizon} value={error||loading?'—':nf.format(stats.observations)}/><small>건</small></strong><p>선택한 기간·전략·보유 기간의 평가 수</p></div>
       <div className={styles.metric}><span>평균 모의 수익률</span><strong className={tone(stats.mean)}>{error||loading?'—':pct(stats.mean)}</strong><p>당일 시가 진입 가정 · 비용 및 슬리피지 미반영</p></div>
       <div className={styles.metric}><span>관측 승률</span><strong>{error||loading?'—':stats.winRate===null?'—':fixed(stats.winRate,1)+'%'}</strong><p>수익률 0% 초과 비율 · 검증 표본 기준</p></div>
     </div>
@@ -158,11 +160,11 @@ export default function AiResearchWorkspace(){
                   return [Number.isFinite(v)?pct(v):'—',String(name)];
                 }}/>
               <ReferenceLine y={0} stroke="#665d4a" strokeDasharray="3 5"/>
-              <Line name="동반 순매수" type="monotone" dataKey="baseline" stroke="#d6b36c" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
-              <Line name="순매수 가속" type="monotone" dataKey="acceleration" stroke="#76bdac" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
-              <Line name="5일 지속·상대 강도" type="monotone" dataKey="persistence" stroke="#a9a4ff" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
-              <Line name="거래대금 보정" type="monotone" dataKey="liquidity" stroke="#f0b278" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
-              <Line name="수급 + 현금흐름" type="monotone" dataKey="cash" stroke="#b0dc9b" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
+              <Line isAnimationActive={false} name="동반 순매수" type="monotone" dataKey="baseline" stroke="#d6b36c" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
+              <Line isAnimationActive={false} name="순매수 가속" type="monotone" dataKey="acceleration" stroke="#76bdac" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
+              <Line isAnimationActive={false} name="5일 지속·상대 강도" type="monotone" dataKey="persistence" stroke="#a9a4ff" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
+              <Line isAnimationActive={false} name="거래대금 보정" type="monotone" dataKey="liquidity" stroke="#f0b278" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
+              <Line isAnimationActive={false} name="수급 + 현금흐름" type="monotone" dataKey="cash" stroke="#b0dc9b" strokeWidth={2} connectNulls={false} dot={{r:2}} activeDot={{r:5}}/>
             </LineChart>
           </ResponsiveContainer>}
       </div>
@@ -192,8 +194,8 @@ export default function AiResearchWorkspace(){
               return [Number.isFinite(v)?pct(v):'—',String(name)];
             }}/>
             <ReferenceLine y={0} stroke="#665d4a" strokeDasharray="3 5"/>
-            <Line name="AI 선정 종목 평균" dataKey="stock" stroke="#d6b36c" type="monotone" strokeWidth={2} connectNulls={false} dot={{r:2}}/>
-            <Line name="대응 시장 지수 평균" dataKey="market" stroke="#78aefe" type="monotone" strokeWidth={2} connectNulls={false} dot={{r:2}}/>
+            <Line isAnimationActive={false} name="AI 선정 종목 평균" dataKey="stock" stroke="#d6b36c" type="monotone" strokeWidth={2} connectNulls={false} dot={{r:2}}/>
+            <Line isAnimationActive={false} name="대응 시장 지수 평균" dataKey="market" stroke="#78aefe" type="monotone" strokeWidth={2} connectNulls={false} dot={{r:2}}/>
           </LineChart>
         </ResponsiveContainer>}
       </div>

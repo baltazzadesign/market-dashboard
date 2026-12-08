@@ -1,6 +1,7 @@
 "use client";
 import {flowMarketNames} from '@/lib/market-flow-selection';
 import Link from 'next/link';
+import { PulseHeartbeat, MotionValue } from './LiveEffects';
 import { useEffect, useState } from 'react';
 import { formatNumber as n } from '@/lib/balta-model';
 import type { MarketPulse } from '@/lib/market-pulse';
@@ -15,7 +16,7 @@ export function PulseDial({ pulse }: { pulse: MarketPulse }) {
     <path d="M20 85 A62 62 0 1 1 140 85" fill="none" stroke="#222523" strokeWidth="13" strokeLinecap="round" pathLength="100"/>
     {score != null && <path d="M20 85 A62 62 0 1 1 140 85" fill="none" stroke="url(#terminal-gold-arc)" strokeWidth="13" strokeLinecap="round" pathLength="100" strokeDasharray={`${Math.max(.1, score)} 100`}/>}
     <text x="80" y="67" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text><text x="80" y="91" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
-  </svg></div><dl className="terminal-pulse-factors">{pulse.factors.map(f => <div key={f.name} title={f.detail}><dt>{f.name.replace(/.* 방향$/, '지수 방향').replace('외국인·기관 수급', '외인·기관').replace('시장폭 확산', '시장폭').replace('KOSPI·KOSDAQ 방향', '지수 방향').replace('장중 가속·변곡', '가속·변곡')}</dt><dd>{f.value == null ? '—' : n(50 + f.value * 50)}</dd></div>)}</dl></Link>;
+  </svg></div><dl className="terminal-pulse-factors">{pulse.factors.map(f => <div key={f.name} title={f.detail}><dt>{f.name.replace(/.* 방향$/, '지수 방향').replace('외국인·기관 수급', '외인·기관').replace('시장폭 확산', '시장폭').replace('KOSPI·KOSDAQ 방향', '지수 방향').replace('장중 가속·변곡', '가속·변곡')}</dt><dd><MotionValue value={f.value == null ? '—' : n(50 + f.value * 50)} scope={pulse.date+(pulse.market??'combined')}/></dd></div>)}</dl><PulseHeartbeat pulse={pulse}/></Link>;
 }
 export function StockRanking({ expanded = false, initialQuery = '' }: { expanded?: boolean; initialQuery?: string }) {
   const [sort, setSort] = useState('up'), [market, setMarket] = useState('all'), [query, setQuery] = useState(initialQuery);
@@ -67,5 +68,5 @@ export function NewsPanel({ expanded = false }: { expanded?: boolean }) {
   </section>;
 }
 export function IndicatorTable({ rows }: { rows: Quote[] }) {
-  return <section className="terminal-panel terminal-indicators"><div className="terminal-panel-heading"><h2>주요 환율</h2></div><div className="terminal-indicator-head"><span>통화</span><span>현재값 (원)</span><span>전일대비</span><span>등락률</span></div>{rows.map(row => <div className="terminal-indicator-row" key={row.code}><span title={row.asOf ? row.name + ' · 기준 ' + row.asOf : row.name + ' · 수신 대기'}>{row.name}</span><strong>{n(row.price, 2)}</strong><span className={(row.change ?? 0) > 0 ? 'positive' : (row.change ?? 0) < 0 ? 'negative' : ''}>{n(row.change, 2, true)}</span><span className={(row.rate ?? 0) > 0 ? 'positive' : (row.rate ?? 0) < 0 ? 'negative' : ''}>{row.rate == null ? '—' : n(row.rate, 2, true) + '%'}</span></div>)}<p className="terminal-source">단위 원 · 엔은 100엔 · 달러 외 동일 날짜 교차환율</p></section>;
+  return <section className="terminal-panel terminal-indicators"><div className="terminal-panel-heading"><h2>주요 환율</h2></div><div className="terminal-indicator-head"><span>통화</span><span>현재값 (원)</span><span>전일대비</span><span>등락률</span></div>{rows.map(row => <div className="terminal-indicator-row" key={row.code}><span title={row.asOf ? row.name + ' · 기준 ' + row.asOf : row.name + ' · 수신 대기'}>{row.name}</span><strong><MotionValue value={n(row.price, 2)} scope={row.code}/></strong><span className={(row.change ?? 0) > 0 ? 'positive' : (row.change ?? 0) < 0 ? 'negative' : ''}>{n(row.change, 2, true)}</span><span className={(row.rate ?? 0) > 0 ? 'positive' : (row.rate ?? 0) < 0 ? 'negative' : ''}>{row.rate == null ? '—' : n(row.rate, 2, true) + '%'}</span></div>)}<p className="terminal-source">단위 원 · 엔은 100엔 · 달러 외 동일 날짜 교차환율</p></section>;
 }

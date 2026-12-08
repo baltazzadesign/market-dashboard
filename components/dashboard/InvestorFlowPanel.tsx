@@ -1,4 +1,5 @@
 "use client";
+import { MotionValue } from './LiveEffects';
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatNumber, investorRowsCsv, minuteLabel, type MarketRow } from "@/lib/balta-model";
@@ -41,7 +42,7 @@ export default function InvestorFlowPanel({ rows, date, domain, loading = false,
       <div><button type="button" onClick={() => setSelected(investorCategories.map(c => c.key))}>모두 표시</button><button type="button" onClick={() => setSelected([])}>모두 숨김</button></div>
     </div>
     <div className={styles.values}>{investorCategories.map(c => <button key={c.key} type="button" aria-label={c.label + " 차트 표시"} aria-pressed={selected.includes(c.key)} onClick={() => toggle(c.key)}>
-      <span><i style={{ background: c.color }}/>{c.label}</span><strong style={{ color: c.color }}>{formatNumber(flow?.values[c.key], 0, true)}</strong>
+      <span><i style={{ background: c.color }}/>{c.label}</span><strong style={{ color: c.color }}><MotionValue value={formatNumber(flow?.values[c.key], 0, true)} scope={date+market+(hover??'latest')}/></strong>
     </button>)}</div>
     {loading ? <div className={styles.empty}>세부 수급 기록을 불러오는 중입니다.</div> : !hasAny ? <div className={styles.empty}><strong>표시할 세부 수급 기록이 없습니다.</strong><p>업데이트 후 수집된 기록부터 표시됩니다. 미수집·오류 값은 ‘—’로 표시합니다.</p></div> : !selected.length ? <div className={styles.empty}>위 항목 이름을 눌러 차트를 표시하세요.</div> : !hasSelected ? <div className={styles.empty}>선택한 항목은 이 구간에 수집된 값이 없습니다.</div> :
       <div className={styles.plot} style={plotHeight===undefined?undefined:{height:plotHeight}} data-investor-plot onMouseLeave={() => setHover(null)}>

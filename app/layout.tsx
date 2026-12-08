@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./terminal.css";
+import "./live-interface.css";
+import LiveInterface from '@/components/dashboard/LiveInterface';
+import { parseAdditionalHolidays } from '@/lib/market-calendar';
 import {FlowMarketProvider} from '@/components/dashboard/FlowMarketContext';
 import TerminalHeader from "@/components/dashboard/TerminalHeader";
 export const metadata: Metadata = {
@@ -10,5 +13,5 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body><FlowMarketProvider><TerminalHeader/>{children}</FlowMarketProvider></body></html>;
+  return <html lang="ko"><body><LiveInterface holidays={parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)}><FlowMarketProvider><TerminalHeader/>{children}</FlowMarketProvider></LiveInterface></body></html>;
 }
