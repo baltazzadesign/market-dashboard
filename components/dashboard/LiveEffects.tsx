@@ -13,15 +13,25 @@ import { Brand } from './Icon';
 
 export function MotionValue({ value, scope = '' }: { value: string; scope?: string }) {
   const { ref, active } = useMotionTarget<HTMLSpanElement>();
+  const current = useRef<HTMLSpanElement>(null);
+  const outgoing = useRef<HTMLSpanElement>(null);
   const previous = useRef({ value, scope });
   const { level } = useMotion();
   useEffect(() => {
     const before = previous.current; previous.current = { value, scope };
     if (!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
-    const animation = ref.current?.animate([{ opacity: .4, transform: level === 'HIGH' ? 'translateY(-5px)' : 'none', color: '#e9cc85' }, { opacity: 1, transform: 'none' }], { duration: level === 'HIGH' ? 460 : 180, easing: 'ease-out' });
-    return () => animation?.cancel();
-  }, [value, scope, active, level, ref]);
-  return <span className="balta-value" ref={ref}>{value}</span>;
+    const high = level === 'HIGH';
+    const options = { duration: high ? 360 : 180, easing: 'ease-out' };
+    const old = outgoing.current;
+    const enter = current.current?.animate([{ opacity: .45, transform: high ? 'translateY(90%)' : 'none', color: '#e9cc85' }, { opacity: 1, transform: 'none' }], options);
+    const leave = high && old ? old.animate([{ transform: 'none', opacity: .7 }, { transform: 'translateY(-100%)', opacity: 0 }], options) : null;
+    if (leave && old) {
+      old.textContent = before.value;
+      leave.onfinish = () => { old.textContent = ''; };
+    }
+    return () => { enter?.cancel(); leave?.cancel(); if (old) old.textContent = ''; };
+  }, [value, scope, active, level]);
+  return <span ref={ref} className="balta-roll"><span className="balta-value" ref={current}>{value}</span><span className="balta-roll-old" ref={outgoing} aria-hidden="true" data-export-ignore="true"/></span>;
 }
 
 export function PulseHeartbeat({ pulse }: { pulse: MarketPulse }) {

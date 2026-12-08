@@ -1,5 +1,8 @@
 /* BALTA live interface: decorations never capture input or enter exports. */
 .balta-value { display:inline-block; font-variant-numeric:tabular-nums; }
+.balta-roll { display:inline-block; position:relative; overflow:hidden; vertical-align:bottom; }
+.balta-roll-old { position:absolute; inset:0 auto auto 0; pointer-events:none; }
+@media print { .balta-roll-old { display:none!important; } .balta-roll .balta-value { transform:none!important; opacity:1!important; } }
 .balta-motion-settings { border:1px solid #55472f; border-radius:8px; padding:14px; margin:14px 0; min-width:0; grid-column:1/-1; }
 .balta-motion-settings legend { color:#e4c47f; padding:0 6px; font-size:12px; }
 .balta-motion-settings [role=group] { display:flex; gap:6px; }
@@ -51,9 +54,10 @@ html[data-market-session=closed] .balta-session-strip>span:first-child { color:#
 .balta-important-signal>span:last-child { margin-left:auto; color:#9ba291; }
 .balta-important-signal[data-running=true] { animation:balta-signal 3s ease-in-out infinite; }
 .balta-important-signal[hidden] { display:none; }
-html[data-market-session=preopen] .terminal-hero { background-image:radial-gradient(ellipse at 15% 100%,#d9aa3e0c,transparent 65%); }
-html[data-market-session=regular] .terminal-hero { background-image:radial-gradient(ellipse at 95% 50%,#e1c7730b,transparent 70%); }
-html[data-market-session=after] .terminal-hero { background-image:radial-gradient(ellipse at 95% 50%,#6f779915,transparent 70%); }
+.terminal-hero::after { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:var(--balta-session-light,none); }
+html[data-market-session=preopen] .terminal-hero { --balta-session-light:radial-gradient(ellipse at 15% 100%,#d9aa3e18,transparent 65%); }
+html[data-market-session=regular] .terminal-hero { --balta-session-light:radial-gradient(ellipse at 95% 50%,#e1c77312,transparent 70%); }
+html[data-market-session=after] .terminal-hero { --balta-session-light:radial-gradient(ellipse at 95% 50%,#6f779922,transparent 70%); }
 .balta-celebration { position:fixed; right:24px; bottom:24px; z-index:90; display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px); padding:18px 22px; border:1px solid #cfac62; background:#10170ff5; border-radius:10px; box-shadow:0 12px 45px #0008; pointer-events:none; }
 .balta-celebration>span { color:#edca77; font-size:27px; }
 .balta-celebration .brand-horizontal { width:85px!important; height:34px!important; object-fit:contain; }
@@ -66,7 +70,8 @@ html[data-market-session=after] .terminal-hero { background-image:radial-gradien
 html[data-daylight=night] .balta-ambient>i { box-shadow:0 0 4px #e8d5a5; opacity:.23; }
 .balta-sunlight { position:absolute; width:100%; height:400px; top:0; opacity:0; background:radial-gradient(ellipse at 15% 0,#e3b34b10,transparent 65%); }
 html[data-daylight=morning] .balta-sunlight { opacity:1; animation:balta-dawn 15s ease-in-out infinite alternate; }
-html[data-motion=HIGH] :is(.terminal-panel,.panel) { background-image:var(--balta-hover,none); }
+:where(.terminal-panel,.panel) { position:relative; }
+html[data-motion=HIGH] :is(.terminal-panel,.panel):hover::after { content:''; position:absolute; inset:0; border-radius:inherit; background:var(--balta-hover,none); pointer-events:none; }
 html:not([data-motion=OFF]) .breadth-bar>span { transition:width .65s cubic-bezier(.22,.68,0,1); }
 html[data-motion=HIGH] .brand { position:relative; overflow:hidden; }
 html[data-motion=HIGH] .brand::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(110deg,transparent 25%,#fce7b633 48%,transparent 65%); transform:translateX(-160%); animation:balta-shine 18s ease-in-out infinite; }

@@ -1,7 +1,7 @@
 # BALTA TOOL live interface — 2026-12-08
 
 Baseline: production/GitHub `ffcb657a66ca72bb8a125dac889fe618511bf3cb`.
-Implementation is isolated from existing staged investor-ranking work in `D:/market-dashboard` and the older December 3 recovery checkout.
+Implementation was developed in a clean worktree based on that production commit.
 
 ## Implemented surfaces
 
@@ -36,12 +36,12 @@ One shared IntersectionObserver serves component activity. A second observer mar
 
 - Next.js production build and standalone TypeScript check passed.
 - New files pass ESLint.
-- 148 tests passed across AI workers/research, weather, member ranks and motion policy. The 16 Market Pulse model tests also passed.
+- All 48 tests in the default suite passed, including Market Pulse, motion policy and the existing collector parser. The AI worker/research, weather, member rank and motion test command passed all 148 cases. Six motion cases are included in both runs.
 - Browser verification uses an isolated local fixture database and API responses; it never creates production accounts or modifies production data.
 - Browser checks cover PC/mobile, control persistence, reduced motion, hidden/offscreen suspension, request counts, changing numbers, fresh/stale/closed records, chart points, strong signals, five AI states, rank increase, successful login, and countdown.
 - Actual chart PNG download, print PDF creation, and the existing authenticated research PDF route's byte-preserving response are checked.
 
-The legacy `npm test` harness already omits `breadth-score` and related dependencies from its temporary compilation. Running the same suites directly also reveals an outdated legacy access-cookie expectation and a 391-minute chart expectation after the existing extension to 661 minutes; the collector parser test depends on harness-only instrumentation. None of those implementation files or tests are changed by this update. The relevant suites listed above pass independently.
+The default test harness includes the model dependencies imported by the current application. Research fixtures use member sessions and check both the 391-minute regular chart and the 661-minute extended chart.
 
 The existing server-side auth, AI worker, collection logic, Supabase migrations, GitHub workflow schedules, PNG/PDF implementation and dependency lockfile remain byte-identical to the baseline. Weather-key metadata was confirmed (`KMA_API_KEY`, production, sensitive, added December 7 KST); its value was not retrieved or logged.
 
