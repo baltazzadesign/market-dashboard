@@ -10,7 +10,11 @@ test('sector parser respects signs, zero, malformed rows and failed responses',(
 });
 test('overlay aligns minutes without bridging missing dates or fallback flows',()=>{
  const d='2026-09-09',rows=[row(d,'09:00',100,0),row(d,'09:02',110,20,'FALLBACK')];
- const price=overlayRows([{date:d,rows}],'kospi',true);assert.equal(price.length,391);assert.equal(price[1][d],null);assert.ok(Math.abs(price[2][d]!-10)<1e-8);
+ const price=overlayRows([{date:d,rows}],'kospi',true);
+ assert.equal(price.length,661);assert.equal(price.at(-1)?.minute,20*60);
+ const regular=overlayRows([{date:d,rows}],'kospi',true,'regular');
+ assert.equal(regular.length,391);assert.equal(regular.at(-1)?.minute,15*60+30);
+ assert.equal(price[1][d],null);assert.ok(Math.abs(price[2][d]!-10)<1e-8);
  const flow=overlayRows([{date:d,rows}],'foreignFlow',false);assert.equal(flow[0][d],0);assert.equal(flow[2][d],null);
 });
 test('sessions require exact boundaries and difference cumulative flow',()=>{

@@ -1,4 +1,5 @@
 "use client";
+import { PulseHeartbeat } from './LiveEffects';
 import {useFlowMarket} from './FlowMarketContext';
 import {flowMarketNames} from '@/lib/market-flow-selection';
 import { useEffect, useId, useMemo, useState } from 'react';
@@ -44,7 +45,7 @@ export default function MarketPulsePanel({ pulse, sectorStatus, warning = '' }: 
   const angle = Math.PI * (1 - (score ?? 50) / 100);
   const labels = ['시장폭', '외인·기관', '지수 방향', '섹터 강도', '가속·변곡'];
   return <section className="panel briefing-panel" aria-label="Market Pulse 2.0" style={{ overflow: 'hidden' }}>
-    <div style={{ padding: '18px 18px 14px' }}>
+    <PulseHeartbeat pulse={pulse}/><div style={{ padding: '18px 18px 14px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <h2 style={{ fontSize: 13, fontWeight: 650, letterSpacing: '-.02em' }}>Market Pulse <span style={{ color: 'var(--subtle)', fontSize: 10, marginLeft: 3 }}>2.0</span></h2>
         <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center', color, fontSize: 11, fontWeight: 650, padding: '3px 8px', border: '1px solid var(--border)', borderRadius: 5, background: 'var(--raised)' }}><i aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', background: color }}/>{pulse.regime}</span>

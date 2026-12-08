@@ -1,4 +1,5 @@
 "use client";
+import { ChartLatestPoint } from './LiveEffects';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, Brush, ComposedChart, ResponsiveContainer, CartesianGrid, XAxis, YAxis, Tooltip, ReferenceLine, ReferenceDot, ReferenceArea } from "recharts";
 import { type MarketRow, type MarketEvent, OPEN_MINUTE, REGULAR_CLOSE_MINUTE, CLOSE_MINUTE, minuteLabel, formatNumber, record, numeric, sourceLabel, breadthLabel } from "@/lib/balta-model";
@@ -186,7 +187,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
           {markerPoints.map(({ event, y, series }) => <ReferenceDot key={event.id} yAxisId={axisFor(series)} x={event.minute} y={y} r={3.5} fill={event.direction === "up" ? colors.red : event.direction === "down" ? colors.blue : colors.yellow} stroke="#0d0f12" strokeWidth={1.5}
             shape={props => <g><title>{event.time + " · " + event.label + " · " + event.message}</title><circle cx={props.cx} cy={props.cy} r={3.5} fill={props.fill} stroke="#0d0f12" strokeWidth={1.5}/></g>}/>)}
           {currentVisible && <ReferenceLine yAxisId="left" x={latest.minute} stroke="#aeb4bf" strokeOpacity={.3} strokeDasharray="2 5"/>}
-          {currentVisible && visible.map(s => { const value = valueForPlot(latest, s); return value === null ? null : <ReferenceDot key={s.key} yAxisId={axisFor(s)} x={latest.minute} y={value} r={3} fill={s.color} stroke="#0d0f12" strokeWidth={1.5}/>; })}
+          {currentVisible && visible.map(s => { const value = valueForPlot(latest, s); return value === null ? null : <ReferenceDot key={s.key} yAxisId={axisFor(s)} x={latest.minute} y={value} r={3} fill={s.color} stroke="#0d0f12" strokeWidth={1.5} shape={props => <ChartLatestPoint cx={props.cx} cy={props.cy} color={s.color} date={latest.date} time={latest.time} enabled={latest.session === "REGULAR" && (s.key.includes("Flow") ? latest.flowSource === "LIVE" : ["up", "down", "breadthScore", "diff", "upRatio", "downRatio"].includes(s.key) ? latest.breadthSource === "LIVE" : true)}/>}/>; })}
           {referenceMinute != null && referenceMinute >= domain[0] && referenceMinute <= domain[1] && <ReferenceLine yAxisId="left" x={referenceMinute} stroke="#ccd0d6" strokeDasharray="3 4" label={{ value: minuteLabel(referenceMinute), position: "insideTopRight", fill: "#dbe2ec", fontSize: 10 }}/>}
           {drag && dragMode === "zoom" && <ReferenceArea yAxisId="left" x1={Math.min(...drag)} x2={Math.max(...drag)} fill="#9caec7" fillOpacity={.15} stroke="#99a8bd" strokeOpacity={.45}/>}
         </ComposedChart>

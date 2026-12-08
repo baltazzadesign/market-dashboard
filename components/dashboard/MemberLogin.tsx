@@ -10,7 +10,7 @@ export default function MemberLogin({setup=false}:{setup?:boolean}){
  if((register||setup)&&data.password!==data.confirm){setError('비밀번호 확인이 일치하지 않습니다.');setBusy(false);return;}
  try{const r=await fetch('/api/auth/'+(setup?'setup':register?'register':'login'),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}),j=await r.json();if(!r.ok)throw Error(j.error);
  if(register){setRegister(false);setMessage('가입했습니다. 아이디와 비밀번호로 로그인하세요.');}
- else if(setup){location.assign('/login');}else location.assign('/');
+ else if(setup){location.assign('/login');}else {try{sessionStorage.setItem('balta.login-ready','1');}catch{}location.assign('/');}
  }catch(e){setError(e instanceof Error?e.message:'연결을 확인하세요.');}finally{setBusy(false);}}
 
  const title=setup?'관리자 초기 설정':register?'발타툴 회원가입':'발타툴 입장';

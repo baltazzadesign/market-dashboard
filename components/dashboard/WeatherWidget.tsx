@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { MotionSettings, useMotion } from './LiveInterface';
 import { Modal } from './Modal';
 import { isWeatherFresh, precipitationLabels, WEATHER_REFRESH_MS, WEATHER_RETRY_MS, WEATHER_REGIONS, weatherParticleCount, type WeatherObservation, type WeatherPayload } from '@/lib/weather-model';
 import styles from './WeatherWidget.module.css';
@@ -24,7 +25,7 @@ function subscribeMotion(callback:()=>void) {const media=window.matchMedia('(pre
 const motionSnapshot=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 type Particle = {x:number;y:number;speed:number;size:number;phase:number;rain:boolean};
 
-function WeatherCanvas({observation}:{observation:WeatherObservation}) {
+function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boolean}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current, context = canvas?.getContext('2d');
@@ -54,7 +55,7 @@ function WeatherCanvas({observation}:{observation:WeatherObservation}) {
       width=window.innerWidth;height=window.innerHeight;
       const dpr=Math.min(window.devicePixelRatio||1,1.5);
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);context.setTransform(dpr,0,0,dpr,0,0);
-      particles=Array.from({length:weatherParticleCount(observation.precipitationMm,width<=640)},(_,i)=>{
+      particles=Array.from({length:weatherParticleCount(observation.precipitationMm,low||width<=640)},(_,i)=>{
         const rain=observation.precipitation==='rain'||(observation.precipitation==='sleet'&&i%2===0);
         return {x:Math.random()*width,y:Math.random()*height,speed:rain?210+Math.random()*90:18+Math.random()*20,size:0.7+Math.random()*1.5,phase:Math.random()*Math.PI*2,rain};
       });
@@ -66,7 +67,7 @@ function WeatherCanvas({observation}:{observation:WeatherObservation}) {
     document.addEventListener('visibilitychange',start);motion.addEventListener('change',start);window.addEventListener('resize',resize);
     window.addEventListener('beforeprint',beforePrint);window.addEventListener('afterprint',afterPrint);
     return ()=>{stop();clearTimeout(expiry);document.removeEventListener('visibilitychange',start);motion.removeEventListener('change',start);window.removeEventListener('resize',resize);window.removeEventListener('beforeprint',beforePrint);window.removeEventListener('afterprint',afterPrint);};
-  },[observation]);
+  },[observation,low]);
   return createPortal(<canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" data-weather-overlay="true" data-html2canvas-ignore="true" data-export-ignore="true"/>,document.body);
 }
 
@@ -76,6 +77,7 @@ export default function WeatherWidget(props:Props) {
 }
 
 function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props) {
+  const {level,visible}=useMotion();
   const [preferences,setPreferences]=useState<Preferences>(readPreferences);
   const [payload,setPayload]=useState<WeatherPayload|null>(null),[loading,setLoading]=useState(true),[expired,setExpired]=useState(false);
   const reduced=useSyncExternalStore(subscribeMotion,motionSnapshot,serverSnapshot);
@@ -136,10 +138,10 @@ function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props)
         <span className={styles.dot} aria-hidden="true"/><span aria-live="polite">{status}</span><span className={styles.settingsIcon} aria-hidden="true">⚙</span>
       </button>
     </div>
-    {preferences.enabled&&!reduced&&fresh&&observation.precipitation!=='none'&&<WeatherCanvas observation={observation}/>}
+    {preferences.enabled&&level!=='OFF'&&visible&&!reduced&&fresh&&observation.precipitation!=='none'&&<WeatherCanvas observation={observation} low={level==='LOW'}/>}
     <Modal open={settingsOpen} onClose={onCloseSettings} title="날씨 설정">
       <div className={styles.settings}>
-        <p className={styles.summary}>{status}</p>
+        <p className={styles.summary}>{status}</p><MotionSettings/>
         <label className={styles.toggle}><span>날씨 효과</span><input type="checkbox" checked={preferences.enabled} onChange={e=>setPreferences(p=>({...p,enabled:e.target.checked}))}/><strong>{preferences.enabled?'ON':'OFF'}</strong></label>
         <label className={styles.region}>날씨 지역<select value={preferences.region} onChange={e=>changeRegion(e.target.value)}><option value="auto">자동 · 접속 지역 인근</option>{WEATHER_REGIONS.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
         <p>자동 선택은 IP 기반의 대략적인 위치를 사용합니다. 정밀 위치 권한은 요청하지 않습니다. 실제 위치와 다르면 지역을 직접 선택해 주세요.</p>

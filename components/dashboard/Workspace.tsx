@@ -19,6 +19,7 @@ import { Metrics, FlowPanel, SignalPanel, SessionSummary } from "./Insights";
 import RecordsPanel, { downloadCsv, type RecordView } from "./RecordsPanel";
 import { chartNames as chartLabels, observedDomain, type ChartKind, type Domain } from "./chart-model";
 import DailyCommandCenter from "./DailyCommandCenter";
+import { MotionSettings } from './LiveInterface';
 import MarketPulsePanel, { useMarketPulse } from "./MarketPulse";
 import InvestmentDisclaimer from "./InvestmentDisclaimer";
 import MarketMovers from "./MarketMovers";
@@ -293,7 +294,7 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
       <div className="mobile-more-brand"><Brand/><span>시장을 읽고, 원칙으로 돌아갑니다.</span></div>
       <div className="mobile-more-grid"><Link href={"/replay?date="+date} onClick={()=>setModal(null)}><Icon name="chart"/><span><strong>시장 복기</strong><small>선택 날짜의 흐름 다시 보기</small></span></Link><a href="/baltagyeong.html"><Icon name="book"/><span><strong>발타경</strong><small>발타의 시장 원칙</small></span></a><Link href="/balta-jungyong" onClick={()=>setModal(null)}><Icon name="balance"/><span><strong>발타 중용</strong><small>33장으로 읽는 투자와 시장</small></span></Link><button onClick={()=>setModal("guide")}><Icon name="help"/><span><strong>지표 가이드</strong><small>데이터와 신호 읽는 법</small></span></button><button onClick={()=>setModal("settings")}><Icon name="settings"/><span><strong>화면 설정</strong><small>차트와 알림 설정</small></span></button><Link href="/disclaimer" onClick={()=>setModal(null)}><Icon name="shield"/><span><strong>책임면책고지</strong><small>투자 정보 이용 안내</small></span></Link></div>
     </div></Modal>
-    <Modal open={modal==="settings"} onClose={()=>setModal(null)} title="화면 설정"><div className="modal-content">
+    <Modal open={modal==="settings"} onClose={()=>setModal(null)} title="화면 설정"><div className="modal-content"><MotionSettings/>
       {([{key:"autoRefresh",title:"자동 갱신",text:"오늘 기록을 60초마다 갱신합니다. 숨겨진 탭에서는 잠시 쉽니다."},{key:"compare",title:"비교 차트",text:"시장 폭·비율과 개별 지수 차트를 함께 확인합니다."},{key:"markers",title:"차트 신호 표시",text:"시장폭·수급·지수 차트에 강한 신호와 자동 감지 변곡점을 표시합니다."},{key:"autoScale",title:"세로축 자동 조절",text:"끄면 시장 폭·수급 차트를 0 중심의 대칭 범위로 표시합니다."}] as const).map(item=><label className="settings-row" key={item.key}><span><strong>{item.title}</strong><p>{item.text}</p></span><input className="switch" type="checkbox" checked={settings[item.key]} onChange={e=>setSettings(old=>({...old,[item.key]:e.target.checked}))}/></label>)}
       <label className="settings-row"><span><strong>새 강한 신호 알림</strong><p>화면 갱신 중 새로 감지한 강한 신호만 알립니다. 과거 기록에는 알리지 않습니다.</p></span><input className="switch" type="checkbox" checked={settings.notifications} onChange={e=>void toggleNotifications(e.target.checked)}/></label><div className="settings-row"><span><strong>설정 저장</strong><p>선택한 화면 설정은 이 브라우저에 저장됩니다.</p></span><button className="button small" onClick={()=>setSettings(defaults)}>초기화</button></div><div className="toolbar" style={{marginTop:20,justifyContent:"space-between"}}><button className="button" onClick={()=>setModal("guide")}><Icon name="help" size={16}/>지표 가이드</button><button className="button ghost" onClick={logout} disabled={loggingOut}><Icon name="logout" size={16}/>로그아웃</button></div>
     </div></Modal>

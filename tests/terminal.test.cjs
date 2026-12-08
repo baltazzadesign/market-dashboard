@@ -15,7 +15,7 @@ function loader(overrides = {}) {
     const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
     const localRequire = name => {
       if (!name.startsWith('@/') && !name.startsWith('.')) return require(name);
-      let rel = name.startsWith('@/') ? name.slice(2) : path.relative(root, path.resolve(path.dirname(filename), name));
+      let rel = name.startsWith('@/') ? name.slice(2) : path.relative(root, path.resolve(path.dirname(filename), name)).split(path.sep).join('/');
       if (!rel.endsWith('.ts')) rel += '.ts';
       return load(rel);
     };
