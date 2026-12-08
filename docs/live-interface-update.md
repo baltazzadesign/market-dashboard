@@ -37,6 +37,7 @@ One shared IntersectionObserver serves component activity. A second observer mar
 - Next.js production build and standalone TypeScript check passed.
 - New files pass ESLint.
 - All 48 tests in the default suite passed, including Market Pulse, motion policy and the existing collector parser. The AI worker/research, weather, member rank and motion test command passed all 148 cases. Six motion cases are included in both runs.
+- Separate terminal and futures suites cover 17 and 21 cases. The terminal test loader normalizes Windows paths so its isolated Pulse and news fixtures resolve consistently.
 - Browser verification uses an isolated local fixture database and API responses; it never creates production accounts or modifies production data.
 - Browser checks cover PC/mobile, control persistence, reduced motion, hidden/offscreen suspension, request counts, changing numbers, fresh/stale/closed records, chart points, strong signals, five AI states, rank increase, successful login, and countdown.
 - Actual chart PNG download, print PDF creation, and the existing authenticated research PDF route's byte-preserving response are checked.
