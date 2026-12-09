@@ -6,3 +6,18 @@
 @media(prefers-reduced-motion:reduce){.loadingDot{animation:none}}
 
 .resizeHint{margin-left:auto;font-size:10px;color:#8e9e80}@media(max-width:620px){.resizeHint{display:none}}
+
+/* Neutral analysis chrome; leave investor series and signed values unchanged. */
+.hero,.quote>div,.closePrice,.dayValues>div,.basisNote { border-color:var(--border); }
+.hero h1,.quote h2,.chartHeading h2,.sideCard h2,.closePrice strong { color:var(--foreground); }
+.hero p,.searchBox label,.quote>div>span,.quote>strong small,.sideSubtitle,.chartCaption,.basis p,.fetched,.footer,.detailInvestors summary small { color:var(--muted); }
+.chartCard,.sideCard,.searchBox form,.results { background:var(--surface); border-color:var(--border); border-radius:var(--radius); }
+.searchInput,.segment,.toolbar,.detailInvestors,.total,.daily,.refresh,.sideHeading button { border-color:var(--border); }
+.searchInput input,.segment,.refresh { background:var(--background); color:var(--foreground); }
+.searchInput button { background:var(--accent); color:#16130d; }
+.results button:hover,.results button[aria-selected=true],.investor:hover { background:var(--hover); }
+.segment button { color:var(--muted); border-color:var(--border); }
+.segment button[aria-pressed=true] { background:var(--raised); color:var(--accent); box-shadow:none; }
+.tooltip { background:var(--raised); border-color:var(--border); color:var(--foreground); }
+.detailInvestors .investor { background:var(--raised); border-color:var(--border); }
+@media(max-width:620px){.searchInput input{font-size:16px}.searchInput button{min-height:44px}.segment button,.daily{min-height:36px}}
