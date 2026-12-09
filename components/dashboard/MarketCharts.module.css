@@ -76,3 +76,18 @@
  .flowTools :global(.segmented button) { flex:1; min-height:40px; padding:7px 9px; font-size:13px; }
  .flowTools > :global(.button), .flowTools > :global(.filter-select) { font-size:13px; }
 }
+/* Keep the plot and its numeric readout visually dominant. */
+.chart :global(.chart-readout) { border-color:var(--border); }
+.chart :global(.chart-readout-meta),.axisUnit,.comparisonTools>span,.boardStatus { color:var(--muted); }
+.chart :global(.series-card strong) { letter-spacing:-.015em; }
+.boardGrid:global(.chart-board-grid)>:global(.panel) { background:var(--surface); border-color:var(--border); }
+.boardGrid:global(.chart-board-grid) :global(.panel-title) { color:var(--foreground); }
+.boardGrid:global(.chart-board-grid) :global(.chart-frame.compact) { background:var(--surface); }
+.boardToolbar :global(.button[aria-pressed=true]),.flowTools>:global(.button[aria-pressed=true]) { background:var(--raised); border-color:var(--accent); color:var(--accent); }
+@media(max-width:680px){
+  .chart :global(.chart-readout) { padding-inline:12px; }
+  .chart :global(.chart-values) { gap:8px 12px; }
+  .chart :global(.chart-control-group .button) { min-height:36px; }
+  .chart :global(.chart-control-group .button.icon) { width:36px; }
+  .boardToolbar :global(.segmented) { flex-wrap:wrap; }
+}
