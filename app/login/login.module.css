@@ -71,3 +71,21 @@
 @media(prefers-reduced-motion:reduce){.artGlow{animation:none}.submit,.passwordField{transition:none}}
 
 .fields{border:0;padding:0;margin:0;min-width:0}.fields>.label:not(:first-child){margin-top:16px}.fields .label .passwordField{margin-top:9px}.switchMode{display:block;width:100%;border:0;background:none;color:#c4ad7e;min-height:44px;font-size:12px;margin-top:8px;cursor:pointer}.switchMode:hover{color:#f0d79e}.fields:disabled{opacity:.65}
+
+/* Preserve the signature artwork; simplify the sign-in form. */
+.shell { background:var(--background); color:var(--foreground); }
+.shell::before { opacity:.35; }
+.ambient { opacity:.07; }
+.artGlow { opacity:.45; }
+.introduction h1,.cardHeading h2 { color:var(--foreground); }
+.introduction h1>span { background:none; color:var(--accent); }
+.description,.cardDescription,.label,.foot,.features,.footer { color:var(--muted); }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 32px #0004; }
+.card::before { opacity:.25; }
+.lock { background:var(--raised); border-color:var(--border); border-radius:8px; }
+.passwordField { background:var(--background); border-color:var(--border); border-radius:6px; }
+.passwordField input { color:var(--foreground); }
+.passwordField input::placeholder { color:var(--subtle); }
+.passwordField input:-webkit-autofill { -webkit-text-fill-color:var(--foreground); -webkit-box-shadow:0 0 0 100px var(--background) inset; caret-color:var(--foreground); }
+.submit { background:var(--accent); border-color:var(--accent); color:#16130d; border-radius:6px; box-shadow:none; }
+.foot,.footer { border-color:var(--border); }
