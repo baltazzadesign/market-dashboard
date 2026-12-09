@@ -64,21 +64,21 @@ function measureBriefing(ctx: CanvasRenderingContext2D, briefing: ImageBriefing,
 }
 function drawBriefing(ctx: CanvasRenderingContext2D, briefing: ImageBriefing, layout: ReturnType<typeof measureBriefing>, y: number, width: number) {
   const x = PAD + 28, inner = width - 56;
-  ctx.fillStyle = '#111a10'; ctx.strokeStyle = '#947747'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#111316'; ctx.strokeStyle = '#30343b'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(PAD, y, width, layout.height, 8); ctx.fill(); ctx.stroke();
   let top = y + 24;
-  font(ctx, 23, 600); ctx.fillStyle = '#edd192'; ctx.fillText(briefing.title, x, top, inner);
-  font(ctx, 12); ctx.fillStyle = '#a7b395'; ctx.textAlign = 'right'; ctx.fillText(briefing.badge ?? '차트 기록 기반 · 자동 요약', PAD + width - 28, top + 5); ctx.textAlign = 'left';
-  top += 34; font(ctx, 15); ctx.fillStyle = '#a8b29d'; layout.subtitles.forEach(line => { ctx.fillText(line, x, top); top += 23; });
-  top += 20; font(ctx, 27, 600); ctx.fillStyle = '#e9d7a5'; layout.headline.forEach(line => { ctx.fillText(line, x, top); top += 38; });
+  font(ctx, 23, 600); ctx.fillStyle = '#e8e9ed'; ctx.fillText(briefing.title, x, top, inner);
+  font(ctx, 12); ctx.fillStyle = '#a3a8b2'; ctx.textAlign = 'right'; ctx.fillText(briefing.badge ?? '차트 기록 기반 · 자동 요약', PAD + width - 28, top + 5); ctx.textAlign = 'left';
+  top += 34; font(ctx, 15); ctx.fillStyle = '#a3a8b2'; layout.subtitles.forEach(line => { ctx.fillText(line, x, top); top += 23; });
+  top += 20; font(ctx, 27, 600); ctx.fillStyle = '#e8e9ed'; layout.headline.forEach(line => { ctx.fillText(line, x, top); top += 38; });
   top += 24;
   for (const section of layout.sections) {
-    font(ctx, 16, 600); ctx.fillStyle = '#c9bf91'; ctx.fillText(section.title, x, top + 2, 132);
-    font(ctx, 17); ctx.fillStyle = '#c2cbb6'; section.lines.forEach((line, i) => ctx.fillText(line, x + 150, top + i * 27));
+    font(ctx, 16, 600); ctx.fillStyle = '#c3a36b'; ctx.fillText(section.title, x, top + 2, 132);
+    font(ctx, 17); ctx.fillStyle = '#d0d3da'; section.lines.forEach((line, i) => ctx.fillText(line, x + 150, top + i * 27));
     top += Math.max(26, section.lines.length * 27) + 18;
   }
-  ctx.strokeStyle = '#3e4b33'; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + inner, top); ctx.stroke();
-  top += 18; font(ctx, 14); ctx.fillStyle = '#929f83'; layout.notes.forEach(line => { ctx.fillText(line, x, top); top += 22; });
+  ctx.strokeStyle = '#30343b'; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + inner, top); ctx.stroke();
+  top += 18; font(ctx, 14); ctx.fillStyle = '#a3a8b2'; layout.notes.forEach(line => { ctx.fillText(line, x, top); top += 22; });
 }
 function measureTable(ctx: CanvasRenderingContext2D, table: ImageTable, width: number) {
   const inner = width - 40, weight = table.columns.reduce((sum, c) => sum + (c.weight ?? 1), 0);
@@ -93,28 +93,28 @@ function measureTable(ctx: CanvasRenderingContext2D, table: ImageTable, width: n
   return { widths, subtitles, headings, headingHeight, rows, height: 72 + subtitles.length * 21 + headingHeight + rows.reduce((sum, r) => sum + r.height, 0) + 12 };
 }
 function drawTable(ctx: CanvasRenderingContext2D, table: ImageTable, layout: ReturnType<typeof measureTable>, y: number, width: number) {
-  ctx.fillStyle = '#0d120e'; ctx.strokeStyle = '#6c512b'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#111316'; ctx.strokeStyle = '#30343b'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(PAD, y, width, layout.height, 8); ctx.fill(); ctx.stroke();
   const x = PAD + 20;
-  font(ctx, 21, 600); ctx.fillStyle = '#edd192'; ctx.fillText(table.title, x, y + 18, width - 40);
-  font(ctx, 14); ctx.fillStyle = '#a1ab99'; layout.subtitles.forEach((line, i) => ctx.fillText(line, x, y + 48 + i * 21));
+  font(ctx, 21, 600); ctx.fillStyle = '#e8e9ed'; ctx.fillText(table.title, x, y + 18, width - 40);
+  font(ctx, 14); ctx.fillStyle = '#a3a8b2'; layout.subtitles.forEach((line, i) => ctx.fillText(line, x, y + 48 + i * 21));
   let top = y + 72 + layout.subtitles.length * 21;
   function cells(lines: string[][], header: boolean) {
     let left = x;
     lines.forEach((cell, i) => {
       ctx.textAlign = table.columns[i].align ?? 'left';
-      ctx.fillStyle = table.columns[i].color ?? (header ? '#c8bea1' : '#d5dbce');
+      ctx.fillStyle = table.columns[i].color ?? (header ? '#a3a8b2' : '#e8e9ed');
       cell.forEach((line, n) => ctx.fillText(line, ctx.textAlign === 'right' ? left + layout.widths[i] - 12 : left + 12, top + 12 + n * (header ? 22 : 24)));
       left += layout.widths[i];
     });
     ctx.textAlign = 'left';
   }
-  ctx.fillStyle = '#1a2117'; ctx.fillRect(x, top, width - 40, layout.headingHeight);
+  ctx.fillStyle = '#191c20'; ctx.fillRect(x, top, width - 40, layout.headingHeight);
   font(ctx, 15, 600); cells(layout.headings, true); top += layout.headingHeight;
   layout.rows.forEach((row, i) => {
-    if (i % 2 === 1) { ctx.fillStyle = '#111910'; ctx.fillRect(x, top, width - 40, row.height); }
+    if (i % 2 === 1) { ctx.fillStyle = '#15181c'; ctx.fillRect(x, top, width - 40, row.height); }
     font(ctx, 16); cells(row.cells, false); top += row.height;
-    ctx.strokeStyle = '#2c3727'; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + width - 40, top); ctx.stroke();
+    ctx.strokeStyle = '#30343b'; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + width - 40, top); ctx.stroke();
   });
 }
 function loadPlot(plot: ImagePlot, signal: AbortSignal): Promise<HTMLImageElement> {
@@ -167,41 +167,41 @@ export async function buildChartPNG(report: ChartImageReport, signal: AbortSigna
   const scale = Math.min(2, Math.sqrt(12_000_000 / (WIDTH * height)), 8192 / height);
   canvas.width = Math.floor(WIDTH * scale); canvas.height = Math.floor(height * scale);
   ctx.scale(scale, scale); ctx.textBaseline = 'top';
-  ctx.fillStyle = '#080c09'; ctx.fillRect(0, 0, WIDTH, height);
-  font(ctx, 15, 600); ctx.fillStyle = '#c7a967'; ctx.fillText('BALTATOOL  /  발타툴', PAD, 27);
-  font(ctx, 13); ctx.fillStyle = '#969c8f'; ctx.textAlign = 'right'; ctx.fillText('baltatool.com', WIDTH - PAD, 29); ctx.textAlign = 'left';
-  font(ctx, 30, 700); ctx.fillStyle = '#edd192'; ctx.fillText(report.title, PAD, 63, full);
-  font(ctx, 16); ctx.fillStyle = '#a6afa1'; headerLines.forEach((text, i) => ctx.fillText(text, PAD, 108 + i * 25));
+  ctx.fillStyle = '#08090b'; ctx.fillRect(0, 0, WIDTH, height);
+  font(ctx, 15, 600); ctx.fillStyle = '#c3a36b'; ctx.fillText('BALTATOOL  /  발타툴', PAD, 27);
+  font(ctx, 13); ctx.fillStyle = '#a3a8b2'; ctx.textAlign = 'right'; ctx.fillText('baltatool.com', WIDTH - PAD, 29); ctx.textAlign = 'left';
+  font(ctx, 30, 700); ctx.fillStyle = '#e8e9ed'; ctx.fillText(report.title, PAD, 63, full);
+  font(ctx, 16); ctx.fillStyle = '#a3a8b2'; headerLines.forEach((text, i) => ctx.fillText(text, PAD, 108 + i * 25));
   try {
     for (let i = 0; i < report.panels.length; i++) {
       signal.throwIfAborted();
       const panel = report.panels[i], p = placements[i], x = p.x + 20, inner = p.width - 40;
-      ctx.fillStyle = '#0d120e'; ctx.strokeStyle = '#6c512b'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#111316'; ctx.strokeStyle = '#30343b'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(p.x, p.y, p.width, p.height, 8); ctx.fill(); ctx.stroke();
-      font(ctx, 21, 600); ctx.fillStyle = '#edd192'; ctx.fillText(panel.title, x, p.y + 18, inner);
-      font(ctx, 14); ctx.fillStyle = '#a1ab99'; p.subtitles.forEach((text, n) => ctx.fillText(text, x, p.y + 48 + n * 21));
+      font(ctx, 21, 600); ctx.fillStyle = '#e8e9ed'; ctx.fillText(panel.title, x, p.y + 18, inner);
+      font(ctx, 14); ctx.fillStyle = '#a3a8b2'; p.subtitles.forEach((text, n) => ctx.fillText(text, x, p.y + 48 + n * 21));
       let top = p.y + 57 + p.subtitles.length * 21;
       const cell = inner / p.columns;
       panel.metrics.forEach((metric, n) => {
         const mx = x + n % p.columns * cell, my = top + Math.floor(n / p.columns) * 59;
-        font(ctx, 13); ctx.fillStyle = '#acb5a5'; ctx.fillText(metric.label, mx, my, cell - 12);
+        font(ctx, 13); ctx.fillStyle = '#a3a8b2'; ctx.fillText(metric.label, mx, my, cell - 12);
         font(ctx, 20, 600); ctx.fillStyle = metric.color; ctx.fillText(metric.value, mx, my + 20, cell - 12);
       });
       top += p.metricRows * 59;
       if (panel.plot) { const img = await loadPlot(panel.plot, signal); ctx.drawImage(img, x, top, inner, p.plotHeight); }
       else {
-        font(ctx, 16); ctx.fillStyle = '#a4ad9d';
+        font(ctx, 16); ctx.fillStyle = '#a3a8b2';
         const lines = wrap(ctx, panel.empty || '이 구간에 표시할 기록이 없습니다.', inner - 40);
         const offset = Math.max(12, (p.plotHeight - lines.length * 24) / 2);
         lines.forEach((text, n) => ctx.fillText(text, x + 20, top + offset + n * 24));
       }
       top += p.plotHeight + 10;
-      font(ctx, 14); ctx.fillStyle = '#9ca791'; p.notes.forEach((text, n) => ctx.fillText(text, x, top + n * 21));
+      font(ctx, 14); ctx.fillStyle = '#a3a8b2'; p.notes.forEach((text, n) => ctx.fillText(text, x, top + n * 21));
     }
     tables.forEach(({ table, layout, top }) => drawTable(ctx, table, layout, top, full));
     if (report.briefing && briefingLayout) drawBriefing(ctx, report.briefing, briefingLayout, briefingY, full);
-    ctx.strokeStyle = '#4c422e'; ctx.beginPath(); ctx.moveTo(PAD, y + 5); ctx.lineTo(WIDTH - PAD, y + 5); ctx.stroke();
-    font(ctx, 14); ctx.fillStyle = '#9ca791'; footerLines.forEach((text, i) => ctx.fillText(text, PAD, y + 24 + i * 23));
+    ctx.strokeStyle = '#30343b'; ctx.beginPath(); ctx.moveTo(PAD, y + 5); ctx.lineTo(WIDTH - PAD, y + 5); ctx.stroke();
+    font(ctx, 14); ctx.fillStyle = '#a3a8b2'; footerLines.forEach((text, i) => ctx.fillText(text, PAD, y + 24 + i * 23));
     signal.throwIfAborted();
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('이미지 파일을 만들지 못했습니다. 다시 시도해 주세요.')), 'image/png'));
   } finally { canvas.width = 0; canvas.height = 0; }
