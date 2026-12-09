@@ -2,9 +2,9 @@
 
 /* Shared Balta terminal tokens and landscape identity. */
 .shell{max-width:1440px;padding:28px 24px 72px;color:var(--foreground);font-family:var(--font-ui),sans-serif}
-.hero{position:relative;isolation:isolate;min-height:216px;padding:32px 36px;border:1px solid #6e542f80;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,#080b08f2 5%,#080b08b8 48%,#080b0844),url('/assets/balta-landscape-v2.webp') center 35%/cover;margin-bottom:24px}
+.hero{position:relative;isolation:isolate;min-height:136px;padding:32px 36px;border:1px solid #6e542f80;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,#080b08f2 5%,#080b08b8 48%,#080b0844),url('/assets/balta-landscape-v2.webp') center 35%/cover;margin-bottom:24px}
 .hero:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,#e4c17c,transparent)}
-.hero h1{font:700 36px/1.4 BaltaSerif,serif;color:#ecd08d;margin:14px 0 0;letter-spacing:-.04em}
+.hero h1{font:680 clamp(24px,2.2vw,34px)/1.25 var(--font-ui);color:var(--foreground);margin:14px 0 0;letter-spacing:-.04em}
 .hero h1>span{display:block;font:400 14px/1.6 var(--font-ui),sans-serif;letter-spacing:0;color:#ded8c4;margin-top:10px}
 .hero>.actions{max-width:410px;justify-content:flex-end}.hero .muted{margin-top:8px}
 .eyebrow{font-size:9px;color:#c6a25c;letter-spacing:.24em}
@@ -23,8 +23,8 @@
 .row>div{min-width:0}.title{font-size:16px!important;line-height:1.6;overflow-wrap:anywhere;color:#eee9d8!important;min-height:32px!important}
 .row>.muted,.row .muted{margin:9px 0 0;font-size:12px}.article{font-size:15px;color:#d9dacd;line-height:1.9}
 .author{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;vertical-align:middle;font-size:12px}
-.rankBadge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:#dbc99d;vertical-align:middle}
-.rankIcon{width:28px;height:32px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
+.rankBadge{padding:2px 7px;border:1px solid var(--border);border-radius:5px;background:var(--surface);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:#dbc99d;vertical-align:middle}
+.rankIcon{width:28px;height:32px;flex:none;object-fit:contain}
 .rankControl{display:flex;gap:12px;align-items:center}.rankControl .rankBadge>span{display:none}
 .notice{border:1px solid #735a2d70;border-left:3px solid #c39b51;background:linear-gradient(90deg,#34291877,#17190f);color:#c9bd9f;border-radius:6px;font-size:12px;padding:16px 20px}
 .table{margin-top:22px}.table table{min-width:760px}.table th{font-size:11px;letter-spacing:.04em;color:#a9956d;background:#a5802e0c;padding:13px 12px;font-weight:500}.table td{padding:18px 12px;border-color:#4d3c2255}.table td strong{color:#eee6d0;font-weight:550}.table td small{display:inline-block;margin-top:5px;color:#9b9d8f}.table tbody tr:hover{background:#a88c4b08}.table select{font-size:12px;min-height:38px}
@@ -33,7 +33,7 @@
 .empty{padding:68px 20px;color:#a3a58f;border-block:1px dashed #6e542f50;margin:24px 0;line-height:1.8}
 .form{gap:20px}.form label{color:#cfc2a3}.error{border-left:2px solid #d87965;background:#9c3c2914;padding:12px 16px;border-radius:4px}
 @media(max-width:900px){.hero{padding:26px;gap:24px;align-items:flex-start}.hero>.actions{max-width:240px}.ranks{grid-template-columns:repeat(5,minmax(0,1fr))}}
-@media(max-width:640px){.shell{padding:18px 14px 50px}.hero{padding:26px 20px;min-height:230px;background-position:65% center}.hero h1{font-size:29px}.hero>.actions{justify-content:flex-start;max-width:none;width:100%}.hero>.actions>.author{width:100%}.panel{padding:18px 14px}.sectionHeading{gap:8px}.sectionHeading h2{font-size:16px}.sectionHeading>span{font-size:7px;letter-spacing:.06em}.ranks{grid-template-columns:repeat(3,minmax(0,1fr))}.row{padding:18px 2px}.row .muted{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.actions input{flex:1;min-width:0;width:160px}.title{font-size:15px!important}.hero h1>span{font-size:13px}.notice{padding:14px}}
+@media(max-width:640px){.shell{padding:18px 14px 50px}.hero{padding:26px 20px;min-height:0;background-position:65% center}.hero h1{font-size:29px}.hero>.actions{justify-content:flex-start;max-width:none;width:100%}.hero>.actions>.author{width:100%}.panel{padding:18px 14px}.sectionHeading{gap:8px}.sectionHeading h2{font-size:16px}.sectionHeading>span{font-size:7px;letter-spacing:.06em}.ranks{grid-template-columns:repeat(3,minmax(0,1fr))}.row{padding:18px 2px}.row .muted{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.actions input{flex:1;min-width:0;width:160px}.title{font-size:15px!important}.hero h1>span{font-size:13px}.notice{padding:14px}}
 @media(prefers-reduced-motion:reduce){.shell button,.row{transition:none}}
 
 .adminBadge{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#e4bb68;font-size:11px}.adminBadge .rankIcon{width:24px;height:28px}.roleControl{display:flex;align-items:center;gap:10px}.roleControl .adminBadge>span{display:none}.adminLegend{display:flex;gap:24px;flex-wrap:wrap;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid #5d4b2d77}.adminLegend .rankIcon{width:32px;height:36px}
@@ -65,4 +65,4 @@
 .table th { background:var(--raised); }
 .table tbody tr:hover,.row:hover { background:var(--hover); }
 .notice { background:var(--surface); border-color:var(--border); border-left-color:var(--accent); color:var(--muted); }
-@media(max-width:620px){.shell input,.shell textarea,.shell select{font-size:16px}.shell button,.link{min-height:40px}}
+@media(max-width:620px){.shell input,.shell textarea,.shell select{font-size:16px}.shell button,.link{min-height:44px}}

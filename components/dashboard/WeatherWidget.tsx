@@ -82,7 +82,7 @@ function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boo
     const start = () => {stop();if(allowed()){canvas.dataset.running='true';frame=requestAnimationFrame(draw);}};
     const resize = () => {
       width=window.innerWidth;height=window.innerHeight;
-      const dpr=Math.min(window.devicePixelRatio||1,1.5);
+      const dpr=Math.min(window.devicePixelRatio||1,low ? 1 : 1.5);
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);context.setTransform(dpr,0,0,dpr,0,0);
       particles=Array.from({length:weatherParticleCount(observation.precipitationMm,low||width<=640)},(_,i)=>{
         const rain=observation.precipitation==='rain'||(observation.precipitation==='sleet'&&i%2===0);

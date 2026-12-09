@@ -157,7 +157,7 @@ export default function TerminalHeader() {
           {quickLinks.slice(1).map(pageLink)}
         </nav>
         <form className="terminal-search" role="search" onSubmit={search}>
-          <input aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색..." maxLength={60}/>
+          <input type="search" enterKeyHint="search" aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색" maxLength={60}/>
           <button aria-label="검색"><Icon name="search" size={17}/></button>
         </form>
         <div className="terminal-header-actions">
@@ -177,7 +177,7 @@ export default function TerminalHeader() {
       <div className={styles.menuContent}>
         {menu === 'all' && <>
           <form className="terminal-search" role="search" onSubmit={search}>
-            <input aria-label="메뉴 종목 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드" maxLength={60}/>
+            <input type="search" enterKeyHint="search" aria-label="메뉴 종목 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드" maxLength={60}/>
             <button aria-label="검색"><Icon name="search"/></button>
           </form>
           <nav aria-label="전체 메뉴">

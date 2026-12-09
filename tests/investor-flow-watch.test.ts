@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFlowWatchReport, defaultFlowWatchCriteria as rules, flowWatchCSV, inspectFlowSeries } from '../lib/investor-flow-watch';
@@ -89,12 +90,10 @@ test('CSV labels current daily versus accumulated values and blocks formula-like
   const data=report([0,10,20,30,40,50,60,70,80]);data.events[0].name='-CMD';const csv=flowWatchCSV(data,'buying');
   assert.match(csv,/당일 순매수\(억원\)/);assert.match(csv,/연속 순매수 합계/);assert.match(csv,/"'-CMD"/);assert.match(csv,/"'005930"/);
 });
-test('API rejects unauthenticated, malformed dates, markets and unbounded criteria before reading',async()=>{
-  const original=process.env.BALTATOOL_ACCESS_CODE;process.env.BALTATOOL_ACCESS_CODE='qa-flow';
-  try{
-    assert.equal((await GET(new Request('http://localhost/api/market/investor-flow-watch'))).status,401);
-    for(const query of ['month=2026-99','month=2099-01','month=2026-10&date=2026-09-30','days=0','window=99','amount=-1','investor=no','market=nxt'])assert.equal((await GET(new Request('http://localhost/api/market/investor-flow-watch?'+query,{headers:{cookie:'access=qa-flow'}}))).status,400,query);
-  }finally{if(original===undefined)delete process.env.BALTATOOL_ACCESS_CODE;else process.env.BALTATOOL_ACCESS_CODE=original;}
+test('API rejects unauthenticated, malformed dates, markets and unbounded criteria before reading',async (t) => {
+  const headers = memberSession(t);
+  assert.equal((await GET(new Request('http://localhost/api/market/investor-flow-watch'))).status,401);
+  for(const query of ['month=2026-99','month=2099-01','month=2026-10&date=2026-09-30','days=0','window=99','amount=-1','investor=no','market=nxt'])assert.equal((await GET(new Request('http://localhost/api/market/investor-flow-watch?'+query,{headers}))).status,400,query);
 });
 test('history API projects one investor, reuses data across dates and criteria, and refresh bypasses cache',async()=>{
   const originalFetch=global.fetch,oldUrl=process.env.SUPABASE_URL,oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;

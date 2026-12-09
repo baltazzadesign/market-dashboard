@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateReversal, ordinaryLowerLimit, parseReversalBars, reversalCSV, type ReversalBar, type ReversalUniverse } from '../lib/reversal-model';
@@ -61,9 +62,9 @@ test('universe refuses incomplete/stale market dates instead of showing zero can
   await assert.rejects(()=>loadReversalUniverse(async()=>({output2:[]}),new Date('2026-10-07T03:00:00Z'),master),/22거래일/);
   await assert.rejects(()=>loadReversalUniverse(async()=>({output2:dates.map(d=>({stck_bsop_date:d.replaceAll('-',''),bstp_nmix_prpr:'3000'}))}),new Date('2026-10-07T03:00:00Z'),master),/최신 거래일/);
 });
-test('API rejects unauthorized and malformed batch input before data calls',async()=>{
+test('API rejects unauthorized and malformed batch input before data calls',async (t) => {
+  const headers = memberSession(t);
   assert.equal((await GET(new Request('http://localhost/api/market/reversal'))).status,401);
-  const headers={cookie:'access='+encodeURIComponent(process.env.BALTATOOL_ACCESS_CODE||'balta260427')};
   for(const query of ['stage=no','stage=detail&codes=005930,000660','stage=quotes&codes=abc','stage=quotes&codes=005930,005930'])assert.equal((await GET(new Request('http://localhost/api/market/reversal?'+query,{headers}))).status,400);
 });
 test('CSV serializes full code, units and guards formula names',()=>{

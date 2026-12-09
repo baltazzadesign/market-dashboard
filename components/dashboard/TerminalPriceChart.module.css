@@ -23,21 +23,21 @@
 .notes summary {cursor:pointer; color:#b7aa8d;}
 .notes p {margin:5px 0;}
 @media (max-width: 640px) {
-  .panel.panel { min-height: 335px; }
+  .panel.panel { min-height: 358px; }
   .markets.markets button { font-size: 10px; padding-inline: 3px; white-space: normal; }
   /* Keep all five ranges, chart type and expand action on one row. */
   .tools.tools { flex-wrap: nowrap; gap: 5px; }
   .tools .periods.periods { order: 0; flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 2px; }
   .tools .periods.periods button:nth-child(n) {
     display: inline-flex; align-items: center; justify-content: center;
-    flex: 1 1 0; min-width: 0; min-height: 33px; padding: 0 2px; font-size: 11px;
+    flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 11px;
   }
   .toolActions { gap: 3px; flex: 0 0 auto; }
   .tools.tools .toolActions select {
     display: block; width: 66px; min-width: 0; max-width: none;
-    height: 33px; padding: 3px 2px; margin-left: 0; font-size: 11px;
+    height: 44px; padding: 3px 2px; margin-left: 0; font-size: 11px;
   }
-  .toolActions > button { width: 31px; min-width: 31px; height: 33px; }
+  .toolActions > button { width: 44px; min-width: 44px; height: 44px; }
   /* Main chart only: do not resize the separate expanded modal chart. */
   .plotArea :global(.terminal-candles) { height: 246px; }
   .plotArea :global(.terminal-price-empty) { min-height: 246px; }

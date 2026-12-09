@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cashTimelineFixture} from './fixtures/cash-flow-timeline';
@@ -74,8 +75,8 @@ test('공시 목록 페이지 모두 조회, 정정 포함 조건, 오류·키 �
   await assert.rejects(loadCashDisclosures(f.data,new Date(),async()=>Response.json({status:'000',total_page:10,list:f.raw})),/전체/);
   delete process.env.DART_API_KEY;await assert.rejects(loadCashDisclosures(f.data),/설정/);
 });
-test('공시 타임라인 API 인증 및 종목코드 검증',async()=>{
-  process.env.BALTATOOL_ACCESS_CODE='timeline-test';
+test('공시 타임라인 API 인증 및 종목코드 검증',async (t) => {
+  const headers = memberSession(t);
   assert.equal((await GET(new Request('http://localhost/api/market/cash-flow/timeline?code=005930'))).status,401);
-  assert.equal((await GET(new Request('http://localhost/api/market/cash-flow/timeline?code=bad',{headers:{cookie:'access=timeline-test'}}))).status,400);
+  assert.equal((await GET(new Request('http://localhost/api/market/cash-flow/timeline?code=bad',{headers}))).status,400);
 });

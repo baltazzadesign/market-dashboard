@@ -3,8 +3,8 @@
   display: flex;
   align-items: center;
   gap: clamp(12px, 1.5vw, 26px);
-  width: min(calc(100% - 40px), 1488px);
-  height: 64px;
+  width: min(calc(100% - 48px), 1440px);
+  height: 60px;
 }
 .frame > form { flex: 0 1 230px; min-width: 120px; margin-left: auto; }
 .navigation, .group { display: flex; align-items: center; align-self: stretch; }
@@ -37,7 +37,7 @@
 .dropdown {
   position: absolute;
   z-index: 1;
-  top: calc(100% - 2px);
+  top: calc(100% - 1px);
   left: 0;
   display: grid;
   grid-auto-flow: column;
@@ -45,13 +45,13 @@
   width: max-content;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface, #171915);
-  box-shadow: 0 12px 32px #0007;
+  box-shadow: 0 8px 24px #0005;
 }
 .dropdown[hidden] { display: none; }
 .section + .section { border-left: 1px solid var(--border); margin-left: 6px; padding-left: 10px; }
-.section h3 { margin: 4px 10px 8px; font-size: 13px; color: var(--accent); }
+.section h3 { margin: 4px 10px 8px; font-size: 12px; color: var(--muted); }
 .section a, .accountLinks a, .quickLinks a, .settings button {
   display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 10px;
   border-radius: 5px; color: var(--foreground); font-size: 14px; text-decoration: none;
@@ -64,7 +64,7 @@
 .header :is(a,button):focus-visible, .menuDialog :is(a,button,summary):focus-visible {
   outline: 2px solid var(--accent); outline-offset: -2px;
 }
-button.profileButton, button.mobileButton { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); }
+button.profileButton, button.mobileButton { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border); }
 button.mobileButton { display: none; }
 .menuDialog.menuDialog { width: min(420px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); padding: 0; overflow: hidden; }
 .menuDialog.menuDialog[open] { display: flex; flex-direction: column; }
@@ -75,7 +75,7 @@ button.mobileButton { display: none; }
 .accountTools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .quickLinks, .accountLinks, .settings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
 .quickLinks { grid-template-columns: repeat(3,minmax(0,1fr)); margin-bottom: 10px; }
-.quickLinks a { justify-content: center; background: var(--raised); }
+.quickLinks a { justify-content: center; background: var(--raised); border:1px solid var(--border); }
 .settings { border-top: 1px solid var(--border); padding-top: 10px; }
 .settings button { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
 .accordion { border-top: 1px solid var(--border); }
@@ -85,7 +85,7 @@ button.mobileButton { display: none; }
 .accordion > div { padding: 4px 8px 10px; }
 .accordion .section + .section { margin: 12px 0 0; padding: 0; border: 0; }
 .accordion .section a { min-height: 44px; }
-.memberStrip { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--raised); }
+.memberStrip { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .memberInner { display: grid; gap: 12px; }
 .memberIdentity, .experienceLabels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .memberNickname { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -98,12 +98,12 @@ button.mobileButton { display: none; }
 @media (max-width: 1099px) {
   .frame.frame { gap: 12px; width: calc(100% - 28px); height: 56px; }
   .navigation, button.profileButton { display: none; }
-  button.mobileButton { display: grid; }
+  button.mobileButton { display: grid; width:44px; height:44px; }
   .frame > :global(.terminal-header-actions) { margin-left: auto; }
   .frame > form { flex-basis: 230px; }
 }
 @media (max-width: 620px) {
-  .frame.frame { gap: 6px; width: calc(100% - 20px); }
+  .frame.frame { gap: 6px; width: calc(100% - 24px); }
   .frame > :global(.terminal-brand-link) { flex: 0 1 auto; min-width: 0; }
   .frame > form { display: none; }
   .menuDialog.menuDialog {
@@ -111,30 +111,14 @@ button.mobileButton { display: none; }
     margin: 0; border: 0; border-radius: 0; background: var(--surface);
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   }
-  .menuDialog :global(.modal-title) { padding: 8px 16px; }
+  .menuDialog :global(.modal-title) { padding: 8px 16px; border-bottom:1px solid var(--border); }
   .menuDialog :global(.modal-title button) { width: 44px; height: 44px; }
-  .menuContent { flex: 1 1 auto; gap: 8px; padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px)); }
+  .menuContent { flex: 1 1 auto; gap: 12px; padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px)); }
   .menuContent > :global(.terminal-search) { border-radius: 8px; margin-bottom: 4px; }
   .menuContent > :global(.terminal-search) input { font-size: 16px; }
-  .quickLinks { gap: 6px; }
+  .quickLinks { gap: 6px; font-size:13px; }
   .quickLinks a { min-height: 44px; padding-inline: 4px; white-space: nowrap; }
-  .accordion summary { min-height: 50px; }
-  .accountLinks a, .settings button { min-height: 44px; word-break: keep-all; }
+  .accordion summary { min-height: 52px; }
+  .accordion .section a, .accountLinks a, .settings button { min-height: 46px; word-break: keep-all; }
   .settings { grid-template-columns: minmax(0,1fr); }
-}
-
-/* Compact, consistent terminal navigation. */
-.dropdown { border-radius:8px; box-shadow:0 8px 24px #0005; }
-.section h3 { color:var(--muted); font-size:12px; }
-button.profileButton,button.mobileButton { border-radius:8px; }
-.quickLinks a { border:1px solid var(--border); border-radius:6px; }
-.memberStrip { background:var(--surface); }
-@media(max-width:620px){
-  .frame.frame { gap:6px; width:calc(100% - 24px); }
-  button.mobileButton { width:44px; height:44px; }
-  .menuDialog :global(.modal-title) { border-bottom:1px solid var(--border); padding:8px 16px; }
-  .menuContent { gap:12px; padding-inline:16px; }
-  .accordion summary { min-height:52px; }
-  .accordion .section a,.accountLinks a,.settings button { min-height:46px; }
-  .quickLinks a { font-size:13px; }
 }

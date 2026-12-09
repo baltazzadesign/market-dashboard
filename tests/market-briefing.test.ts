@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildBriefing, briefingDates, briefingNews } from '../lib/market-briefing';
@@ -73,32 +74,23 @@ test('news is constrained to the selected KST day, nonfuture time and safe links
   assert.deepEqual(briefingNews(items, '2026-10-07', now), []);
 });
 
-test('API enforces auth/valid dates, distinguishes errors from empty data, and tolerates sector failure', async () => {
-  const previous = { fetch: globalThis.fetch, url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY, access: process.env.BALTATOOL_ACCESS_CODE };
-  process.env.SUPABASE_URL = 'https://briefing-test.invalid'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-only'; process.env.BALTATOOL_ACCESS_CODE = 'test-only';
+test('API enforces auth/valid dates, distinguishes errors from empty data, and tolerates sector failure', async (t) => {
   let mode = 'sector-failure', calls = 0;
-  globalThis.fetch = (async (input: string | URL | Request) => {
+  const headers = memberSession(t, async input => {
     calls++; const url = String(input);
     if (mode === 'market-failure' && url.includes('/logs?')) return Response.json({ code: 'TEST' }, { status: 503 });
     if (mode === 'sector-failure' && url.includes('market_sector_daily')) return Response.json({}, { status: 503 });
     return Response.json(url.includes('/logs?') ? [raw('10:00', { createdat: '2024-01-02' })] : []);
-  }) as typeof fetch;
-  const request = (date: string, auth = true) => new Request('https://example.test/api/market/briefing?date=' + date, { headers: auth ? { cookie: 'access=test-only' } : {} });
-  try {
-    assert.equal((await GET(request('2024-01-02', false))).status, 401);
-    assert.equal((await GET(request('2024-02-30'))).status, 400);
-    assert.equal((await GET(request('2099-01-01'))).status, 400);
-    assert.equal(calls, 0);
-    const closed = await GET(request('2024-01-06')); assert.equal((await closed.json()).count, 0); assert.equal(calls, 0);
-    const partial = await GET(request('2024-01-02')), data = await partial.json();
-    assert.equal(partial.status, 200); assert.equal(data.count, 1); assert.ok(data.warnings.some((x: string) => x.includes('업종')));
-    assert.equal(partial.headers.get('Cache-Control'), 'private, no-store');
-    mode = 'market-failure'; const failed = await GET(request('2024-01-02'));
-    assert.equal(failed.status, 503); assert.equal((await failed.json()).ok, false);
-  } finally {
-    globalThis.fetch = previous.fetch;
-    for (const [key, value] of [['SUPABASE_URL', previous.url], ['SUPABASE_SERVICE_ROLE_KEY', previous.key], ['BALTATOOL_ACCESS_CODE', previous.access]]) {
-      if (value === undefined) delete process.env[key!]; else process.env[key!] = value;
-    }
-  }
+  });
+  const request = (date: string, auth = true) => new Request('https://example.test/api/market/briefing?date=' + date, { headers: auth ? headers : {} });
+  assert.equal((await GET(request('2024-01-02', false))).status, 401);
+  assert.equal((await GET(request('2024-02-30'))).status, 400);
+  assert.equal((await GET(request('2099-01-01'))).status, 400);
+  assert.equal(calls, 0);
+  const closed = await GET(request('2024-01-06')); assert.equal((await closed.json()).count, 0); assert.equal(calls, 0);
+  const partial = await GET(request('2024-01-02')), data = await partial.json();
+  assert.equal(partial.status, 200); assert.equal(data.count, 1); assert.ok(data.warnings.some((x: string) => x.includes('업종')));
+  assert.equal(partial.headers.get('Cache-Control'), 'private, no-store');
+  mode = 'market-failure'; const failed = await GET(request('2024-01-02'));
+  assert.equal(failed.status, 503); assert.equal((await failed.json()).ok, false);
 });
