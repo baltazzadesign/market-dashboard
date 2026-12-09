@@ -33,7 +33,8 @@ export function nextMarketOpen(now: number, holidays: readonly string[] = []): n
   return null;
 }
 export function flowParticleCount(value: number | null | undefined, level: MotionLevel) {
-  if (level !== 'HIGH' || value == null || !Number.isFinite(value) || value === 0) return 0;
+  if (level === 'OFF' || value == null || !Number.isFinite(value) || value === 0) return 0;
+  if (level === 'LOW') return 1;
   return Math.min(7, 1 + Math.floor(Math.log10(Math.abs(value) + 1)));
 }
 export type ResearchMotionState = 'loading' | 'scanning' | 'verifying' | 'complete' | 'partial' | 'waiting' | 'unknown';

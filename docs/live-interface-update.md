@@ -8,17 +8,17 @@ Implementation was developed in a clean worktree based on that production commit
 | Feature | Connection / behavior |
 | --- | --- |
 | Market Pulse heartbeat | Existing score/regime; stronger gold or slower blue pulse; only a current regular-session record within five minutes animates. |
-| Investor flow particles | Existing foreign/institution/individual net flow, direction follows its sign, density follows magnitude with seven-particle cap. Missing, zero, fallback, stale and closed-session values do not animate. |
+| Investor flow particles | Three curves connect foreign, institutional and individual flow to the selected market. Net buyers move inward and net sellers move outward. The sign controls color and the amount controls particle density. Combined flow shows a combined-market hub. |
 | BALTA AI radar and verification | Existing run log: fresh `EXECUTION_STARTED` rotates the radar; morning/close have distinct labels; completion shows a gold check. Loading data is explicitly separate from worker execution. Start records expire after ten minutes, with no invented heartbeat. |
-| Weather snow/rain | Existing KMA adapter/cache/region selector retained. Global OFF and reduced motion disable the overlay, LOW uses mobile particle limits. No new weather requests. |
+| Weather snow/rain | KMA rain and sleet draw glass droplets and falling streaks on the existing canvas. Droplets share the particle budget and use a reusable sprite. Snow, weather caching and region settings retain their existing behavior. |
 | Morning sunlight/night stars | Asia/Seoul clock; subtle morning light and sparse night highlights on HIGH. |
 | Number rolling/update flash | Values animate only when their actual formatted value changes; first load, date/market changes and offscreen/hidden updates do not animate. |
 | Latest chart wave | Existing latest point in intraday market/candle charts; current regular-session record required. Export excludes decorative rings. |
 | Opening countdown | Existing KRX calendar, weekends and configured holidays; seconds only within one hour of opening and while visible. No API polling. No countdown beyond the maintained 2026 calendar. |
-| Quote ticker | Existing dashboard quotes and their received timestamps. Hover/focus pauses; LOW/OFF offers manual horizontal scrolling. |
+| Quote ticker | The dashboard footer combines received index/futures quotes with up to five stocks from the current ranking table. The table supplies the stock quotes without another request. Timestamps use KST. The ranking table rolls changing prices and turnover. |
 | Important signal gold border | Existing strong signal, freshness gate for glow, historical signal stays static and labelled. No signal thresholds changed. |
 | Breadth bar transition | Existing up/flat/down percentages; width transition only when visible and motion is enabled. |
-| Menu/page transition | Short entry animation after navigation, without remounting data hooks. |
+| Menu/page transition | Internal menu and dashboard links briefly fade the outgoing page before Next.js navigation. The incoming page fades in. Reduced motion or OFF uses immediate navigation. |
 | Logo shine | Occasional gold sweep on HIGH; stops offscreen. |
 | Promotion badge | Compares the same member's previous observed rank with the current server-backed member/rank model. First observation and demotions do not celebrate. |
 | Card hover light | Mouse-only HIGH, delegated listener, one scheduled frame, no React renders per pointer move. |
@@ -48,4 +48,4 @@ The existing server-side auth, AI worker, collection logic, Supabase migrations,
 
 ## Operational limits
 
-AI animation reports the latest retrieved run record, not a continuous worker heartbeat; use the existing refresh button to retrieve newer completion records. The private audit journal is not exposed. No prospective 2027 opening is guessed without an updated annual exchange calendar. Hardware frame-rate measurements on physical iOS/Android devices are not part of the desktop browser checks.
+The AI radar uses the latest retrieved run record. While a recent start is visible it rechecks the existing endpoint after 45 seconds. The next observed fresh pick for a new stock code pulses gold, and increases in verified observations count up from the previous value. Verification displays traveling packets. Initial history and repeated snapshots do not signal a discovery. The opening countdown covers the maintained 2026 calendar. Mobile verification uses browser emulation.

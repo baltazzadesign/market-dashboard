@@ -1,8 +1,9 @@
 "use client";
 
 import Link from 'next/link';
-import { ResearchRadar, MotionValue } from './LiveEffects';
-import { useEffect, useMemo, useState } from 'react';
+import { MotionValue } from './LiveEffects';
+import ResearchRadar, { ObservationCount } from './ResearchRadar';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   aiStrategies,cohortPerformance,dailyPerformance,latestRunForPhase,
@@ -43,6 +44,7 @@ export default function AiResearchWorkspace(){
   const [strategy,setStrategy]=useState<'all'|AiStrategy>('all');
   const [requestedDate,setRequestedDate]=useState('');
   const [refresh,setRefresh]=useState(0);
+  const refreshResearch = useCallback(() => setRefresh(value => value+1), []);
   const [data,setData]=useState<AiResearchPayload|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
@@ -59,7 +61,7 @@ export default function AiResearchWorkspace(){
       .then(result=>{
         if(!Array.isArray(result.signals)||!Array.isArray(result.outcomes)||!Array.isArray(result.runs))
           throw new Error('연구 기록 형식이 올바르지 않습니다.');
-        setData(result);
+        if (!ctrl.signal.aborted) setData(result);
       })
       .catch(e=>{if(!ctrl.signal.aborted)setError(e instanceof Error?e.message:'연구 기록 조회 실패');})
       .finally(()=>{if(!ctrl.signal.aborted)setLoading(false);});
@@ -110,7 +112,7 @@ export default function AiResearchWorkspace(){
       </div>
     </div>
 
-    <ResearchRadar runs={runs} loading={loading} error={!!error} observations={stats.observations}/>
+    <ResearchRadar data={data} loading={loading} error={!!error} observations={stats.observations} scope={(data?.lookbackDays??days)+strategy+horizon} onRefresh={refreshResearch}/>
     <div className={styles.controls}>
       <div className={styles.buttonGroup} aria-label="조회 기간">
         {periods.map(v=><button key={v} aria-pressed={days===v} className={days===v?styles.active:''} onClick={()=>setDays(v)}>{v}일</button>)}
@@ -137,7 +139,7 @@ export default function AiResearchWorkspace(){
 
     <div className={styles.metricGrid} aria-label="연구 성과 지표">
       <div className={styles.metric}><span>수집된 후보 관측</span><strong><MotionValue scope={String(days)+strategy} value={error||loading?'—':nf.format(candidateCount)}/><small>건</small></strong><p>전략별 선택 종목의 누적 관측 건수 · {dates.length}거래일</p></div>
-      <div className={styles.metric}><span>검증 완료</span><strong><MotionValue scope={String(days)+strategy+horizon} value={error||loading?'—':nf.format(stats.observations)}/><small>건</small></strong><p>선택한 기간·전략·보유 기간의 평가 수</p></div>
+      <div className={styles.metric}><span>검증 완료</span><strong><ObservationCount scope={(data?.lookbackDays??days)+strategy+horizon} value={error||!data?null:stats.observations}/><small>건</small></strong><p>선택한 기간·전략·보유 기간의 평가 수</p></div>
       <div className={styles.metric}><span>평균 모의 수익률</span><strong className={tone(stats.mean)}>{error||loading?'—':pct(stats.mean)}</strong><p>당일 시가 진입 가정 · 비용 및 슬리피지 미반영</p></div>
       <div className={styles.metric}><span>관측 승률</span><strong>{error||loading?'—':stats.winRate===null?'—':fixed(stats.winRate,1)+'%'}</strong><p>수익률 0% 초과 비율 · 검증 표본 기준</p></div>
     </div>
