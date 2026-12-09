@@ -141,3 +141,28 @@ html[data-motion=HIGH] .balta-chart-wave { animation-duration:3.2s; }
 @media(prefers-reduced-motion:reduce) {
   html[data-motion] *,html[data-motion] *::before,html[data-motion] *::after { animation:none!important; transition:none!important; }
 }
+
+/* Phase 2 — legacy market and calendar surfaces. */
+.flow-hero { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); }
+.flow-hero h1,.flow-panel h2 { color:var(--foreground); }
+.flow-hero p,.flow-hero small,.flow-panel h2 small,.flow-panel-head p,.flow-panel-time,.flow-legend span,.flow-empty,.flow-stat p,.flow-stat strong small,.flow-switch-list span,.flow-switch-list>p,.flow-kpi-table>div,.flow-signal-list p,.flow-cta p,.flow-footer { color:var(--muted); }
+.flow-stat,.flow-panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); }
+.flow-stat>span,.flow-signal-list strong { color:var(--foreground); }
+.flow-stat::after { opacity:.5; }
+.flow-date-tools button,.flow-date-tools label { background:var(--surface); border-color:var(--border); color:var(--muted); }
+.flow-date-tools input { color:var(--foreground); }
+.flow-tooltip { background:var(--raised); border-color:var(--border); color:var(--foreground); }
+.flow-tooltip strong { color:var(--foreground); }
+.flow-switch-list>div,.flow-kpi-table>div,.flow-signal-list>div,.flow-footer { border-color:var(--border); }
+.flow-cta a { background:var(--accent); border-color:var(--accent); color:#16130d; }
+.history-workspace .market-calendar .calendar-day,.history-workspace .market-calendar .calendar-blank { background:var(--surface); border-color:var(--border); border-radius:6px; }
+.history-workspace .market-calendar .calendar-day:hover { background:var(--raised); }
+.history-workspace .market-calendar .calendar-day.is-today { border-color:var(--accent); }
+.history-workspace .market-calendar .calendar-day.is-closed { background:var(--background); }
+.calendar-breadth { border-color:var(--border); }
+.history-stat { background:var(--surface); }
+.terminal-detail-title h1 { color:var(--foreground); }
+@media(max-width:620px) {
+  .flow-date-tools input { font-size:16px; }
+  .flow-date-tools button,.flow-date-tools label { min-height:44px; }
+}

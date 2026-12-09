@@ -122,3 +122,19 @@ button.mobileButton { display: none; }
   .accountLinks a, .settings button { min-height: 44px; word-break: keep-all; }
   .settings { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Compact, consistent terminal navigation. */
+.dropdown { border-radius:8px; box-shadow:0 8px 24px #0005; }
+.section h3 { color:var(--muted); font-size:12px; }
+button.profileButton,button.mobileButton { border-radius:8px; }
+.quickLinks a { border:1px solid var(--border); border-radius:6px; }
+.memberStrip { background:var(--surface); }
+@media(max-width:620px){
+  .frame.frame { gap:6px; width:calc(100% - 24px); }
+  button.mobileButton { width:44px; height:44px; }
+  .menuDialog :global(.modal-title) { border-bottom:1px solid var(--border); padding:8px 16px; }
+  .menuContent { gap:12px; padding-inline:16px; }
+  .accordion summary { min-height:52px; }
+  .accordion .section a,.accountLinks a,.settings button { min-height:46px; }
+  .quickLinks a { font-size:13px; }
+}

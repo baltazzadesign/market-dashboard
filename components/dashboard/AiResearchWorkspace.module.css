@@ -38,3 +38,17 @@
 .disclaimer{font-size:11px;color:#a2a99c;border:1px solid #484635;background:#171b15;border-radius:8px;padding:17px 20px;line-height:1.8;margin-top:16px}.disclaimer strong{display:block;color:#d9bf7e;margin-bottom:5px;font-size:12px}
 @media(max-width:1100px){.lowerGrid{grid-template-columns:1fr}.sideColumn{display:grid;grid-template-columns:1fr 1fr}.metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.workspace{width:calc(100% - 24px);margin:14px auto 40px}.hero{padding:20px 16px}.hero p{font-size:12px}.heroActions{align-items:flex-start;width:100%;flex-direction:row;justify-content:space-between;flex-wrap:wrap}.controls{gap:7px}.buttonGroup button{font-size:10px;padding:6px 8px}.selectLabel{width:100%;justify-content:space-between}.selectLabel select{flex:1}.metricGrid{gap:8px}.metric{min-height:117px;padding:13px}.metric span{font-size:11px}.metric strong{font-size:23px}.metric p{font-size:10px}.panelHead{padding:15px 14px}.panelHead h2{font-size:14px}.chart{height:240px;padding:12px 6px 0}.legend{gap:10px;font-size:10px;padding-bottom:12px}.sideColumn{grid-template-columns:1fr}.emptyMain{padding:24px 15px}.emptyMain strong{font-size:14px}}
+
+/* Premium research surfaces; retain semantic run and return colors. */
+.hero,.metric,.panel,.emptyMain { background:var(--surface); border-color:var(--border); border-radius:var(--radius); }
+.hero h1,.metric strong,.panelHead h2,.emptyMain strong { color:var(--foreground); }
+.hero p,.metric>span,.metric p,.metric strong small,.panelHead p,.panelMeta,.legend,.tableNote,.sideNote,.run span,.strategyCard small,.emptyMain p,.chartEmpty,.code { color:var(--muted); }
+.labFlag,.refresh,.buttonGroup,.selectLabel select { background:var(--raised); border-color:var(--border); }
+.refresh:hover,.buttonGroup button:hover,.buttonGroup button.active { background:var(--hover); color:var(--accent); }
+.panelHead,.table th,.table td,.run,.tableNote,.sideNote { border-color:var(--border); }
+.table th { background:var(--raised); color:var(--muted); }
+.table tbody tr:hover { background:var(--hover); }
+.strategyCard { background:var(--raised); border-color:var(--border); }
+.strategyCard strong { color:var(--foreground); }
+.disclaimer { background:var(--surface); border-color:var(--border); color:var(--muted); }
+@media(max-width:620px){.buttonGroup button,.refresh,.selectLabel select{min-height:40px}.metric p{font-size:11px}.panelHead h2{font-size:15px}}

@@ -252,3 +252,11 @@
 }
 
 .periodTabs button[aria-pressed=true]:hover { background: var(--cf-gold); color: #191b14; }
+
+/* Financial-report typography and surface refinements. */
+.hero h1,.judgment h2,.panelHeading h2,.method h2,.empty h2 { color:var(--cf-text); }
+.search button { background:var(--cf-gold); color:#16130d; }
+.overview { background:var(--cf-surface); }
+.overview::before { background:var(--cf-gold); opacity:.65; }
+.segment button[aria-pressed=true] { background:var(--cf-raised); color:var(--cf-gold); }
+@media(max-width:620px){.search input{font-size:16px}.search button{min-height:44px}.segment button{min-height:36px}}
