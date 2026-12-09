@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./terminal.css";
 import "./live-interface.css";
+import "./premium.css";
 import LiveInterface from '@/components/dashboard/LiveInterface';
 import { parseAdditionalHolidays } from '@/lib/market-calendar';
 import {FlowMarketProvider} from '@/components/dashboard/FlowMarketContext';
