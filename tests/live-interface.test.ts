@@ -1,3 +1,5 @@
+import { capitalInsights } from '../lib/capital-insights';
+import { normalizeRow } from '../lib/balta-model';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { motionLevel, liveSession, freshMarketRecord, nextMarketOpen, flowParticleCount, researchMotionState } from '../lib/live-interface';
@@ -59,4 +61,36 @@ test('AI motion requires an actual fresh start record and separates loading, fai
   assert.equal(researchMotionState([{ ...run, details: { reason: 'SOURCE_FAILED' } }], at('08:31:00')), 'partial');
   assert.equal(researchMotionState([{ ...run, result: 'complete' }], at('08:31:00')), 'complete');
   assert.equal(researchMotionState([run], at('08:31:00'), false, true), 'unknown');
+});
+
+const flowMinute = (minute: number, foreign: number | null, inst=-2598, date='2026-12-08') => ({
+  ...normalizeRow({time:'10:'+String(minute).padStart(2,'0')},date),
+  date, time:'10:'+String(minute).padStart(2,'0'), minute:600+minute, session:'REGULAR' as const,
+  flowSource:'LIVE', foreignFlow:foreign, instFlow:inst, indivFlow:4629,
+});
+test('flow summary separates cumulative side from a positive five-minute change', () => {
+  const rows=[flowMinute(20,-6026,-3000),flowMinute(25,-6026)];
+  const data=capitalInsights(rows,'combined');
+  assert.equal(data.summary,'외국인·기관 동반 순매도, 개인 순매수');
+  assert.equal(data.lanes[1].delta,402);
+  assert.deepEqual(data.lanes[1].points,[-3000,null,null,null,null,-2598]);
+  assert.equal(data.lanes[1].crossing,null);
+});
+test('zero crossings require consecutive known samples and remember the previous nonzero side', () => {
+  const before=[flowMinute(20,-2),flowMinute(21,0),flowMinute(22,0),flowMinute(23,4)];
+  assert.deepEqual(capitalInsights(before,'combined').lanes[0].crossing,{time:'10:23',minute:623,side:'순매수'});
+  assert.equal(capitalInsights([before[0],before[3]],'combined').lanes[0].crossing,null);
+  assert.equal(capitalInsights([before[0],flowMinute(21,null),flowMinute(22,2)],'combined').lanes[0].crossing,null);
+  assert.equal(capitalInsights([before[0],{...flowMinute(21,8),flowSource:'FALLBACK'},flowMinute(22,2)],'combined').lanes[0].crossing,null);
+  assert.equal(capitalInsights([flowMinute(20,1),flowMinute(21,0),flowMinute(22,2)],'combined').lanes[0].crossing,null);
+});
+test('five-minute detail respects selected market, date, session and unavailable endpoints', () => {
+  const rows=[flowMinute(20,-30),flowMinute(25,12)];
+  assert.equal(capitalInsights(rows,'kospi').lanes[0].delta,null);
+  const marketRows=rows.map(r=>({...r,marketFlows:{kospi:{source:'LIVE',foreign:3,institution:0,individual:-3},kosdaq:{source:'EMPTY',foreign:null,institution:null,individual:null}}}));
+  assert.equal(capitalInsights(marketRows,'kospi').lanes[0].delta,0);
+  assert.equal(capitalInsights([rows[0],flowMinute(25,12,-15,'2026-12-09')],'combined').lanes[0].delta,null);
+  assert.equal(capitalInsights([rows[0],{...rows[1],session:'KRX_AFTER_MARKET'}],'combined').lanes[0].delta,null);
+  assert.equal(capitalInsights([{...rows[0],flowSource:'FALLBACK'},rows[1]],'combined').lanes[0].delta,null);
+  assert.equal(capitalInsights([],'combined').summary,'수급 기록 대기');
 });
