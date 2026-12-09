@@ -3,7 +3,7 @@ import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
 import { MotionSettings } from './LiveInterface';
 import { MemberCelebration } from './LiveEffects';
-import Link from 'next/link';
+import Link, { leavePage } from './MotionLink';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Brand, Icon, type IconName } from './Icon';
@@ -98,7 +98,8 @@ export default function TerminalHeader() {
   const accountLinks = memberRole==='owner'||memberRole==='admin'?[...utilityLinks,{href:'/admin',label:'회원 관리'}]:utilityLinks;
   if (path === '/setup' || path === '/login' || path.startsWith('/balta-jungyong')) return null;
   function closeNavigation() { setMenu(null); setExpanded(null); }
-  function search(event: FormEvent) { event.preventDefault(); router.push('/stock-flow' + (query.trim() ? '?q=' + encodeURIComponent(query.trim()) : '')); closeNavigation(); }
+  function openSearch(href: string) { closeNavigation(); leavePage(href, () => router.push(href)); }
+  function search(event: FormEvent) { event.preventDefault(); openSearch('/stock-flow' + (query.trim() ? '?q=' + encodeURIComponent(query.trim()) : '')); }
   function theme() { const next = !soft; setSoft(next); document.documentElement.dataset.terminalContrast = next ? 'soft' : 'black'; try { localStorage.setItem('balta.soft-dark', next ? '1' : '0'); } catch {} }
   async function logout() { try { const response = await fetch('/api/auth/logout', { method: 'POST' }); if (!response.ok) throw new Error(); window.location.assign('/login'); } catch { setMessage('로그아웃하지 못했습니다. 다시 시도해 주세요.'); } }
   function pageLink(link: NavigationLink) {
@@ -161,7 +162,7 @@ export default function TerminalHeader() {
         </form>
         <div className="terminal-header-actions">
           <OnlinePresence/>
-          <button className="terminal-icon-button terminal-mobile-search" aria-label="종목 검색" onClick={() => { closeNavigation(); router.push('/stock-flow'); }}><Icon name="search"/></button>
+          <button className="terminal-icon-button terminal-mobile-search" aria-label="종목 검색" onClick={() => openSearch('/stock-flow')}><Icon name="search"/></button>
           <button className={'terminal-icon-button ' + styles.profileButton} onClick={() => openMenu('account')} aria-label="프로필 및 설정" aria-haspopup="dialog" aria-expanded={menu === 'account'}>
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
           </button>

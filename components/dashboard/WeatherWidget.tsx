@@ -25,6 +25,27 @@ function subscribeMotion(callback:()=>void) {const media=window.matchMedia('(pre
 const motionSnapshot=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 type Particle = {x:number;y:number;speed:number;size:number;phase:number;rain:boolean};
 
+function glassDroplet() {
+  const sprite = document.createElement('canvas');
+  sprite.width = 32; sprite.height = 48;
+  const ctx = sprite.getContext('2d');
+  if (!ctx) return sprite;
+  const glass = ctx.createLinearGradient(5,5,25,43);
+  glass.addColorStop(0,'rgba(225,237,235,.51)');
+  glass.addColorStop(.23,'rgba(196,219,227,.09)');
+  glass.addColorStop(.65,'rgba(5,12,17,.21)');
+  glass.addColorStop(1,'rgba(220,231,224,.49)');
+  ctx.beginPath(); ctx.moveTo(17,3);
+  ctx.bezierCurveTo(14,17,5,25,5,33);
+  ctx.bezierCurveTo(5,47,27,47,27,32);
+  ctx.bezierCurveTo(27,23,20,13,17,3);
+  ctx.fillStyle = glass; ctx.fill();
+  ctx.strokeStyle = 'rgba(207,219,218,.34)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(11,30,1.5,4,.32,0,Math.PI*2);
+  ctx.fillStyle = 'rgba(244,245,228,.66)'; ctx.fill();
+  return sprite;
+}
+
 function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boolean}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -32,6 +53,8 @@ function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boo
     if (!canvas || !context) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let width = 0, height = 0, particles: Particle[] = [], frame = 0, previous = 0, printing = false;
+    const glass = observation.precipitation === 'rain' || observation.precipitation === 'sleet' ? glassDroplet() : null;
+    let droplets: Particle[] = [];
     const clear = () => context.clearRect(0,0,width,height);
     const stop = () => {cancelAnimationFrame(frame);frame=0;previous=0;clear();canvas.dataset.running='false';};
     const allowed = () => !document.hidden && !motion.matches && !printing && isWeatherFresh(observation);
@@ -41,6 +64,12 @@ function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boo
       if (previous && time-previous < 1000/30) return;
       const dt=previous?Math.min((time-previous)/1000,0.08):1/30;previous=time;
       clear();
+      if (glass) for (const drop of droplets) {
+        const slip = Math.max(0, Math.sin(time/2300 + drop.phase));
+        drop.y += drop.speed * slip ** 5 * dt;
+        if (drop.y > height + 24) { drop.y = -24; drop.x = Math.random()*width; }
+        context.drawImage(glass,drop.x,drop.y,drop.size,drop.size*1.5);
+      }
       for(const p of particles) {
         p.y += p.speed*dt;p.x += (p.rain?12:Math.sin(time/1400+p.phase)*9)*dt;
         if(p.y>height+15){p.y=-15;p.x=Math.random()*width;}
@@ -59,7 +88,10 @@ function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boo
         const rain=observation.precipitation==='rain'||(observation.precipitation==='sleet'&&i%2===0);
         return {x:Math.random()*width,y:Math.random()*height,speed:rain?210+Math.random()*90:18+Math.random()*20,size:0.7+Math.random()*1.5,phase:Math.random()*Math.PI*2,rain};
       });
-      canvas.dataset.particles=String(particles.length);start();
+      const beadCount = glass ? Math.min(low ? 6 : 18, Math.ceil(particles.length / 5)) : 0;
+      droplets = particles.splice(0,beadCount).map(p => ({...p, size:(low?5:7)+Math.random()*5, speed:8+Math.random()*14}));
+      canvas.dataset.glassDrops=String(beadCount);
+      canvas.dataset.particles=String(particles.length+droplets.length);start();
     };
     const beforePrint=()=>{printing=true;stop();},afterPrint=()=>{printing=false;start();};
     resize();

@@ -38,11 +38,12 @@ test('countdown skips closures and never guesses an unmaintained annual calendar
   assert.equal(nextMarketOpen(at('08:30:00'), ['2026-12-08']), at('09:00:00', '2026-12-09'));
   assert.equal(nextMarketOpen(at('09:00:00', '2026-12-31')), null);
 });
-test('particle density has a hard cap, needs a real nonzero value and stays off on LOW', () => {
+test('capital flow needs real nonzero data and uses at most one particle per lane on LOW', () => {
   assert.equal(flowParticleCount(null, 'HIGH'), 0);
   assert.equal(flowParticleCount(0, 'HIGH'), 0);
   assert.equal(flowParticleCount(Infinity, 'HIGH'), 0);
-  assert.equal(flowParticleCount(10_000, 'LOW'), 0);
+  assert.equal(flowParticleCount(10_000, 'LOW'), 1);
+  assert.equal(flowParticleCount(0, 'LOW'), 0);
   assert.equal(flowParticleCount(10_000, 'OFF'), 0);
   assert.equal(flowParticleCount(10 ** 20, 'HIGH'), 7);
   assert.equal(flowParticleCount(-1000, 'HIGH'), flowParticleCount(1000, 'HIGH'));

@@ -1,8 +1,9 @@
 "use client";
-import { FlowParticles, MotionValue } from './LiveEffects';
+import CapitalFlow from './CapitalFlow';
+import { MotionValue } from './LiveEffects';
 import InvestorFlowPanel from "./InvestorFlowPanel";
 import MarketChartImageButton from "./MarketChartImageButton";
-import Link from "next/link";
+import Link from './MotionLink';
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Brand, Icon } from "./Icon";
@@ -79,7 +80,8 @@ export default function MarketFlowWorkspace(){
       <section className="flow-hero"><div><span>MARKET FLOW INTELLIGENCE</span><h1>시장 수급</h1><p>외국인, 기관, 개인의 흐름을 실시간으로 추적합니다.</p><small>수급이 움직이는 곳에, 기회가 있습니다.</small></div><div className="flow-hero-quote"><b>流</b><strong>흐름을 읽는 자가<br/>시장을 이끈다.</strong></div><div className="flow-date-tools"><button onClick={()=>setDate(d=>moveDate(d,-1))}><Icon name="left"/></button><label><Icon name="calendar"/><input type="date" value={date} max={today||undefined} onChange={e=>setDate(e.target.value)}/></label><button disabled={!date||date>=today} onClick={()=>setDate(d=>moveDate(d,1))}><Icon name="right"/></button><button onClick={()=>void feed.refresh(true)}><Icon name="refresh" className={feed.refreshing?"spin":""}/></button></div></section>
       {feed.error&&<div className="flow-notice"><Icon name="warning"/>{feed.error}</div>}
       <div className="toolbar" style={{margin:"12px 0"}}><MarketChartImageButton rows={rows} date={date} domain={domain} events={events} loading={feed.loading} warning={feed.error||feed.warning}/></div>
-      <section className="flow-stat-grid">{cards.map(card=><article key={card.name} className="flow-stat" style={{"--flow-color":card.color} as CSSProperties}><span>{card.name}</span><strong style={{color:card.color}}><MotionValue value={fmt(card.value,0,true)} scope={date}/><small>억원</small><FlowParticles value={card.value} row={last} label={card.name}/></strong><p>최근 5분 <b className={sign(card.delta)}>{fmt(card.delta,0,true)}</b></p><div className="flow-stat-spark"/></article>)}</section>
+      <section className="flow-stat-grid">{cards.map(card=><article key={card.name} className="flow-stat" style={{"--flow-color":card.color} as CSSProperties}><span>{card.name}</span><strong style={{color:card.color}}><MotionValue value={fmt(card.value,0,true)} scope={date}/><small>억원</small></strong><p>최근 5분 <b className={sign(card.delta)}>{fmt(card.delta,0,true)}</b></p><div className="flow-stat-spark"/></article>)}</section>
+      <CapitalFlow row={last}/>
       <section className="flow-primary-grid">
         <article className="flow-panel flow-cumulative"><div className="flow-panel-head"><div><h2>투자주체별 누적 수급 <small>(억원)</small></h2><div className="flow-legend"><span><i style={{background:chartColors.blue}}/>외국인 <b>{fmt(last?.foreignFlow,0,true)}</b></span><span><i style={{background:chartColors.red}}/>기관 <b>{fmt(last?.instFlow,0,true)}</b></span><span><i style={{background:chartColors.yellow}}/>개인 <b>{fmt(last?.indivFlow,0,true)}</b></span></div></div><span className="flow-panel-time">{last?.time??"—"} 기준</span></div>{rows.length?<MarketChart {...chartProps}/>:<div className="flow-empty">수급 기록을 불러오는 중입니다.</div>}</article>
         <aside className="flow-side-stack"><article className="flow-panel"><div className="flow-panel-head"><div><h2>순매수 속도 <small>(5분 변화)</small></h2><p>누적 수급의 단기 가속을 비교합니다.</p></div></div><SpeedChart data={speed}/></article><article className="flow-panel"><div className="flow-panel-head"><div><h2>수급 압력 <small>(외인+기관)</small></h2><p>체결강도가 아닌 저장된 수급 변화 기반 지표입니다.</p></div><b className={sign((speedLast?.foreign??0)+(speedLast?.inst??0))}>{fmt((speedLast?.foreign??0)+(speedLast?.inst??0),0,true)}</b></div><PressureChart rows={rows}/></article></aside>

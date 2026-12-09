@@ -58,7 +58,8 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
     // Keep existing page markup and component identity: navigation never remounts data hooks.
     if (level === 'OFF' || !visible) return;
     const main = document.querySelector('main');
-    const animation = main?.animate([{ opacity: .65, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: level === 'HIGH' ? 240 : 120, easing: 'ease-out' });
+    const animation = main?.animate([{ opacity: .2, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: level === 'HIGH' ? 240 : 120, easing: 'ease-out' });
+    if (animation) animation.id = 'balta-route-enter';
     return () => animation?.cancel();
   }, [path, level, visible]);
   useEffect(() => {
