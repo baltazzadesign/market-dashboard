@@ -166,3 +166,16 @@ html[data-motion=HIGH] .balta-chart-wave { animation-duration:3.2s; }
   .flow-date-tools input { font-size:16px; }
   .flow-date-tools button,.flow-date-tools label { min-height:44px; }
 }
+/* Phase 3 — reduce repetitive motion without changing feed or status logic. */
+.balta-chart-wave { animation-iteration-count:1; }
+.chart-loading,.empty-state,.terminal-empty,.flow-empty { color:var(--muted); }
+.loading-line { background:var(--raised); }
+.chart-loading .spin { color:var(--accent); }
+.chart-tooltip { max-width:min(280px,78vw); }
+:where(.terminal-panel,.panel,.metric) :where(button,a):focus-visible { outline-color:var(--accent); }
+@media(max-width:620px){
+  .chart-toolbar,.chart-footer { gap:8px; }
+  .chart-legend { gap:8px 12px; }
+  .chart-tabs { scrollbar-width:thin; }
+  .chart-loading { min-height:230px; }
+}
