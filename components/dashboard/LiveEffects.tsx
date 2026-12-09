@@ -20,9 +20,9 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
     const before = previous.current; previous.current = { value, scope };
     if (!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
     const high = level === 'HIGH';
-    const options = { duration: high ? 360 : 180, easing: 'ease-out' };
+    const options = { duration: high ? 240 : 150, easing: 'cubic-bezier(.2,.7,.3,1)' };
     const old = outgoing.current;
-    const enter = current.current?.animate([{ opacity: .45, transform: high ? 'translateY(90%)' : 'none', color: '#e9cc85' }, { opacity: 1, transform: 'none' }], options);
+    const enter = current.current?.animate([{ opacity: .65, transform: high ? 'translateY(45%)' : 'none' }, { opacity: 1, transform: 'none' }], options);
     const leave = high && old ? old.animate([{ transform: 'none', opacity: .7 }, { transform: 'translateY(-100%)', opacity: 0 }], options) : null;
     if (leave && old) {
       old.textContent = before.value;
@@ -101,5 +101,5 @@ export function ChartLatestPoint({ cx, cy, color, date, time, enabled = true }: 
   const { now, holidays } = useMarketClock();
   const { ref, active } = useMotionTarget<SVGGElement>();
   const running = enabled && active && freshMarketRecord(date, time, now, holidays);
-  return <g ref={ref} data-motion-scope><circle cx={cx} cy={cy} r={3} fill={color}/>{running && <circle cx={cx} cy={cy} r={4} fill="none" stroke={color} className="balta-chart-wave" data-image-exclude="true" data-export-ignore="true"/>}</g>;
+  return <g ref={ref} data-motion-scope><circle cx={cx} cy={cy} r={3} fill={color}/>{running && <circle key={`${date}:${time}`} cx={cx} cy={cy} r={4} fill="none" stroke={color} className="balta-chart-wave" data-image-exclude="true" data-export-ignore="true"/>}</g>;
 }
