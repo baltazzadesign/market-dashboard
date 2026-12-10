@@ -95,3 +95,15 @@ body{background:var(--background);color:var(--foreground)}
     padding-inline: 4px;
   }
 }
+@media (width > 1050px) {
+  .terminal-chart-row > .terminal-flow-panel {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    height: auto;
+    align-self: stretch;
+  }
+
+  .terminal-chart-row > .terminal-flow-panel .chart-frame {
+    height: 100% !important;
+  }
+}
