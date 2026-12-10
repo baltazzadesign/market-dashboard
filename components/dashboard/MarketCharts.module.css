@@ -87,7 +87,7 @@
 @media(max-width:680px){
   .chart :global(.chart-readout) { padding-inline:12px; }
   .chart :global(.chart-values) { gap:8px 12px; }
-  .chart :global(.chart-control-group .button) { min-height:36px; }
-  .chart :global(.chart-control-group .button.icon) { width:36px; }
+  .chart :global(.chart-control-group .button) { min-height:44px; }
+  .chart :global(.chart-control-group .button.icon) { width:44px; }
   .boardToolbar :global(.segmented) { flex-wrap:wrap; }
 }

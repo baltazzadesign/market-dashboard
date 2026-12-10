@@ -15,6 +15,7 @@ import {shiftMonth,monthEnd,validMonth,monthlyReport,estimatePositions,investors
 import type {ChartKind,Domain} from "./chart-model";
 const HistoryCharts=dynamic(()=>import("./HistoryCharts"),{ssr:false,loading:()=> <div className="chart-loading">차트 준비 중</div>});
 const MarketChart=dynamic(()=>import("./MarketCharts"),{ssr:false,loading:()=> <div className="chart-loading">차트 준비 중</div>});
+const weekdays = ['월', '화', '수', '목', '금'];
 const colors={foreign:"#5294ff",institution:"#ff545f",individual:"#f2ce53"};
 type Tab="calendar"|"review"|"positions";
 const tabNames:Record<Tab,string>={calendar:"시장 캘린더",review:"월간 종합 평가",positions:"추정 포지션"};
@@ -107,7 +108,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
           onClear={() => { setSelection({ A: '', B: '' }); setPicking(null); }}/>
         {missingMarkets.length > 0 && <p className="history-footnote" role="status">{missingMarkets.join(' · ').toUpperCase()} 종가 조회가 지연되고 있습니다. 잠시 후 새로고침해 주세요.</p>}
         <div className="calendar-scroll"><div className="market-calendar">
-          <div className="calendar-week">{['월','화','수','목','금'].map(d => <div key={d}>{d}</div>)}</div>
+          <div className="calendar-week">{weekdays.map(d => <div key={d}>{d}</div>)}</div>
           <div className="calendar-days">{dates.map((date,i) => {
             if (!date) return <div className="calendar-blank" key={'blank'+i}/>;
             const closure = closedDates[date] ?? marketClosedReason(date);
@@ -126,7 +127,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
               className={['calendar-day', (day || hasQuote) && 'has-data', date === today && 'is-today', closure && 'is-closed', marked && 'compare-marked'].filter(Boolean).join(' ')}
               disabled={future || Boolean(closure) || (picking !== null && !hasQuote)} onClick={() => selectDay(date)}
               aria-label={date + (closure ? ' '+closure+' 휴장' : picking ? ' 선택 '+picking : day ? ' 시장 기록 상세' : ' 기록 조회') + (marked ? ' · '+marked : '')}>
-              <span className="calendar-date"><strong>{Number(date.slice(8))}{marked && <span className="calendar-mark">{marked}</span>}</strong><small>{status}</small></span>
+              <span className="calendar-date"><strong>{Number(date.slice(8))}<span className="calendar-weekday">{weekdays[i % 5]}</span>{marked && <span className="calendar-mark">{marked}</span>}</strong><small>{status}</small></span>
               {(day || hasQuote) && (['kospi','kosdaq'] as const).map(market =>
                 <span className="calendar-index calendar-close-row" key={market}>
                   <span>{market.toUpperCase()}</span><strong aria-label="종가">{n(quotes?.[market]?.price,2)}</strong>

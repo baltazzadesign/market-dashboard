@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { zipSync, strToU8 } from 'fflate';
@@ -92,8 +93,8 @@ test('분기 어댑터: 최신 공시까지만 8개 분기, 보고서코드·전
   assert.ok(calls.every(u=>!u.pathname.endsWith('fnlttSinglAcntAll.json')));
   await assert.rejects(loadQuarterCashFlow('200000',now,mock('allerror',[])),CashFlowError);
 });
-test('분기 API도 인증 필수, period 입력값 검증',async()=>{
-  process.env.BALTATOOL_ACCESS_CODE='unit-test-access';
+test('분기 API도 인증 필수, period 입력값 검증',async (t) => {
+  const headers = memberSession(t);
   assert.equal((await GET(new Request('http://localhost/api/market/cash-flow?code=005930&period=quarter'))).status,401);
-  const r=await GET(new Request('http://localhost/api/market/cash-flow?code=005930&period=bad',{headers:{cookie:'access=unit-test-access'}}));assert.equal(r.status,400);
+  const r=await GET(new Request('http://localhost/api/market/cash-flow?code=005930&period=bad',{headers}));assert.equal(r.status,400);
 });

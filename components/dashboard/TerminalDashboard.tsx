@@ -1,4 +1,5 @@
 "use client";
+import WorkspaceHeading from './WorkspaceHeading';
 import {useFlowMarket} from './FlowMarketContext';
 import {selectMarketFlow,flowMarketNames} from '@/lib/market-flow-selection';
 import CapitalFlow from './CapitalFlow';
@@ -22,7 +23,7 @@ import { PulseDial, StockRanking, IndicatorTable, NewsPanel } from './TerminalPa
 import TerminalPriceChart from './TerminalPriceChart';
 import InvestmentDisclaimer from './InvestmentDisclaimer';
 import { Modal } from './Modal';
-const MarketChart = dynamic(() => import('./MarketCharts'), { ssr: false, loading: () => <div className="terminal-empty">차트 준비 중…</div> });
+const MarketChart = dynamic(() => import('./MarketCharts'), { ssr: false, loading: () => <div className="terminal-empty chart-skeleton" role="status">차트 준비 중…</div> });
 
 function Spark({ values, color }: { values: (number | null)[]; color: string }) {
   const valid = values.filter((v): v is number => v != null);
@@ -58,18 +59,19 @@ export default function TerminalDashboard() {
   const indicators = emptyFxIndicators().map(q => snapshot.data?.indicators.find(r => r.code === q.code) ?? q);
   function expand(next: ChartKind) { setKind(next); setReturnToBoard(modal === 'board'); setDomain(modal === 'board' ? boardDomain : chartDomain); setHoverMinute(null); setModal('chart'); }
   const shortcuts: { title: string; description: string; icon: IconName; href?: string; click?: () => void; art: string }[] = [
-    { title: '시장 캘린더', description: '과거를 보면\n오늘이 보입니다.', icon: 'calendar', href: '/history', art: 'calendar' },
-    { title: '시장리서치', description: '지금 시장을 이끄는\n주도 섹터는?', icon: 'layers', href: '/research', art: 'sector' },
-    { title: '게시판', description: '시장의 생각을\n함께 나누세요.', icon: 'book', href: '/board', art: 'notes' },
-    { title: '차트 전체보기', description: '더 넓은 시야로\n시장을 바라보세요.', icon: 'chart', click: () => { setHoverMinute(null); setModal('board'); }, art: 'charts' },
+    { title: '시장 캘린더', description: '날짜별 종가와 수급', icon: 'calendar', href: '/history', art: 'calendar' },
+    { title: '시장리서치', description: '주도 섹터와 종목 순위', icon: 'layers', href: '/research', art: 'sector' },
+    { title: '게시판', description: '회원 게시글과 토론', icon: 'book', href: '/board', art: 'notes' },
+    { title: '차트 전체보기', description: '장중 차트 비교 · 확대', icon: 'chart', click: () => { setHoverMinute(null); setModal('board'); }, art: 'charts' },
   ];
-  return <main className="terminal-dashboard" id="main-content"><section className="terminal-hero"><div><h1>시장을 읽는<br/><strong>발바닥의 감각</strong></h1><p>데이터로 더 나은 판단을, 발타툴과 함께.</p><small>GOOD DATA. BETTER DECISIONS.</small></div><div className="terminal-hero-quote">흔들리지 않는 시선이<br/>기회를 만든다.<b>發</b></div></section>
+  return <main className="terminal-dashboard" id="main-content"><WorkspaceHeading title="시장 대시보드" description="국내 지수와 투자자 수급, 시장 강도를 한눈에 확인하세요.">
+      <MarketChartImageButton rows={rows} date={date} domain={chartDomain} loading={feed.loading} warning={feed.error||feed.warning}/>
+    </WorkspaceHeading>
     <MarketSessionStrip/><ImportantSignal events={events}/>
     <div className="terminal-feed-status" role="status"><span><i className={status.tone}/>{feed.loading ? '시장 기록 조회 중' : status.label}{last ? ' · ' + last.time + ' 기준' : ''}</span><span>{date} · KST <button onClick={() => { void feed.refresh(true); snapshot.refresh(); }} aria-label="데이터 새로고침"><Icon name="refresh" size={13}/></button></span></div>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <div className="toolbar" style={{marginBottom:12}}><MarketChartImageButton rows={rows} date={date} domain={chartDomain} loading={feed.loading} warning={feed.error||feed.warning}/><span style={{fontSize:11,color:"#969c8f"}}>기본 차트 8개 + 투자자 세부 수급</span></div>
     <div className="terminal-board"><div className="terminal-stats-row"><IndexCard label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
-      <div className="terminal-chart-row"><TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/><section className="terminal-panel terminal-flow-panel"><div className="terminal-panel-heading"><h2>투자주체별 누적 수급 <small>(억원)</small></h2><button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button></div><div className="terminal-flow-values">{[{ label: '외국인', key: 'foreignFlow', color: '#249dff' }, { label: '기관', key: 'instFlow', color: '#ff5053' }, { label: '개인', key: 'indivFlow', color: '#f4c532' }].map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}<b style={{ color: item.color }}><MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/></b></span>)}</div>{rows.length ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact syncGroup="terminal-overview" onExpand={() => expand('flow')}/> : <div className="terminal-empty terminal-price-empty">{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}<div className="terminal-chart-caption"><span>{flowMarketNames[flowMarket]} · 저장된 누적 순매수</span><Link href="/flow">수급 상세 ›</Link></div></section></div>
+      <div className="terminal-chart-row"><TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/><section className="terminal-panel terminal-flow-panel"><div className="terminal-panel-heading"><h2>투자주체별 누적 수급 <small>(억원)</small></h2><button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button></div><div className="terminal-flow-values">{[{ label: '외국인', key: 'foreignFlow', color: '#249dff' }, { label: '기관', key: 'instFlow', color: '#ff5053' }, { label: '개인', key: 'indivFlow', color: '#f4c532' }].map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}<b style={{ color: item.color }}><MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/></b></span>)}</div>{rows.length ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact syncGroup="terminal-overview" onExpand={() => expand('flow')}/> : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}<div className="terminal-chart-caption"><span>{flowMarketNames[flowMarket]} · 저장된 누적 순매수</span><Link href="/flow">수급 상세 ›</Link></div></section></div>
       <CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
       <InvestorFlowPanel rows={rows} date={date} loading={feed.loading}/>
       <div className="terminal-summary-row"><IndicatorTable rows={indicators}/><StockRanking onQuotes={setRankedQuotes}/><NewsPanel/></div>

@@ -1,6 +1,7 @@
 /* BALTA Premium Terminal — presentation-only layer.
    Keep this after the existing terminal and motion styles. */
 :root {
+  color-scheme:dark;
   --background:#08090b;
   --surface:#111316;
   --raised:#191c20;
@@ -35,20 +36,6 @@ body { background:var(--background); color:var(--foreground); }
 .terminal-search input::placeholder { color:var(--subtle); }
 .terminal-icon-button { color:var(--muted); }
 .terminal-icon-button:hover { color:var(--accent); background:var(--raised); border-color:var(--border); }
-.terminal-hero {
-  height:174px;
-  padding-inline:24px;
-  background-position:center 31%;
-  background-size:cover;
-}
-.terminal-hero::before {
-  background:linear-gradient(90deg,#08090bef 0%,#08090b99 44%,#08090b22 100%),linear-gradient(0deg,var(--background),transparent 35%);
-}
-.terminal-hero h1 { font:650 25px/1.38 var(--font-ui); color:var(--foreground); letter-spacing:-.045em; }
-.terminal-hero h1 strong { font-size:34px; color:var(--accent); }
-.terminal-hero p { margin-top:9px; font-size:13px; color:#c1c4ca; }
-.terminal-hero small { color:#b7a27c; font-size:10px; }
-.terminal-hero-quote { top:28px; color:#c3a36b; }
 .terminal-board {
   padding:0; border:0; border-radius:0; background:none; box-shadow:none; gap:14px;
 }
@@ -60,11 +47,12 @@ body { background:var(--background); color:var(--foreground); }
 .terminal-panel-heading h2 small,.panel-subtitle { color:var(--muted); }
 .terminal-panel-heading>a { color:var(--muted); font-size:11px; }
 .terminal-panel-heading>a:hover { color:var(--accent); }
-.terminal-index { min-height:132px; }
+.terminal-index { min-height:132px; text-align:left; }
 .terminal-index-label { color:var(--muted); font-weight:550; }
 .terminal-index>strong { color:var(--foreground); }
 .terminal-index:hover { border-color:var(--accent); }
 .terminal-index-change { color:var(--muted); }
+.terminal-pulse h2 small { display:inline-block; white-space:nowrap; color:var(--muted); font-size:11px; font-weight:500; }
 .terminal-pulse-factors { border-color:var(--border); background:var(--raised); }
 .terminal-pulse-factors>div { border-color:var(--border); }
 .terminal-pulse-factors dt { color:var(--muted); }
@@ -116,7 +104,8 @@ body { background:var(--background); color:var(--foreground); }
 .engine-outer,.engine-orbit { stroke:#c3a36b39; }
 .engine-sweep { fill:#c3a36b13; }
 .research-engine[data-running=true] .engine-sweep { animation-duration:5s; }
-.balta-session-strip,.balta-ticker { border-color:var(--border); background:transparent; }
+.balta-session-strip { margin:0; padding:8px 0; border-color:var(--border); }
+.balta-ticker { border-color:var(--border); background:transparent; }
 .balta-ticker-quote { border-color:var(--border); }
 .balta-ticker-quote b { color:var(--foreground); }
 .balta-ticker[data-running=true] .balta-ticker-track { animation-duration:65s; }
@@ -168,6 +157,12 @@ html[data-motion=HIGH] .balta-chart-wave { animation-duration:3.2s; }
 }
 /* Phase 3 — reduce repetitive motion without changing feed or status logic. */
 .balta-chart-wave { animation-iteration-count:1; }
+.chart-skeleton::before {
+  content:""; display:block; width:min(65%,220px); height:5px; margin:0 auto 10px;
+  border-radius:4px; background:linear-gradient(90deg,var(--raised),var(--border),var(--raised)); background-size:200% 100%;
+}
+html[data-motion=HIGH][data-motion-paused=false] .chart-skeleton::before { animation:balta-load 1.8s ease-in-out infinite; }
+@keyframes balta-load { to { background-position:-200% 0; } }
 .chart-loading,.empty-state,.terminal-empty,.flow-empty { color:var(--muted); }
 .loading-line { background:var(--raised); }
 .chart-loading .spin { color:var(--accent); }

@@ -11,7 +11,8 @@ if len(sys.argv)!=3:
 with open(sys.argv[1],encoding='utf8') as f: report=json.load(f)
 e=report['evidence'];n=report['narrative']
 W,H=960,540
-D='#0d1110';P='#151e1a';P2='#1c2723';G='#e5c580';T='#f5f0e4';M='#aab5b1'
+D, P, P2 = '#08090b', '#111316', '#191c20'
+G, T, M = '#c3a36b', '#e8e9ed', '#a3a8b2'
 BLUE='#77aaf2';RED='#ed8790';MINT='#8dd6b8'
 fonts=[
  '/usr/share/fonts/truetype/nanum/NanumGothic.ttf',
@@ -40,10 +41,10 @@ def start(title,sub):
     global page
     page+=1;fill(D);c.rect(0,0,W,H,stroke=0,fill=1)
     text('BALTA RESEARCH  /  발타 리서치 노트',34,510,12,G)
-    stroke('#3f473d');c.line(34,493,926,493)
+    stroke('#30343b');c.line(34,493,926,493)
     text(title,34,454,27,T)
     text(sub,34,424,12,M,maxw=890)
-    stroke('#364238');c.line(34,37,926,37)
+    stroke('#30343b');c.line(34,37,926,37)
     text('자료 기준 '+e['tradeDate']+' · 정규장 · KIS / 발타툴 · 원천 확정 여부 미검증',34,18,9,M)
     text('%02d'%page+' / 11',884,18,9,G)
 def end():c.showPage()

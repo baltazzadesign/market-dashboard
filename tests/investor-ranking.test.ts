@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRankingSnapshot, rankingObservation, rankingNotes, selectRanking, type RankingStock } from '../lib/investor-ranking';
@@ -64,14 +65,12 @@ test('selected response and notes expose source, exact date, scope and missing c
   assert.match(rankingNotes(data).join(' '),/특정 연금의 단독 매매/);
   assert.equal(selectRanking(null,[],'pension','all').group,null);
 });
-test('API denies unauthenticated and invalid inputs before accessing any store',async()=>{
-  const old=process.env.BALTATOOL_ACCESS_CODE;process.env.BALTATOOL_ACCESS_CODE='qa-only';
-  try{
-    const denied=await GET(new Request('http://localhost/api/market/investor-ranking'));assert.equal(denied.status,401);
-    for(const q of ['date=2026-02-30','date=20261008','investor=unknown','market=nxt']){
-      const response=await GET(new Request('http://localhost/api/market/investor-ranking?'+q,{headers:{cookie:'access=qa-only'}}));assert.equal(response.status,400);
-    }
-  }finally{if(old===undefined)delete process.env.BALTATOOL_ACCESS_CODE;else process.env.BALTATOOL_ACCESS_CODE=old;}
+test('API denies unauthenticated and invalid inputs before accessing any store',async (t) => {
+  const headers = memberSession(t);
+  const denied=await GET(new Request('http://localhost/api/market/investor-ranking'));assert.equal(denied.status,401);
+  for(const q of ['date=2026-02-30','date=20261008','investor=unknown','market=nxt']){
+    const response=await GET(new Request('http://localhost/api/market/investor-ranking?'+q,{headers}));assert.equal(response.status,400);
+  }
 });
 test('stored response does not fall back from an uncollected requested date; writes exact snapshot',async()=>{
   const originalFetch=global.fetch,oldUrl=process.env.SUPABASE_URL,oldKey=process.env.SUPABASE_SERVICE_ROLE_KEY;

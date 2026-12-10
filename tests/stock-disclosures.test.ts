@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {zipSync,strToU8} from 'fflate';
@@ -35,11 +36,11 @@ function mock(mode:'ok'|'empty'|'partial'|'quota'|'malformed'|'changed'|'limited
   return Response.json({status:'000',total_page:mode==='changed'&&page===2?3:2,total_count:mode==='changed'&&page===2?4:3,page_no:page,list:page===1?[item(),item('20260301','20260301000001')]:[item('20260228','20260228000001')]});
  };
 }
-test('인증 및 날짜 범위를 외부 호출 전에 검증한다',async()=>{
- process.env.BALTATOOL_ACCESS_CODE='disclosure-test';
+test('인증 및 날짜 범위를 외부 호출 전에 검증한다',async (t) => {
+  const headers = memberSession(t);
  const url='http://localhost/api/market/disclosures';
  assert.equal((await GET(new Request(url))).status,401);
- for(const q of ['code=invalid&start=2026-01-01&end=2026-03-31','code=005930&start=2026-02-30&end=2026-03-31','code=005930&start=2026-03-01&end=2026-02-01','code=005930&start=2024-01-01&end=2026-01-01','code=005930&start=2099-01-01&end=2099-02-01'])assert.equal((await GET(new Request(url+'?'+q,{headers:{cookie:'access=disclosure-test'}}))).status,400);
+ for(const q of ['code=invalid&start=2026-01-01&end=2026-03-31','code=005930&start=2026-02-30&end=2026-03-31','code=005930&start=2026-03-01&end=2026-02-01','code=005930&start=2024-01-01&end=2026-01-01','code=005930&start=2099-01-01&end=2099-02-01'])assert.equal((await GET(new Request(url+'?'+q,{headers}))).status,400);
 });
 test('키 미설정은 공시 없음으로 처리하지 않는다',async()=>{
  delete process.env.DART_API_KEY;await assert.rejects(loadStockDisclosures('100000',start,end,mock('empty',[])),(e:unknown)=>e instanceof CashFlowError&&e.code==='DART_NOT_CONFIGURED');

@@ -1,3 +1,4 @@
+import { memberSession } from './fixtures/member-session';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { zipSync, strToU8 } from 'fflate';
@@ -24,10 +25,10 @@ test('회사코드 XML에서 비상장·비정상 코드를 제외',()=>{
   const d=parseDirectory('<result><list><corp_code>12345678</corp_code><stock_code>005930</stock_code><corp_name>A&amp;B</corp_name></list><list><corp_code>00000000</corp_code><stock_code> </stock_code></list></result>');
   assert.equal(d.size,1);assert.equal(d.get('005930')?.name,'A&B');
 });
-test('API는 비인증과 잘못된 종목코드를 외부 호출 전에 차단',async()=>{
-  process.env.BALTATOOL_ACCESS_CODE='unit-test-access';
+test('API는 비인증과 잘못된 종목코드를 외부 호출 전에 차단',async (t) => {
+  const headers = memberSession(t);
   assert.equal((await GET(new Request('http://localhost/api/market/cash-flow?code=005930'))).status,401);
-  const r=await GET(new Request('http://localhost/api/market/cash-flow?code=invalid',{headers:{cookie:'access=unit-test-access'}}));assert.equal(r.status,400);
+  const r=await GET(new Request('http://localhost/api/market/cash-flow?code=invalid',{headers}));assert.equal(r.status,400);
 });
 test('미설정 키는 키를 노출하지 않는 설정 오류 반환',async()=>{
   delete process.env.DART_API_KEY;

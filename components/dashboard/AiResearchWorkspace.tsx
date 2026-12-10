@@ -1,5 +1,6 @@
 "use client";
 
+import WorkspaceHeading from './WorkspaceHeading';
 import Link from 'next/link';
 import { MotionValue } from './LiveEffects';
 import ResearchRadar, { ObservationCount } from './ResearchRadar';
@@ -100,19 +101,13 @@ export default function AiResearchWorkspace(){
   const hasChart=chartData.some(x=>x.baseline!==null||x.acceleration!==null||x.cash!==null||x.persistence!==null||x.liquidity!==null);
 
   return <main className={'terminal-detail-page '+styles.workspace} id="main-content">
-    <div className={styles.hero}>
-      <div>
-        <span className={styles.eyebrow}>BALTA RESEARCH · PAPER STRATEGY LAB</span>
-        <h1>AI 종목 연구소</h1>
-        <p>수급 신호를 기록하고, 거래일이 지난 뒤 실제 가격으로 검증합니다.<br/>미래 예측과 관측된 성과를 구분하는 실험형 리서치입니다.</p>
-      </div>
+    <WorkspaceHeading title="AI 종목 연구소" description="선정일에 기록한 후보를 실제 가격으로 검증합니다. 기간과 전략별로 모의 성과를 비교하세요.">
       <div className={styles.heroActions}>
         <span className={styles.labFlag}><span className={styles.dot}/>실거래 없음 · 연구 중</span>
         <button className={styles.refresh} onClick={()=>setRefresh(v=>v+1)} disabled={loading}>{loading?'조회 중…':'데이터 새로고침 ↻'}</button>
       </div>
-    </div>
+    </WorkspaceHeading>
 
-    <ResearchRadar data={data} loading={loading} error={!!error} observations={stats.observations} scope={(data?.lookbackDays??days)+strategy+horizon} onRefresh={refreshResearch}/>
     <div className={styles.controls}>
       <div className={styles.buttonGroup} aria-label="조회 기간">
         {periods.map(v=><button key={v} aria-pressed={days===v} className={days===v?styles.active:''} onClick={()=>setDays(v)}>{v}일</button>)}
@@ -125,13 +120,8 @@ export default function AiResearchWorkspace(){
       </select></label>
     </div>
 
-    {!loading&&!error&&data&&<AiResearchInsights data={data} horizon={horizon}/>}
-    {!loading&&!error&&data&&<AiResearchSimulator data={data} horizon={horizon} strategy={strategy}/>}
-    {!loading&&!error&&data&&<AiResearchDefensiveStudy data={data} horizon={horizon} strategy={strategy}/>}
-    {!loading&&!error&&data&&<AiResearchPortfolio data={data}/>}
-
     {error&&<div className={styles.error} role="alert"><strong>데이터 조회 실패</strong><span>{error}</span><button onClick={()=>setRefresh(v=>v+1)}>다시 시도</button></div>}
-    {loading&&<div className={styles.loading} role="status">발타 리서치 데이터를 불러오는 중입니다…</div>}
+    {loading&&<div className={styles.loading+' chart-skeleton'} role="status">발타 리서치 데이터를 불러오는 중입니다…</div>}
     {!loading&&!error&&!signals.length&&<div className={styles.emptyMain} role="status">
       <span className={styles.emptyGlyph}>◎</span>
       <strong>아직 저장된 AI 매수 후보가 없습니다.</strong>
@@ -144,6 +134,7 @@ export default function AiResearchWorkspace(){
       <div className={styles.metric}><span>관측 승률</span><strong>{error||loading?'—':stats.winRate===null?'—':fixed(stats.winRate,1)+'%'}</strong><p>수익률 0% 초과 비율 · 검증 표본 기준</p></div>
     </div>
 
+    <ResearchRadar data={data} loading={loading} error={!!error} observations={stats.observations} scope={(data?.lookbackDays??days)+strategy+horizon} onRefresh={refreshResearch}/>
     <section className={styles.panel}>
       <div className={styles.panelHead}>
         <div><h2>전략별 일일 성과 비교</h2><p>선정일별 동일 보유 기간의 종목 평균 수익률 · 누적 복리수익률이 아닙니다.</p></div>
@@ -204,6 +195,11 @@ export default function AiResearchWorkspace(){
       <div className={styles.legend}><span><i style={{background:'#d6b36c'}}/>AI 선정 종목</span><span><i style={{background:'#78aefe'}}/>동일 종목군 가중 지수</span><span>거래일별 평균 · 누적 복리 아님</span></div>
       <p className={styles.tableNote}>초과수익은 정확히 같은 진입일과 청산일을 가진 종목·지수 자료에서만 계산됩니다. 미수집·거래정지·미확정일은 제외하며 실거래 비용과 세금은 미반영입니다.</p>
     </section>
+
+    {!loading&&!error&&data&&<AiResearchInsights data={data} horizon={horizon}/>}
+    {!loading&&!error&&data&&<AiResearchSimulator data={data} horizon={horizon} strategy={strategy}/>}
+    {!loading&&!error&&data&&<AiResearchDefensiveStudy data={data} horizon={horizon} strategy={strategy}/>}
+    {!loading&&!error&&data&&<AiResearchPortfolio data={data}/>}
 
     <div className={styles.lowerGrid}>
       <section className={styles.panel}>
