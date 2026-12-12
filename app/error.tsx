@@ -1,4 +1,5 @@
 'use client';
+import {useEffect} from 'react'
 import { Icon } from '@/components/dashboard/Icon';
 export default function ErrorPage({
   reset,
@@ -7,6 +8,7 @@ export default function ErrorPage({
   reset: () => void;
   unstable_retry?: () => void;
 }) {
+  useEffect(()=>{window.dispatchEvent(new Event('balta-ui-error'))},[])
   return (
     <main className="ds ds-page">
       <section className="ds-card ds-stack br-empty">

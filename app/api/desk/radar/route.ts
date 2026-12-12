@@ -1,3 +1,4 @@
+import {measure} from '@/lib/measure'
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db, requireMember, output, failure } from '@/lib/member-store';
 import { getSectors } from '@/lib/desk-server';
@@ -39,7 +40,17 @@ export async function POST(request: Request) {
         .length
     )
       return output({ skipped: true });
-    const ranking = await rankingFeed('0000', 'turnover');
+    const collect=async()=>{
+      const data=await rankingFeed('0000','turnover')
+      if(!data.rows.some(x=>x.turnover&&x.turnover>0))throw Error('empty ranking')
+      return data
+    }
+    const ranking=await collect().catch(async()=>{
+      await measure('retry')
+      await new Promise(resolve=>setTimeout(resolve,1200))
+      if(kstParts().minute!==minute)throw Error('capture expired')
+      return collect()
+    });
     if (kstParts().minute !== minute) return output({ ok: false }, 503);
     const stocks = await Promise.all(
       ranking.rows
@@ -72,8 +83,10 @@ export async function POST(request: Request) {
       { trade_date: date, minute, stocks, captured_at: ranking.asOf },
       'ignore',
     );
+    await measure('radar')
     return output({ ok: true, count: stocks.length });
   } catch (e) {
+    await measure("server")
     return failure(e);
   }
 }

@@ -29,9 +29,7 @@ function Money({ data }: { data: Radar }) {
   const rows =
     view === '업종'
       ? (data.sector?.sectors ?? [])
-          .map(
-            (s) => s as { code: string; market: string; name: string; turnoverRaw: number; change: number },
-          )
+          .map((s) => s as { code: string; market: string; name: string; turnoverRaw: number; change: number })
           .filter((s) => s.turnoverRaw > 0)
           .sort((a, b) => b.turnoverRaw - a.turnoverRaw)
           .slice(0, 8)
@@ -135,8 +133,8 @@ function Desk({ data }: { data: Radar }) {
   );
   const { am, pm, last: current } = leaders(frames),
     signals = unusual(frames);
-  const past = useTerminalData<{ rows: MarketRow[] }>(
-    last ? '/api/market/comparison?date=' + date + '&time=' + last.time.slice(0, 5) : null,
+  const past = useTerminalData<{ rows: (MarketRow & { after?: number | null })[] }>(
+    last ? '/api/market/comparison?review=1&date=' + date + '&time=' + last.time.slice(0, 5) : null,
     0,
   );
   const pre = useTerminalData<{ rows: MorningQuote[] }>(
@@ -144,11 +142,13 @@ function Desk({ data }: { data: Radar }) {
     300000,
   );
   const nearby =
-    last && last.flowSource === 'LIVE'
+    last && last.flowSource === 'LIVE' && last.breadthSource === 'LIVE'
       ? neighbours(
           marketVector(last),
-          (past.data?.rows || []).filter((x) => x.date < date && x.flowSource === 'LIVE'),
-          marketVector,
+          (past.data?.rows || []).filter(
+            (x) => x.date < date && x.flowSource === 'LIVE' && x.breadthSource === 'LIVE',
+          ),
+          (x) => marketVector(x),
           3,
         )
       : [];
@@ -238,8 +238,7 @@ function Desk({ data }: { data: Radar }) {
             ))}
             {phase === '장전' && (
               <small>
-                {pre.error || (!changes ? '해외 시장 자료 확인 중 · ' : '')}국내 시장은 이전 거래일
-                기준입니다.
+                {pre.error || (!changes ? '해외 시장 자료 확인 중 · ' : '')}국내 시장은 이전 거래일 기준입니다.
               </small>
             )}
           </div>
@@ -253,7 +252,13 @@ function Desk({ data }: { data: Radar }) {
               <p>과거 같은 시각의 상승 비율과 외인·기관 수급을 표준화해 가장 가까운 사례를 찾습니다.</p>
               {nearby.map((x) => (
                 <Link key={x.date} className="ds-row" href={'/replay?date=' + x.date + '&minute=' + x.minute}>
-                  {x.date} · 상승 {n(x.upRatio * 100, 1)}% · 외인 {n(x.foreignFlow, 0, true)}억 ↗
+                  {x.date} · 상승 {n(x.upRatio * 100, 1)}% · 외인 {n(x.foreignFlow, 0, true)}억　
+                  {'after' in x && typeof x.after === 'number'
+                    ? (x.minute <= 900 ? '이후 30분 코스피 ' : '다음 거래일 종가까지 코스피 ') +
+                      n(x.after, 2, true) +
+                      '%'
+                    : '후속 기록 없음'}{' '}
+                  ↗
                 </Link>
               ))}
             </details>
@@ -395,6 +400,7 @@ export default function Monitor() {
         <div>
           <small>MARKET MONITOR</small>
           <h1>시장 관제</h1>
+          <Link href="/atlas">히트맵 · 스마트머니 ↗</Link>
         </div>
         <div className="ds-options br-date">
           <input

@@ -1,4 +1,5 @@
 "use client";
+import {Studio,DisplayTools} from '../desk/Studio'
 import {StockDrawer} from '../desk/Detail'
 import {DisplaySettings,Frequent,Visit} from '../desk/Settings'
 import { Command,useMobileNav } from '../desk/Command';
@@ -26,6 +27,8 @@ type NavigationGroup = {
 const groups: NavigationGroup[] = [
   { id: 'market', label: '시장 분석', sections: [
     { title: '시장 흐름', links: [
+      {href:'/atlas',label:'시장 지도 · 스마트머니',icon:'layers'},
+      {href:'/close',label:'BALTA DAILY',icon:'book'},
       {href:'/monitor',label:'시장 관제',icon:'radar'},
       { href: '/premarket', label: '장전 체크', icon: 'check' },
       { href: '/briefing', label: '시장 브리핑', icon: 'book' },
@@ -43,7 +46,7 @@ const groups: NavigationGroup[] = [
     { href: '/investor-ranking', label: '투자자 매매 순위', icon: 'table' },
   ] }] },
   { id: 'stock', label: '종목 분석', sections: [{ links: [
-    {href:'/lab',label:'AI 성적표 · 전략 실험실',icon:'lab'},
+    {href:'/practice',label:'모의매매',icon:'chart'}, {href:'/lab',label:'AI 성적표 · 전략 실험실',icon:'lab'},
     {href:'/compare',label:'종목 비교',icon:'compare'},
     { href: '/ai-trading', label: 'AI 매매', icon: 'activity' },
     { href: '/ai-research', label: 'AI 종목 연구소', icon: 'layers' },
@@ -141,7 +144,7 @@ export default function TerminalHeader() {
   const [member,setMember]=useState<Member|null>(null);
   const memberRole=member?.role??'';
   useEffect(()=>{if(path==='/login'||path==='/setup'){setMember(null);return;}const controller=new AbortController();const refresh=()=>{fetch('/api/auth/me',{cache:'no-store',signal:controller.signal}).then(r=>r.ok?r.json():null).then(j=>{if(!controller.signal.aborted)setMember(j?.member??null);}).catch(()=>{if(!controller.signal.aborted)setMember(null);});};refresh();window.addEventListener('focus',refresh);window.addEventListener('balta:member-updated',refresh);return()=>{controller.abort();window.removeEventListener('focus',refresh);window.removeEventListener('balta:member-updated',refresh);};},[path]);
-  const accountLinks = memberRole==='owner'||memberRole==='admin'?[...utilityLinks,{href:'/admin',label:'회원 관리'}]:utilityLinks;
+  const accountLinks = memberRole==='owner'||memberRole==='admin'?[...utilityLinks,{href:'/admin',label:'회원 관리'},{href:'/admin/system',label:'시스템 상태'}]:utilityLinks;
   if (path === '/setup' || path === '/login' || path.startsWith('/balta-jungyong')) return null;
   function closeNavigation() { setMenu(null); setExpanded(null); }
   function openSearch(href: string) { closeNavigation(); leavePage(href, () => router.push(href)); }
@@ -177,7 +180,7 @@ export default function TerminalHeader() {
         {accountLinks.map(link => link.href.endsWith('.html') ? <a key={link.href} href={link.href}>{link.label}</a> : pageLink(link))}
       </nav>
       <div className={styles.settings}>
-        <MotionSettings/><DisplaySettings/>
+        <MotionSettings/><DisplaySettings/><DisplayTools close={()=>setMenu(null)}/>
         <details className="ds"><summary>홈 화면에 앱 추가</summary><p>아이폰은 Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요. 안드로이드는 Chrome 메뉴에서 앱 설치 또는 홈 화면에 추가를 누르세요.</p><p>앱에서도 로그인과 네트워크 연결이 필요합니다.</p></details>
         <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
         <button type="button" onClick={()=>{setMenu(null);setWeatherSettingsOpen(true);}}><Icon name="settings"/>날씨 설정</button>
@@ -188,7 +191,7 @@ export default function TerminalHeader() {
   }
 
   return <>
-    <Visit/><StockDrawer/>
+    <Visit/><StockDrawer/><Studio/>
     <header className={'terminal-header ' + styles.header}>
       <div className={'terminal-header-inner ' + styles.frame}>
         <Link href="/" className="terminal-brand-link" aria-label="발타툴 대시보드" onClick={closeNavigation}><Brand /></Link>
@@ -225,7 +228,7 @@ export default function TerminalHeader() {
         <Link key={href} href={href} aria-current={path===href?'page':undefined}><Icon name={icon} size={18}/>{label}</Link>)}
     </nav>}
     <Command open={command} close={()=>openCommand(false)} settings={()=>openMenu('account')} all={[...quickLinks,...accountLinks,...groups.flatMap(g=>g.sections.flatMap(s=>s.links))]}/>
-    <div className={styles.conditions}>
+    <div className={styles.conditions+' ax-conditions'}>
       <MarketSessionStrip/>
       <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
     </div>

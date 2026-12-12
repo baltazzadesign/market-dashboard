@@ -21,16 +21,19 @@ export function useScrub(sync: boolean) {
     }, 450);
   }
   function send(minute: number | null) {
-    if (sync) window.dispatchEvent(new CustomEvent('desk-minute', { detail: { minute, id: id.current } }));
+    if (sync&&document.documentElement.dataset.sync!=='false') window.dispatchEvent(new CustomEvent('desk-minute', { detail: { minute, id: id.current } }));
   }
   useEffect(() => {
     function move(e: Event) {
       const d = (e as CustomEvent).detail;
-      if (id.current !== d.id) receive(d.minute);
+      if (document.documentElement.dataset.sync!=='false'&&id.current !== d.id) receive(d.minute);
     }
+    function reset(){receive(null);set(null)}
+    window.addEventListener('balta-display',reset)
     if (sync) window.addEventListener('desk-minute', move);
     return () => {
       cancel();
+      window.removeEventListener('balta-display',reset)
       window.removeEventListener('desk-minute', move);
     };
   }, [sync]);

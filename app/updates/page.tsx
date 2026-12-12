@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { Icon, type IconName } from '@/components/dashboard/Icon';
 const features: [IconName, string, string, string][] = [
+  ['layers','시장 지도 · 스마트머니','거래대금 면적, 주도주 변화, 업종 간 거래 비중과 연속 순매수를 살펴보세요.','/atlas'],
+  ['book','BALTA DAILY','장 마감 결산을 세로 이미지로 저장하세요.','/close'],
+  ['chart','모의매매 · 블라인드 복기','장전 후보의 가상 계좌를 추적하거나 일봉을 하루씩 열며 연습하세요.','/practice'],
   [
     'activity',
     '시장 관제',
@@ -37,7 +40,7 @@ export default function Updates() {
   return (
     <main className="ds ds-page">
       <div>
-        <small>2026.12.12　/　BALTATOOL</small>
+        <small>2026.12.13　/　BALTATOOL</small>
         <h1>업데이트 내역</h1>
       </div>
       <div className="ds-grid">

@@ -80,7 +80,12 @@ export default function MemberLogin({ setup = false }: { setup?: boolean }) {
     </header>
     <div className={s.stage}>
       <aside className={s.visual} aria-label="발타툴 시장 분석">
-        <div className={s.landscape} aria-hidden="true"><i/><b/></div>
+        <div className={s.landscape} aria-hidden="true"><i/><b/>
+          <svg className={s.stream} viewBox="0 0 1000 130" preserveAspectRatio="none">
+            <defs><linearGradient id="gold-tide"><stop stopColor="#b78232" stopOpacity="0"/><stop offset=".45" stopColor="#edb862"/><stop offset=".62" stopColor="#fff1b3"/><stop offset="1" stopColor="#da9d43" stopOpacity="0"/></linearGradient></defs>
+            {Array.from({length:17},(_,i)=><path key={i} fill="none" stroke="url(#gold-tide)" opacity={i===8?.94:.35} strokeWidth={i===8?1.6:.65} d={'M0 80 C260 '+(i*6)+' 302 '+(115-i*3)+' 440 '+(66+i*1.8)+' S640 '+(i*7-30)+' 755 '+(48+i*3.4)+' S908 '+(115-i*5)+' 1000 14'}/>)}
+          </svg>
+        </div>
         <div className={s.signature}>
           <p>시장의 흐름을 한눈에.</p>
           <span>MARKET INTELLIGENCE</span>
