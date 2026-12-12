@@ -21,3 +21,19 @@
 .readerShell{background:#080705;color:#eee5d7}
 .siteHeader{border-bottom-color:#5b4323;background:#0b0907f5}
 .brand{color:#e9c36f;font-weight:800}.brandMark{display:inline-flex;color:#e0b35a}.brandMark svg{display:block}.headerTitle{color:#d5b56f}.headerBadge{color:#dfbd73}.progressBar{background:#d6aa55}
+
+@media screen {
+  .readerShell { background:var(--background); font-family:var(--font-ui); }
+  .siteHeader { background:color-mix(in srgb,var(--background) 94%,transparent); backdrop-filter:blur(18px); border-color:var(--border); }
+  .brand,.headerTitle,.headerBadge,.miniLabel,.activeChapter .chapterNum { color:var(--accent); }
+  .contentsPanel { background:var(--surface); border-color:var(--border); border-radius:var(--radius); overflow:hidden; }
+  .contentsTop,.contentsFooter { border-color:var(--border); }
+  .chapterList { min-height:0; }
+  .chapterList button { color:#c5cbd0; border-radius:8px; }
+  .chapterList button:hover { background:var(--hover); }
+  .chapterList .activeChapter { background:var(--accent-soft); color:var(--accent); }
+  .fontControls button,.mobileContentsButton,.searchBox { border-radius:9px; background:var(--raised); border-color:var(--border); }
+  .searchBox { flex:none; }
+  .manuscript { border-radius:7px; }
+}
+@media(max-width:760px) { .searchBox input {font-size:16px;} }

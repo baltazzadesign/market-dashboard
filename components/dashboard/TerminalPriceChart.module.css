@@ -1,6 +1,6 @@
 .panel.panel { height: auto; min-height: 324px; min-width: 0; align-self: start; }
-.markets.markets { display: grid; grid-template-columns: .7fr .7fr 1.3fr 1.3fr; width: 100%; margin-bottom: 9px; }
-.markets.markets button { padding: 6px 5px; font-size: 11px; min-height: 32px; }
+.markets.markets { display: grid; grid-template-columns: .7fr .7fr 1.3fr 1.3fr; width:100%; padding:3px; border:none; gap:3px; margin-bottom:12px; }
+.markets.markets button { padding: 6px 5px; font-size:13px; min-height:34px; border:none; font-weight:560; }
 .tools.tools { flex-wrap: wrap; }
 .toolActions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .toolActions select { margin-left: 0; }
@@ -24,7 +24,7 @@
 .notes p {margin:5px 0;}
 @media (max-width: 640px) {
   .panel.panel { min-height: 358px; }
-  .markets.markets button { font-size: 10px; padding-inline: 3px; white-space: normal; }
+  .markets.markets button { font-size:clamp(10px,2.95vw,12px); min-height:38px; padding-inline:2px; white-space: normal; }
   /* Keep all five ranges, chart type and expand action on one row. */
   .tools.tools { flex-wrap: nowrap; gap: 5px; }
   .tools .periods.periods { order: 0; flex: 1 1 auto; min-width: 0; justify-content: space-between; gap: 2px; }

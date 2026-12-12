@@ -1,5 +1,5 @@
-.workspace{width:min(100% - 36px,1640px);margin:26px auto 70px;color:#e5e9db}
-.eyebrow{display:block;color:#d1b16f;letter-spacing:.18em;font-size:10px;font-weight:750;margin-bottom:10px}
+.workspace{width:min(100% - 36px,1640px);margin:26px auto 70px;color:var(--foreground)}
+.eyebrow{display:block;color:var(--accent);letter-spacing:.18em;font-size:10px;font-weight:750;margin-bottom:10px}
 .heroActions{display:flex;flex-direction:column;align-items:flex-end;gap:12px}.labFlag{display:inline-flex;align-items:center;gap:8px;color:#d9c18d;font-size:11px;border:1px solid #605235;background:#262517;padding:7px 11px;border-radius:6px}.dot{display:inline-block;background:#d1ae63;width:6px;height:6px;border-radius:50%}
 .refresh{border:1px solid #6a5a3b;background:#282519;border-radius:6px;padding:9px 12px;font-size:12px;color:#edd59c}
 .refresh:hover{background:#3b3220}.refresh:disabled{opacity:.6}
@@ -18,8 +18,8 @@
 .metric{background:#141a14;border:1px solid #353d32;border-radius:8px;padding:17px 19px;min-width:0;min-height:128px}
 .metric>span{display:block;color:#b0b9a8;font-size:12px}.metric strong{display:block;color:#f1e9cf;font-size:clamp(23px,2.5vw,32px);margin:10px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.3}.metric strong small{font-size:12px;font-weight:500;margin-left:5px;color:#a7b19d}.metric p{font-size:11px;color:#8e998a;line-height:1.6}
 .positive{color:#ff777d!important}.negative{color:#72aaff!important}.unverified{color:#849083!important}
-.panel{background:#131914;border:1px solid #323d32;border-radius:9px;overflow:hidden;min-width:0}
-.panelHead{padding:19px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #303a30}
+.panel{background:var(--surface);border:1px solid #323d32;border-radius:9px;overflow:hidden;min-width:0}
+.panelHead{padding:19px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
 .panelHead h2{font-size:16px;font-weight:650;color:#ebcf91}.panelHead p{font-size:11px;color:#9faa9a;margin-top:6px;line-height:1.5}.panelMeta{font-size:11px;color:#b3ae9d;white-space:nowrap}
 .chart{height:280px;padding:14px 16px 0}.chartEmpty{height:100%;display:grid;place-items:center;font-size:13px;color:#99a495;text-align:center}
 .legend{display:flex;justify-content:center;gap:21px;align-items:center;padding:3px 18px 20px;flex-wrap:wrap;font-size:11px;color:#b9c0b4}
@@ -29,8 +29,8 @@
 .table th,.table td{border-bottom:1px solid #2a332a;padding:13px 10px}.table th{background:#1b251b;color:#a9b4a5;font-weight:500;font-size:11px;position:sticky;top:0;z-index:2}.table th:first-child,.table td:first-child{text-align:left;padding-left:17px}.table th:nth-child(2),.table td:nth-child(2){text-align:left}
 .table tbody tr:hover{background:#1d281d}.table td{color:#dfe4d6}
 .strategy{color:#e5c27a!important;font-size:10px;white-space:nowrap}.stockName{color:#e9eadf;font-weight:650}.stockName:hover{color:#e6c07b;text-decoration:underline;text-underline-offset:3px}.code{display:block;color:#889687!important;margin-top:4px;font-size:10px}
-.foreign{color:#71adf4!important}.institution{color:#fa8989!important}.noRows{text-align:center!important;color:#a1ac9f!important;padding:55px 14px!important}.tableNote{padding:12px 16px;font-size:11px;line-height:1.8;color:#99a394;border-top:1px solid #303a30}
-.sideColumn{display:flex;flex-direction:column;gap:16px;min-width:0}.runList{padding:0 18px}.run{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;border-bottom:1px solid #303a30}.run:last-child{border:0}.run strong{display:block;font-size:12px;font-weight:600;color:#ddd}.run span{display:block;font-size:11px;color:#9daa9b;margin-top:5px;line-height:1.4}.run b{font-size:10px;white-space:nowrap;font-weight:600}.runOk{color:#8adcb2}.runWarn{color:#f9c778}.runNeutral{color:#9ea99c}.sideNote{border-top:1px solid #303a30;padding:13px 18px 18px;font-size:11px;line-height:1.6;color:#99a394}
+.foreign{color:#71adf4!important}.institution{color:#fa8989!important}.noRows{text-align:center!important;color:#a1ac9f!important;padding:55px 14px!important}.tableNote{padding:12px 16px;font-size:11px;line-height:1.8;color:var(--muted);border-top:1px solid var(--border)}
+.sideColumn{display:flex;flex-direction:column;gap:16px;min-width:0}.runList{padding:0 18px}.run{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 0;border-bottom:1px solid var(--border)}.run:last-child{border:0}.run strong{display:block;font-size:12px;font-weight:600;color:#ddd}.run span{display:block;font-size:11px;color:#9daa9b;margin-top:5px;line-height:1.4}.run b{font-size:10px;white-space:nowrap;font-weight:600}.runOk{color:#8adcb2}.runWarn{color:#f9c778}.runNeutral{color:#9ea99c}.sideNote{border-top:1px solid var(--border);padding:13px 18px 18px;font-size:11px;line-height:1.6;color:var(--muted)}
 .strategyCards{padding:14px;display:grid;gap:12px}.strategyCard{border:1px solid #374437;border-radius:6px;background:#1b241b;padding:15px;display:grid;gap:10px}.strategyCard>div{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px}.strategyCard strong{color:#ebcf93;font-size:13px}.strategyCard small{color:#95a090;font-size:10px}.strategyCard span{color:#a0aa9c}.strategyCard b{color:#e6eadd;font-weight:650;font-variant-numeric:tabular-nums}
 .disclaimer{font-size:11px;color:#a2a99c;border:1px solid #484635;background:#171b15;border-radius:8px;padding:17px 20px;line-height:1.8;margin-top:16px}.disclaimer strong{display:block;color:#d9bf7e;margin-bottom:5px;font-size:12px}
 @media(max-width:1100px){.lowerGrid{grid-template-columns:1fr}.sideColumn{display:grid;grid-template-columns:1fr 1fr}.metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -49,3 +49,14 @@
 .strategyCard strong { color:var(--foreground); }
 .disclaimer { background:var(--surface); border-color:var(--border); color:var(--muted); }
 @media(max-width:620px){.buttonGroup button,.refresh,.selectLabel select{min-height:44px}.metric p{font-size:11px}.panelHead h2{font-size:15px}}
+
+.panel,.metric { box-shadow:var(--panel-light); }
+.buttonGroup { background:var(--surface); border-radius:10px; padding:3px; gap:3px; }
+.buttonGroup button.active { color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--gold-edge); }
+.refresh,.selectLabel select { border-radius:9px; }
+@media(max-width:620px) {
+  .controls { gap:8px; }
+  .buttonGroup { display:flex; width:100%; }
+  .buttonGroup button { flex:1; padding-inline:3px; }
+  .selectLabel select { font-size:16px; }
+}

@@ -3,7 +3,7 @@ import {flowMarketNames} from '@/lib/market-flow-selection';
 import RankedStocks from './RankedStocks';
 import Link from './MotionLink';
 import { PulseHeartbeat, MotionValue } from './LiveEffects';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { formatNumber as n } from '@/lib/balta-model';
 import type { MarketPulse } from '@/lib/market-pulse';
 import type { NewsFeed, Quote, Ranking, StockDirectory } from '@/lib/terminal-model';
@@ -12,11 +12,36 @@ import { useTerminalData } from './useTerminalData';
 
 export function PulseDial({ pulse }: { pulse: MarketPulse }) {
   const score = pulse.score == null ? null : Math.max(0, Math.min(100, pulse.score));
-  return <Link href="/pulse" className="terminal-panel terminal-pulse" aria-label="Market Pulse 상세 분석"><div><h2>Market Pulse <small>{flowMarketNames[pulse.market??'combined']}</small></h2><svg viewBox="0 0 160 104" className="terminal-pulse-svg" role="img" aria-label={score == null ? '점수 산출 대기' : 'Market Pulse 종합 점수 ' + score}>
-    <path d="M20 85 A62 62 0 1 1 140 85" fill="none" stroke="var(--border)" strokeWidth="9" strokeLinecap="round" pathLength="100"/>
-    {score != null && <path d="M20 85 A62 62 0 1 1 140 85" fill="none" stroke="var(--accent)" strokeWidth="9" strokeLinecap="round" pathLength="100" strokeDasharray={`${Math.max(.1, score)} 100`}/>}
-    <text x="80" y="67" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text><text x="80" y="91" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
-  </svg></div><dl className="terminal-pulse-factors">{pulse.factors.map(f => <div key={f.name} title={f.detail}><dt>{f.name.replace(/.* 방향$/, '지수 방향').replace('외국인·기관 수급', '외인·기관').replace('시장폭 확산', '시장폭').replace('KOSPI·KOSDAQ 방향', '지수 방향').replace('장중 가속·변곡', '가속·변곡')}</dt><dd><MotionValue value={f.value == null ? '—' : n(50 + f.value * 50)} scope={pulse.date+(pulse.market??'combined')}/></dd></div>)}</dl><PulseHeartbeat pulse={pulse}/></Link>;
+  const arc = useId();
+  const path = "M20 85 A62 62 0 1 1 140 85";
+  return <Link href="/pulse" className="terminal-panel terminal-pulse" aria-label="Market Pulse 상세 분석">
+    <div className="terminal-dial">
+      <h2>Market Pulse <small>{flowMarketNames[pulse.market ?? 'combined']}</small></h2>
+      <svg viewBox="0 0 160 104" className="terminal-pulse-svg" role="img" aria-label={score == null ? '점수 산출 대기' : 'Market Pulse 종합 점수 ' + score}>
+        <defs><linearGradient id={arc}>
+          <stop stopColor="#af8145"/><stop offset=".6" stopColor="#e4ba71"/><stop offset="1" stopColor="#fff0c5"/>
+        </linearGradient></defs>
+        <path d={path} fill="none" stroke="var(--border)" strokeWidth="9" strokeLinecap="round"/>
+        {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="9" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
+        <path d="M30 82 A52 52 0 1 1 130 82" fill="none" stroke="var(--subtle)" strokeWidth="3" strokeDasharray="1 6" opacity=".55"/>
+        <text x="80" y="67" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text>
+        <text x="80" y="91" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
+      </svg>
+      <PulseHeartbeat pulse={pulse}/>
+    </div>
+    <dl className="terminal-pulse-factors">
+      {pulse.factors.map(f => {
+        const value = f.value == null ? null : 50 + f.value * 50;
+        return <div key={f.name} title={f.detail}>
+          <dt>{f.name.replace(/.* 방향$/, '지수 방향').replace('외국인·기관 수급', '외인·기관').replace('시장폭 확산', '시장폭').replace('장중 가속·변곡', '가속·변곡')}</dt>
+          <dd>
+            <span className="terminal-factor-bar" aria-hidden="true"><i style={{width: (value ?? 0) + '%'}}/></span>
+            <MotionValue value={value == null ? '—' : n(value)} scope={pulse.date + (pulse.market ?? 'combined')}/>
+          </dd>
+        </div>;
+      })}
+    </dl>
+  </Link>;
 }
 export function StockRanking({ expanded = false, initialQuery = '', onQuotes }: { expanded?: boolean; initialQuery?: string; onQuotes?: (rows: Quote[]) => void }) {
   const [sort, setSort] = useState('up'), [market, setMarket] = useState('all'), [query, setQuery] = useState(initialQuery);
