@@ -53,6 +53,8 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
     const session = liveSession(now, holidays);
     document.documentElement.dataset.marketSession = session.theme;
     document.documentElement.dataset.daylight = session.lighting;
+    const hour=Number(session.time.slice(0,2)),minute=hour*60+Number(session.time.slice(3,5));
+    document.documentElement.dataset.landscape=session.closedReason?'mist':minute<330||minute>=1140?'night':minute<540?'dawn':minute<930?'day':'bronze';
   }, [now, holidays]);
   useEffect(() => {
     // Keep existing page markup and component identity: navigation never remounts data hooks.

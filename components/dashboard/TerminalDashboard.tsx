@@ -1,4 +1,7 @@
 "use client";
+import {LayoutButton,Board} from '../desk/Board';
+import {Watch,Heat,Context} from '../desk/Insights';
+import {transitions} from '@/lib/desk';
 import styles from './Overview.module.css';
 import {useFlowMarket} from './FlowMarketContext';
 import {selectMarketFlow,flowMarketNames} from '@/lib/market-flow-selection';
@@ -71,8 +74,8 @@ export default function TerminalDashboard() {
   const {market:flowMarket}=useFlowMarket(),flowLast=last?selectMarketFlow(last,flowMarket):undefined;
   const [rankedQuotes, setRankedQuotes] = useState<Quote[]>([]);
   const snapshot = useTerminalData<TerminalSnapshot>('/api/market/terminal');
-  const { pulse } = useMarketPulse(rows, date, feed.fetchedAt);
-  const events = useMemo(() => buildMarketEvents(rows.filter(r => r.session === 'REGULAR')), [rows]);
+  const { pulse,snapshot:sectors } = useMarketPulse(rows, date, feed.fetchedAt);
+  const events = useMemo(() => [...buildMarketEvents(rows.filter(r => r.session === 'REGULAR')),...transitions(rows)], [rows]);
   const quotes = snapshot.data?.quotes ?? [];
   const status = dataStatus(last, date, feed.error, now ?? new Date(0));
   const chartDomain = useMemo(() => observedDomain(rows), [rows]);
@@ -88,10 +91,14 @@ export default function TerminalDashboard() {
     { title: '게시판', description: '회원 게시글과 토론', icon: 'book', href: '/board', art: 'notes' },
     { title: '차트 전체보기', description: '장중 차트 비교 · 확대', icon: 'chart', click: () => { setHoverMinute(null); setModal('board'); }, art: 'charts' },
   ];
-  return <main className="terminal-dashboard" id="main-content">
+  const [screen,detach]=useState<ChartKind|null>(null)
+  useEffect(()=>{const k=new URLSearchParams(location.search).get('screen');if(k&&['kospi','kosdaq','flow','breadth'].includes(k))detach(k as ChartKind)},[])
+  const [windowRange,resize]=useState<Domain|null>(null)
+  if(screen)return <main className="ds ds-page ds-screen"><div className="ds-line"><h1>{chartNames[screen]}</h1><a href="/">대시보드 ↗</a></div><p>{date} · {status.label}</p>{rows.length?<MarketChart rows={rows} kind={screen} domain={windowRange??chartDomain} events={events} onDomainChange={resize} onReset={()=>resize(null)}/>:<p>{feed.error||'시장 기록 대기'}</p>}</main>
+  return <main className="terminal-dashboard"  id="main-content">
     <header className={styles.overview}>
       <h1>시장 대시보드</h1>
-      <div className={styles.tools}>
+      <div className={styles.tools}><LayoutButton/>
         <button className={styles.refresh} onClick={() => { void feed.refresh(true); snapshot.refresh(); }} aria-label="데이터 새로고침" aria-busy={feed.refreshing}>
           <Icon name="refresh" size={17}/>
         </button>
@@ -100,7 +107,7 @@ export default function TerminalDashboard() {
       <details className={styles.timing}>
         <summary>
           <time dateTime={date}>{date}</time>
-          <span role="status" data-tone={status.tone}>{feed.loading ? '시장 기록 조회 중' : status.label}{last ? ' · ' + last.time + ' 기준' : ''}</span>
+          <span role="status" data-tone={status.tone}>{feed.loading ? '시장 기록 조회 중' : status.label==='데이터 지연' ? status.detail+' · 지연' : status.label}{last ? ' · ' + last.time + ' 기준' : ''}</span>
           <span className={styles.more}>갱신 시각</span><Icon name="right" size={14}/>
         </summary>
         <div className={styles.sources}>
@@ -112,13 +119,13 @@ export default function TerminalDashboard() {
     </header>
     <ImportantSignal events={events}/>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <div className="terminal-board"><div className="terminal-stats-row"><IndexCard label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
-      <div className="terminal-chart-row"><TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/><section className="terminal-panel terminal-flow-panel"><div className="terminal-panel-heading"><h2>투자주체별 누적 수급 <small>(억원)</small></h2><button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button></div><div className="terminal-flow-values">{[{ label: '외국인', key: 'foreignFlow', color: '#249dff' }, { label: '기관', key: 'instFlow', color: '#ff5053' }, { label: '개인', key: 'indivFlow', color: '#f4c532' }].map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}<b style={{ color: item.color }}><MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/></b></span>)}</div>{rows.length ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact syncGroup="terminal-overview" onExpand={() => expand('flow')}/> : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}<div className="terminal-chart-caption"><span>{flowMarketNames[flowMarket]} · 저장된 누적 순매수</span><Link href="/flow">수급 상세 ›</Link></div></section></div>
-      <CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
-      <InvestorFlowPanel rows={rows} date={date} loading={feed.loading}/>
-      <div className="terminal-summary-row"><IndicatorTable rows={indicators}/><StockRanking onQuotes={setRankedQuotes}/><NewsPanel/></div>
-      <section className="terminal-shortcuts" aria-label="빠른 메뉴">{shortcuts.map(item => { const contents = <><Icon name={item.icon} size={29}/><div><strong>{item.title}</strong><p>{item.description}</p></div><span className="terminal-shortcut-arrow"><Icon name="right" size={14}/></span></>; return item.href ? <Link key={item.title} href={item.href} className={'terminal-shortcut ' + item.art}>{contents}</Link> : <button key={item.title} onClick={item.click} className={'terminal-shortcut ' + item.art}>{contents}</button>; })}</section>
-    </div>{(snapshot.error || snapshot.data?.warnings.length) ? <p className="terminal-source" role="status">{snapshot.error || snapshot.data?.warnings.join(' · ')} · 미수신 시세는 —로 표시합니다.</p> : null}<QuoteTicker quotes={[...quotes,...rankedQuotes]}/><footer className="terminal-footer"><Link href="/" aria-label="발타툴 홈"><Brand/></Link><small>GOOD DATA. BETTER DECISIONS.</small><nav><a href="/baltagyeong.html">발타경</a><Link href="/balta-jungyong">발타 중용</Link><Link href="/disclaimer">책임면책고지</Link></nav></footer><InvestmentDisclaimer/>
+    <Board cards={{stats:<div className="terminal-stats-row"><IndexCard label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
+      ,charts:<div className="terminal-chart-row"><TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/><section className="terminal-panel terminal-flow-panel"><div className="terminal-panel-heading"><h2>투자주체별 누적 수급 <small>(억원)</small></h2><button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button></div><div className="terminal-flow-values">{[{ label: '외국인', key: 'foreignFlow', color: '#249dff' }, { label: '기관', key: 'instFlow', color: '#ff5053' }, { label: '개인', key: 'indivFlow', color: '#f4c532' }].map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}<b style={{ color: item.color }}><MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/></b></span>)}</div>{rows.length ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact events={events} syncGroup="terminal-overview" onExpand={() => expand('flow')}/> : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}<div className="terminal-chart-caption"><span>{flowMarketNames[flowMarket]} · 저장된 누적 순매수</span><Link href="/flow">수급 상세 ›</Link></div></section></div>
+      ,context:<Context rows={rows} pulse={pulse} events={events} snapshot={sectors}/>,watch:<Watch/>,heat:<Heat snapshot={sectors} stocks={rankedQuotes}/>,capital:<CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
+      ,flows:<InvestorFlowPanel rows={rows} date={date} loading={feed.loading}/>
+      ,ranks:<div className="terminal-summary-row"><IndicatorTable rows={indicators}/><StockRanking onQuotes={setRankedQuotes}/><NewsPanel/></div>
+      ,links:<section className="terminal-shortcuts" aria-label="빠른 메뉴">{shortcuts.map(item => { const contents = <><Icon name={item.icon} size={29}/><div><strong>{item.title}</strong><p>{item.description}</p></div><span className="terminal-shortcut-arrow"><Icon name="right" size={14}/></span></>; return item.href ? <Link key={item.title} href={item.href} className={'terminal-shortcut ' + item.art}>{contents}</Link> : <button key={item.title} onClick={item.click} className={'terminal-shortcut ' + item.art}>{contents}</button>; })}</section>
+    }}/>{(snapshot.error || snapshot.data?.warnings.length) ? <p className="terminal-source" role="status">{snapshot.error || snapshot.data?.warnings.join(' · ')} · 미수신 시세는 —로 표시합니다.</p> : null}<QuoteTicker quotes={[...quotes,...rankedQuotes.slice(0,5)]}/><footer className="terminal-footer"><Link href="/" aria-label="발타툴 홈"><Brand/></Link><small>GOOD DATA. BETTER DECISIONS.</small><nav><a href="/baltagyeong.html">발타경</a><Link href="/balta-jungyong">발타 중용</Link><Link href="/disclaimer">책임면책고지</Link></nav></footer><InvestmentDisclaimer/>
     <Modal open={modal === 'chart'} onClose={() => { setModal(returnToBoard ? 'board' : null); setReturnToBoard(false); setHoverMinute(null); }} title="차트 상세" wide><div className="terminal-expanded-chart"><div className="terminal-segments">{(['kospi', 'kosdaq', 'flow', 'breadth'] as ChartKind[]).map(v => <button key={v} className={kind === v ? 'active' : ''} onClick={() => setKind(v)}>{v === 'flow' ? '수급' : v === 'breadth' ? '시장폭' : v.toUpperCase()}</button>)}</div><MarketChart rows={rows} kind={kind} domain={domain} onDomainChange={value => { setDomain(value); if (returnToBoard) setBoardRange("custom"); }} events={events} showMarkers={returnToBoard ? boardMarkers : true} onReset={() => setDomain(chartDomain)}/></div></Modal>
     <Modal open={modal === 'board'} onClose={() => setModal(null)} title={"차트 전체보기 · " + date} full>
       <div className="segmented" aria-label="차트 보드 종류"><button aria-pressed={!boardInvestors} className={!boardInvestors?"active":""} onClick={()=>{setBoardInvestors(false);setHoverMinute(null);}}>기본 차트</button><button aria-pressed={boardInvestors} className={boardInvestors?"active":""} onClick={()=>{setBoardInvestors(true);setHoverMinute(null);}}>세부 수급</button></div>

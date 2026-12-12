@@ -168,7 +168,9 @@ export async function buildChartPNG(report: ChartImageReport, signal: AbortSigna
   canvas.width = Math.floor(WIDTH * scale); canvas.height = Math.floor(height * scale);
   ctx.scale(scale, scale); ctx.textBaseline = 'top';
   ctx.fillStyle = '#08090b'; ctx.fillRect(0, 0, WIDTH, height);
-  font(ctx, 15, 600); ctx.fillStyle = '#c3a36b'; ctx.fillText('BALTATOOL  /  발타툴', PAD, 27);
+  ctx.fillStyle = '#dbb774';
+  ctx.save(); ctx.translate(PAD, 22); ctx.scale(.49,.49); ctx.fill(new Path2D('M1 7L15 17L26 0L37 17L51 7L44 33H8Z M9 37H43V41H9Z')); ctx.restore();
+  font(ctx, 15, 600); ctx.fillText('BALTATOOL  /  발타툴', PAD+36, 27);
   font(ctx, 13); ctx.fillStyle = '#a3a8b2'; ctx.textAlign = 'right'; ctx.fillText('baltatool.com', WIDTH - PAD, 29); ctx.textAlign = 'left';
   font(ctx, 30, 700); ctx.fillStyle = '#e8e9ed'; ctx.fillText(report.title, PAD, 63, full);
   font(ctx, 16); ctx.fillStyle = '#a3a8b2'; headerLines.forEach((text, i) => ctx.fillText(text, PAD, 108 + i * 25));

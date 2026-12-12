@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "node scripts/test.mjs",
     "typecheck": "tsc --noEmit",
+    "test:desk": "node --import tsx --test tests/personal-desk.test.ts",
     "test:terminal": "node --test tests/terminal.test.cjs",
     "futures:worker": "node --env-file=.env.local --import tsx scripts/kis-futures-worker.ts",
     "investor:collect": "node --env-file=.env.local --import tsx scripts/kis-investor-ranking-worker.ts",
@@ -24,6 +25,7 @@
     "react-dom": "19.2.4",
     "recharts": "^3.8.1",
     "tsx": "^4.23.15",
+    "web-push": "^3.6.7",
     "ws": "^8.21.3"
   },
   "devDependencies": {
@@ -32,6 +34,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.1",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",

@@ -235,6 +235,7 @@ export default function Desk() {
     [entry, setEntry] = useState(""),
     [version, reload] = useState(0),
     [time, asOf] = useState("");
+  useEffect(()=>{const code=new URLSearchParams(location.search).get('code');if(code&&/^\d{6}$/.test(code)){select({code,name:code});search(code)}},[])
   useEffect(() => {
     const ctrl = new AbortController();
     function load() {
@@ -247,6 +248,8 @@ export default function Desk() {
       )
         .then((j) => {
           if (!ctrl.signal.aborted) {
+            const match = j.rows.find((x: Stock)=>x.code===query.trim())
+            if(match&&stock.code===match.code&&stock.name===stock.code)select(match)
             stocks(
               j.rows.filter((x: Stock) => /^\d{6}$/.test(x.code)).slice(0, 10),
             );
@@ -386,6 +389,12 @@ export default function Desk() {
               {b && <strong>{fmt(b.close)}원</strong>}
             </div>
             {error && <p role="status">{error}</p>}
+            <div className="ds-stage" aria-label="분석 진행 상황">
+             <span data-lit={!!b}>분봉 수집</span>
+             <span data-lit={!!d&&!!b&&!d.blocked}>조건 검증</span>
+             <span data-lit={!!d?.candidate}>{d?.candidate?'후보 발견':d?.blocked?'판단 보류':d?'관망':'수신 대기'}</span>
+            </div>
+            <a className="ds-logtrade" href={'/journal?code='+stock.code}>매매일지에 기록 ↗</a>
             {d && b && (
               <>
                 <small>

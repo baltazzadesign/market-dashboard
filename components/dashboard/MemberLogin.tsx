@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
-import { useMarketClock } from './LiveInterface';
+import { useMarketClock,useMotion } from './LiveInterface';
 import s from '@/app/login/login.module.css';
 
 const seoulTime = new Intl.DateTimeFormat('ko-KR', {
@@ -15,6 +15,7 @@ function MarketClock() {
 }
 
 export default function MemberLogin({ setup = false }: { setup?: boolean }) {
+  const { level }=useMotion();
   const [leaving, setLeaving] = useState(false);
   const [visible, setVisible] = useState(false);
   const [register, setRegister] = useState(false);
@@ -56,7 +57,7 @@ export default function MemberLogin({ setup = false }: { setup?: boolean }) {
       } else {
         try { sessionStorage.setItem('balta.login-ready', '1'); } catch {}
         setLeaving(true);
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (level!=='OFF'&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
           await new Promise(resolve => setTimeout(resolve, 260));
         }
         location.assign('/');
@@ -68,20 +69,24 @@ export default function MemberLogin({ setup = false }: { setup?: boolean }) {
     }
   }
 
-  return <main className={s.shell} data-leaving={leaving} data-creating={creating}>
+  return <main className={s.shell} onPointerMove={e=>{
+      if(e.pointerType!=='mouse'||document.documentElement.dataset.motion!=='HIGH')return
+      e.currentTarget.style.setProperty('--beam',Math.round(e.clientX/innerWidth*100)+'%')
+      e.currentTarget.style.setProperty('--drift',Math.round((e.clientX/innerWidth-.5)*14)+'px')
+    }} data-leaving={leaving} data-creating={creating}>
     <header className={s.header}>
       <a href="/" className={s.brand}><img src="/assets/balta-logo-v2.webp" alt="발타툴 홈" width="1000" height="305"/></a>
       <MarketClock/>
     </header>
     <div className={s.stage}>
       <aside className={s.visual} aria-label="발타툴 시장 분석">
-        <div className={s.landscape} aria-hidden="true"/>
+        <div className={s.landscape} aria-hidden="true"><i/><b/></div>
         <div className={s.signature}>
           <p>시장의 흐름을 한눈에.</p>
           <span>MARKET INTELLIGENCE</span>
         </div>
       </aside>
-      <form key={title} className={s.card} onSubmit={submit} aria-busy={busy} aria-labelledby="login-title">
+      <form key={title} className={s.card} data-failed={!!error} onSubmit={submit} aria-busy={busy} aria-labelledby="login-title">
         <h1 id="login-title">{title}</h1>
         <p className={s.description}>{setup ? 'KLTbaltatool 계정의 비밀번호를 설정하세요.' : register ? '대시보드와 게시판에서 사용할 계정을 만드세요.' : '발타툴 계정으로 시장 대시보드를 여세요.'}</p>
         <fieldset className={s.fields} disabled={busy || leaving}>
@@ -109,7 +114,7 @@ export default function MemberLogin({ setup = false }: { setup?: boolean }) {
         {message && <p className={s.message} role="status">{message}</p>}
         <button type="submit" className={s.submit} disabled={busy || leaving}>
           {leaving ? '대시보드로 이동 중…' : busy ? '확인 중…' : setup ? '관리자 활성화' : title}
-          <Icon name="arrow" size={20}/>
+          {leaving?<span aria-hidden="true">✓</span>:<Icon name="arrow" size={20}/>}
         </button>
         <p className={s.note}><Icon name="shield" size={15}/>{setup ? '설정 키는 한 번 사용하면 폐기됩니다.' : register ? '신규 회원은 훈련병으로 시작합니다.' : '이 브라우저에서 24시간 동안 로그인이 유지됩니다.'}</p>
         {!setup && <div className={s.switchMode}>
