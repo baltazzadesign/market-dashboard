@@ -39,6 +39,7 @@ const groups: NavigationGroup[] = [
     { href: '/investor-ranking', label: '투자자 매매 순위', icon: 'table' },
   ] }] },
   { id: 'stock', label: '종목 분석', sections: [{ links: [
+    { href: '/ai-trading', label: 'AI 매매', icon: 'activity' },
     { href: '/ai-research', label: 'AI 종목 연구소', icon: 'layers' },
     { href: '/cash-flow', label: '기업 현금흐름', icon: 'chart' },
   ] }] },
@@ -68,6 +69,15 @@ export default function TerminalHeader() {
   const [menu, setMenu] = useState<'account' | 'all' | null>(null), [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState(''), [soft, setSoft] = useState(false), [message, setMessage] = useState('');
   const [weatherSettingsOpen, setWeatherSettingsOpen] = useState(false);
+  const [matches,setMatches]=useState<{name:string,code:string}[]>([]);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setMatches([]);
+    if(!query.trim())return;
+    const timer=setTimeout(()=>fetch('/api/market/stocks?q='+encodeURIComponent(query.trim()),{signal:controller.signal})
+      .then(r=>r.json()).then(j=>{if(!controller.signal.aborted)setMatches(j.rows?.slice(0,7)??[])}).catch(()=>{}),260);
+    return ()=>{clearTimeout(timer);controller.abort()};
+  },[query]);
   const activeGroup = groups.find(group => group.sections.some(section => section.links.some(link => isCurrent(path, link.href))));
 
   useEffect(() => { try { const value = localStorage.getItem('balta.soft-dark') === '1'; setSoft(value); document.documentElement.dataset.terminalContrast = value ? 'soft' : 'black'; } catch {} }, []);
@@ -99,7 +109,9 @@ export default function TerminalHeader() {
   if (path === '/setup' || path === '/login' || path.startsWith('/balta-jungyong')) return null;
   function closeNavigation() { setMenu(null); setExpanded(null); }
   function openSearch(href: string) { closeNavigation(); leavePage(href, () => router.push(href)); }
-  function search(event: FormEvent) { event.preventDefault(); openSearch('/stock-flow' + (query.trim() ? '?q=' + encodeURIComponent(query.trim()) : '')); }
+  function search(event: FormEvent) { event.preventDefault(); const stock=matches.find(m=>m.code===query.trim()||m.name===query.trim());
+    if(stock){openSearch('/stock-flow?code='+stock.code+'&q='+encodeURIComponent(stock.name));return;}
+    openSearch('/stock-flow' + (query.trim() ? '?q=' + encodeURIComponent(query.trim()) : '')); }
   function theme() { const next = !soft; setSoft(next); document.documentElement.dataset.terminalContrast = next ? 'soft' : 'black'; try { localStorage.setItem('balta.soft-dark', next ? '1' : '0'); } catch {} }
   async function logout() { try { const response = await fetch('/api/auth/logout', { method: 'POST' }); if (!response.ok) throw new Error(); window.location.assign('/login'); } catch { setMessage('로그아웃하지 못했습니다. 다시 시도해 주세요.'); } }
   function pageLink(link: NavigationLink) {
@@ -157,7 +169,8 @@ export default function TerminalHeader() {
           {quickLinks.slice(1).map(pageLink)}
         </nav>
         <form className="terminal-search" role="search" onSubmit={search}>
-          <input type="search" enterKeyHint="search" aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색" maxLength={60}/>
+          <datalist id="desktop-symbols">{matches.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</datalist>
+          <input list="desktop-symbols" type="search" enterKeyHint="search" aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색" maxLength={60}/>
           <button aria-label="검색"><Icon name="search" size={17}/></button>
         </form>
         <div className="terminal-header-actions">
@@ -172,12 +185,17 @@ export default function TerminalHeader() {
         </div>
       </div>
     </header>
+    {!menu && <nav className={styles.dock} aria-label="모바일 바로가기">
+      {([['/','홈','grid'],['/flow','수급','chart'],['/ai-trading','AI 매매','activity'],['/stock-flow','종목','search'],['/pulse','Pulse','layers']] as const).map(([href,label,icon])=>
+        <Link key={href} href={href} aria-current={path===href?'page':undefined}><Icon name={icon} size={18}/>{label}</Link>)}
+    </nav>}
     <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
     <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog}>
       <div className={styles.menuContent}>
         {menu === 'all' && <>
           <form className="terminal-search" role="search" onSubmit={search}>
-            <input type="search" enterKeyHint="search" aria-label="메뉴 종목 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드" maxLength={60}/>
+            <datalist id="menu-symbols">{matches.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</datalist>
+          <input list="menu-symbols" type="search" enterKeyHint="search" aria-label="메뉴 종목 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드" maxLength={60}/>
             <button aria-label="검색"><Icon name="search"/></button>
           </form>
           <nav aria-label="전체 메뉴">

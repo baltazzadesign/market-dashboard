@@ -58,3 +58,7 @@ test('horizon mismatch and missing index market are not benchmark observations',
  assert.equal(matched.length,0);
  assert.equal(validBenchmarks([{...bench('kospi',2),entry_open:-1}]).size,0);
 });
+test('inconsistent gross returns cannot contaminate excess returns',()=>{
+ assert.deepEqual(matchedOutcomes([signal],[{...outcome('005930',6),exit_close:99}],[bench('kospi',2)],1),[])
+ assert.deepEqual(matchedOutcomes([signal],[outcome('005930',6)],[{...bench('kospi',2),entry_open:101}],1),[])
+})

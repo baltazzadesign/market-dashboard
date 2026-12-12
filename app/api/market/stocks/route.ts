@@ -7,7 +7,11 @@ export async function GET(request: Request) {
   const market = new URL(request.url).searchParams.get('market') || 'all';
   if (!q) return Response.json({ ok: true, rows: [] });
   try {
-    const rows = (await stockDirectory()).filter(r => (market === 'all' || r.market === market) && (r.name.toLocaleLowerCase().includes(q) || r.code.includes(q))).sort((a, b) => Number(b.code === q || b.name.toLocaleLowerCase() === q) - Number(a.code === q || a.name.toLocaleLowerCase() === q)).slice(0, 30);
+    const normalize=(v:string)=>v.toLocaleLowerCase().replace(/[\s.·_-]+/g,'');
+    const key=normalize(q);
+    if(!key)return Response.json({ok:true,rows:[]});
+    const score=(s:{name:string,code:string})=>s.code===key||normalize(s.name)===key?0:s.code.startsWith(key)||normalize(s.name).startsWith(key)?1:2;
+    const rows = (await stockDirectory()).filter(r => (market === 'all' || r.market === market) && (normalize(r.name).includes(key) || r.code.includes(key))).sort((a, b) => score(a)-score(b)).slice(0, 30);
     return Response.json({ ok: true, rows, asOf: new Date().toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch { return Response.json({ ok: false, rows: [], error: '종목 검색을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' }, { status: 503 }); }
 }

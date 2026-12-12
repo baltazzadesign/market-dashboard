@@ -38,7 +38,8 @@ test('countdown skips closures and never guesses an unmaintained annual calendar
   assert.equal(nextMarketOpen(at('08:30:00')), at('09:00:00'));
   assert.equal(nextMarketOpen(at('16:00:00', '2026-12-11')), at('09:00:00', '2026-12-14'));
   assert.equal(nextMarketOpen(at('08:30:00'), ['2026-12-08']), at('09:00:00', '2026-12-09'));
-  assert.equal(nextMarketOpen(at('09:00:00', '2026-12-31')), null);
+  assert.equal(nextMarketOpen(at('09:00:00', '2026-12-31')), at('09:00:00', '2027-01-04'));
+  assert.equal(nextMarketOpen(at('09:00:00', '2027-12-31')), null);
 });
 test('capital flow needs real nonzero data and uses at most one particle per lane on LOW', () => {
   assert.equal(flowParticleCount(null, 'HIGH'), 0);

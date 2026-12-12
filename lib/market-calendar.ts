@@ -39,6 +39,7 @@ export const MARKET_HOLIDAYS_2027: Readonly<Record<string,string>> = {
   "2027-12-27":"성탄절 대체공휴일",
   "2027-12-31":"연말 증시 휴장",
 };
+export const maintainedCalendar=(date:string)=>/^(2026|2027)-/.test(date);
 function validDate(date:string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date+"T00:00:00Z")) && new Date(date+"T00:00:00Z").toISOString().slice(0,10)===date;
 }

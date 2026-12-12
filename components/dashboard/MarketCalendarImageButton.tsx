@@ -1,6 +1,6 @@
 'use client';
 import {calendarPulse,calendarTone,calendarBackground,compareCloses,type CalendarCloses,type CalendarSelection} from '@/lib/calendar-presentation';
-import { marketClosedReason, monthWeekdaySlots } from '@/lib/market-calendar';
+import { marketClosedReason, maintainedCalendar, monthWeekdaySlots } from '@/lib/market-calendar';
 import { formatNumber as n } from '@/lib/balta-model';
 import { investors, investorNames, type DailyMarket } from '@/lib/market-history-model';
 import ChartImageButton from './ChartImageButton';
@@ -63,7 +63,7 @@ export default function MarketCalendarImageButton(props:Props){
             return [market.toUpperCase(),n(a?.price,2),n(b?.price,2),n(delta?.points,2,true),pct(delta?.percent ?? null)];
           }),
         }] : undefined,
-        notes:['등락률은 전일 대비입니다. 금액은 억원 / 조원 단위이며, —는 결측값입니다.','Pulse: −100~+100 · 0 중심, 왼쪽 하락 / 오른쪽 상승 우위.','배경: 두 지수 상승 빨강 · 혼조 주황 · 두 지수 하락 파랑 · 보합/결측 기본색.','주말은 숨기고 평일 휴장일은 날짜와 휴장명만 표시합니다. 미수집·예정은 거래량이나 수급 0을 뜻하지 않습니다.',...(snapshot.month.slice(0,4)!=='2026'?['2026년 외의 기간은 주말·고정 휴일만 기본 반영됩니다. 추가 휴장일 설정 여부를 확인하세요.']:[])]};
+        notes:['등락률은 전일 대비입니다. 금액은 억원 / 조원 단위이며, —는 결측값입니다.','Pulse: −100~+100 · 0 중심, 왼쪽 하락 / 오른쪽 상승 우위.','배경: 두 지수 상승 빨강 · 혼조 주황 · 두 지수 하락 파랑 · 보합/결측 기본색.','주말은 숨기고 평일 휴장일은 날짜와 휴장명만 표시합니다. 미수집·예정은 거래량이나 수급 0을 뜻하지 않습니다.',...(!maintainedCalendar(snapshot.month)?['2026~2027년 외의 기간은 주말·고정 휴일만 기본 반영됩니다. 추가 휴장일 설정 여부를 확인하세요.']:[])]};
     }};
   }}/>;
 }
