@@ -1,4 +1,4 @@
-.status{margin:0 0 14px;padding:12px 13px;border:1px solid #354b3c;border-radius:5px;background:#0b140f;font-size:11px;color:#a6b7a6;line-height:1.7}
+.status{margin:0 0 14px;padding:12px 13px;border:1px solid var(--border);border-radius:5px;background:var(--background);font-size:11px;color:var(--muted);line-height:1.7}
 .statusHeading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .statusHeading strong{color:#90d3a2;font-size:12px}
 .statusHeading strong span{margin-right:5px}

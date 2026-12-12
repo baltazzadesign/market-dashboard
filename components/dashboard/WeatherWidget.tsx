@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { MotionSettings, useMotion } from './LiveInterface';
+import { Icon } from './Icon';
 import { Modal } from './Modal';
 import { isWeatherFresh, precipitationLabels, WEATHER_REFRESH_MS, WEATHER_RETRY_MS, WEATHER_REGIONS, weatherParticleCount, type WeatherObservation, type WeatherPayload } from '@/lib/weather-model';
 import styles from './WeatherWidget.module.css';
@@ -167,7 +168,7 @@ function ReadyWeatherWidget({settingsOpen,onOpenSettings,onCloseSettings}:Props)
   return <>
     <div className={styles.strip} data-weather-status="true" data-export-ignore="true">
       <button type="button" onClick={onOpenSettings} aria-label={'날씨 설정: '+status} className={styles.badge}>
-        <span className={styles.dot} aria-hidden="true"/><span aria-live="polite">{status}</span><span className={styles.settingsIcon} aria-hidden="true">⚙</span>
+        <Icon name="weather" size={17}/><span aria-live="polite">{status}</span><Icon name="right" size={13}/>
       </button>
     </div>
     {preferences.enabled&&level!=='OFF'&&visible&&!reduced&&fresh&&observation.precipitation!=='none'&&<WeatherCanvas observation={observation} low={level==='LOW'}/>}

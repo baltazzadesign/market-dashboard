@@ -177,3 +177,22 @@
     font-size: 17px;
   }
 }
+
+.desk { width:min(var(--page-width),1260px); margin-top:26px; }
+.desk h1 { font-size:var(--page-title); }
+.desk > div:first-child small { font-size:11px; font-weight:630; letter-spacing:.17em; }
+.desk > p { margin-bottom:22px; font-size:14px; }
+.desk > div:first-child button { color:var(--accent); background:var(--accent-soft); border-color:var(--gold-edge); }
+.desk .panel { border-radius:var(--radius); box-shadow:var(--panel-light); }
+.layout>.panel { position:sticky; top:90px; max-height:calc(100svh - 110px); overflow:auto; }
+.desk input:focus { outline-offset:1px; }
+.list button[aria-pressed=true] { color:var(--accent); background:var(--accent-soft); border-color:var(--gold-edge); }
+.frames div,.metrics div { border:1px solid var(--border); background:var(--raised); }
+.call { color:var(--foreground); background:linear-gradient(110deg,var(--accent-soft),var(--surface)); border:1px solid var(--gold-edge); }
+@media(max-width:780px) {
+  .layout>.panel { position:static; max-height:none; }
+  .desk { margin-top:16px; }
+  .desk > p { font-size:13px; margin-bottom:15px; }
+  .layout,.stack { gap:12px; }
+  .frames div { border:0; }
+}

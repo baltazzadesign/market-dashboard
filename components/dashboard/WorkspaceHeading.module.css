@@ -18,3 +18,8 @@
   .actions { flex: 1 1 100%; flex-wrap: wrap; }
   .copy p { font-size: 13px; }
 }
+
+.heading { padding-block:26px 22px; margin-bottom:20px; }
+.copy h1 { font-size:var(--page-title); }
+.actions { flex-wrap:wrap; }
+@media(max-width:620px) { .heading { padding-block:18px 16px; margin-bottom:16px; } }

@@ -2,7 +2,7 @@
 import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
 import { MotionSettings } from './LiveInterface';
-import { MemberCelebration } from './LiveEffects';
+import { MarketSessionStrip, MemberCelebration } from './LiveEffects';
 import Link, { leavePage } from './MotionLink';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -65,6 +65,18 @@ function isCurrent(path: string, href: string) {
 
 export default function TerminalHeader() {
   const path = usePathname(), router = useRouter();
+  const searchField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select, dialog'))) return;
+      if (!searchField.current?.getClientRects().length || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      searchField.current.focus();
+    }
+    document.addEventListener('keydown', focusSearch);
+    return () => document.removeEventListener('keydown', focusSearch);
+  }, []);
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const [menu, setMenu] = useState<'account' | 'all' | null>(null), [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState(''), [soft, setSoft] = useState(false), [message, setMessage] = useState('');
@@ -170,8 +182,8 @@ export default function TerminalHeader() {
         </nav>
         <form className="terminal-search" role="search" onSubmit={search}>
           <datalist id="desktop-symbols">{matches.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</datalist>
-          <input list="desktop-symbols" type="search" enterKeyHint="search" aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색" maxLength={60}/>
-          <button aria-label="검색"><Icon name="search" size={17}/></button>
+          <input ref={searchField} aria-keyshortcuts="/" list="desktop-symbols" type="search" enterKeyHint="search" aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색" maxLength={60}/>
+          <kbd aria-hidden="true">/</kbd><button aria-label="검색"><Icon name="search" size={17}/></button>
         </form>
         <div className="terminal-header-actions">
           <OnlinePresence/>
@@ -189,7 +201,10 @@ export default function TerminalHeader() {
       {([['/','홈','grid'],['/flow','수급','chart'],['/ai-trading','AI 매매','activity'],['/stock-flow','종목','search'],['/pulse','Pulse','layers']] as const).map(([href,label,icon])=>
         <Link key={href} href={href} aria-current={path===href?'page':undefined}><Icon name={icon} size={18}/>{label}</Link>)}
     </nav>}
-    <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
+    <div className={styles.conditions}>
+      <MarketSessionStrip/>
+      <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
+    </div>
     <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog}>
       <div className={styles.menuContent}>
         {menu === 'all' && <>

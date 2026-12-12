@@ -1,0 +1,85 @@
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 26px 0 17px;
+}
+.overview h1 { font-size:var(--page-title); letter-spacing:-.05em; }
+.tools { display:flex; gap:9px; align-items:center; grid-row:1/3; grid-column:2; }
+.tools button {
+  height:40px;
+  padding:0 14px;
+  border:1px solid var(--gold-edge);
+  border-radius:10px;
+  background:var(--accent-soft);
+  color:var(--accent);
+  font-size:13px;
+  font-weight:560;
+}
+.tools .refresh { display:grid; place-items:center; width:40px; padding:0; border-color:var(--border); background:var(--surface); color:var(--muted); }
+.tools button:hover:enabled { color:var(--accent); border-color:var(--accent); }
+.tools .refresh[aria-busy=true] svg { animation: rotate 1s infinite linear; }
+@keyframes rotate { to { transform:rotate(360deg) } }
+.timing { grid-column:1; color:var(--muted); font-size:13px; }
+.timing summary, .sources { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.timing summary { width:fit-content; max-width:100%; padding-top:7px; list-style:none; cursor:pointer; }
+.timing summary::-webkit-details-marker { display:none; }
+.timing time { padding-right:10px; border-right:1px solid var(--border); line-height:1; }
+.timing [data-tone=error] { color:var(--up); }
+.timing [data-tone=warn] { color:var(--warning); }
+.timing summary svg { transform:rotate(90deg); margin-left:-8px; }
+.timing[open] summary svg { transform:rotate(-90deg); }
+.timing summary:hover,.timing[open] summary,.more { color:var(--accent); }
+.sources { padding:14px 0 2px; gap:8px 18px; font-size:12px; }
+.sources b { color:var(--foreground); }
+.index {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:left;
+  padding:18px 20px;
+  min-height:156px;
+  container-type:inline-size;
+  transition:background .2s,border-color .2s;
+}
+.index:hover { border-color:var(--gold-edge); background:var(--raised); }
+.label { display:flex; align-items:center; gap:4px; width:100%; justify-content:space-between; color:var(--muted); font-size:14px; font-weight:600; }
+.label span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.label svg { color:var(--subtle); flex:none; }
+.index:hover .label svg { color:var(--accent); }
+.index>strong { margin:12px 0 9px; font-size:clamp(23px, 13cqw, 33px); line-height:1.13; letter-spacing:-.04em; font-weight:660; }
+.change { display:flex; gap:6px; align-items:center; font-size:12px; flex-wrap:wrap; font-weight:520; }
+.change b { padding:2px 7px; border-radius:6px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:13px; font-weight:640; }
+.change>span { white-space:nowrap; }
+.spark { position:absolute; width:36%; height:56px; right:12px; bottom:18px; }
+.volume { margin-top:auto; padding-top:10px; font-size:12px; color:var(--muted); }
+.volume b { color:var(--foreground); margin-left:4px; font-weight:520; }
+@container (max-width:238px) {
+  .spark { width:34%; height:44px; }
+  .change { flex-direction:column; align-items:flex-start; gap:4px; }
+}
+@media (min-width:621px) and (max-width:1050px) {
+  .index { min-height:143px; padding:14px; }
+}
+@media(max-width:620px) {
+  .overview { padding:13px 0 9px; gap:0 6px; }
+  .overview h1 { font-size:23px; }
+  .tools { grid-row:1; gap:5px; }
+  .tools button,.tools .refresh { width:44px; height:44px; padding:0; }
+  .tools button span,.more { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .tools>div>span { position:absolute; right:14px; margin-top:48px; padding:10px; z-index:4; background:var(--raised); border-radius:10px; }
+  .timing { grid-column:1/-1; font-size:12px; }
+  .timing summary { padding:2px 0 6px; min-height:32px; }
+  .index { min-height:110px; padding:11px 9px; }
+  .index>strong { font-size:clamp(16px, 5.25vw, 25px); margin:8px 0 6px; }
+  .label { font-size:clamp(10px,2.95vw,13px); }
+  .label svg,.spark,.volume { display:none; }
+  .change { flex-flow:row wrap; align-items:center; font-size:10px; gap:3px; }
+  .change b { font-size:11px; padding:2px 4px; }
+}
+@media(max-width:374px) {
+  .index { padding:10px 6px; }
+  .change { flex-direction:column; align-items:flex-start; }
+}

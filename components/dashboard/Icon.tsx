@@ -1,5 +1,8 @@
 import type { CSSProperties } from "react";
 const paths = {
+  weather: "M7 19a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.8 1.1A3.5 3.5 0 0 1 18 19z M5 7a3 3 0 0 1 5-2 M6 2v1 M1 7h1 M2.5 3.5l1 1",
+  northeast: "M6 18 18 6 M6 6h12v12",
+  user: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1",
   grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   chart: "M3 3v18h18 M7 14l4-4 4 3 6-8",
   calendar: "M8 2v4 M16 2v4 M3 9h18 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M7 13h2 M12 13h2 M7 17h2 M12 17h2",

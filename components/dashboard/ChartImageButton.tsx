@@ -40,7 +40,7 @@ export default function ChartImageButton({ createJob, disabled, label = '차트 
     <button type="button" className={s.button} title={title} disabled={disabled || !!job} aria-busy={!!job} onClick={() => {
       if (lock.current) return; lock.current = true; setFailed(false); setMessage('');
       try { setJob(createJob()); } catch { lock.current = false; setFailed(true); setMessage('저장할 차트를 준비하지 못했습니다. 다시 시도해 주세요.'); }
-    }}><Icon name="download" size={15}/>{job ? '이미지 만드는 중…' : label}</button>
+    }}><Icon name="download" size={16}/><span>{job ? '이미지 만드는 중…' : label}</span></button>
     {message && <span className={s.message} role={failed ? 'alert' : 'status'}>{message}</span>}
     {job && createPortal(<div ref={stage} className={s.stage} aria-hidden="true" inert data-image-stage>{job.content}</div>, document.body)}
   </div>;
