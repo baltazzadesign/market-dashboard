@@ -22,6 +22,21 @@ function Device() {
       })
       .catch(() => tell('기기 설정을 확인해 주세요.'));
   }, []);
+  useEffect(()=>{
+    if(!supported())return
+    function receipt(e:MessageEvent){if(e.data?.type==='balta:test-received')tell('✓ 이 기기에서 테스트 푸시 수신을 확인했어요.')}
+    navigator.serviceWorker.addEventListener('message',receipt)
+    return ()=>navigator.serviceWorker.removeEventListener('message',receipt)
+  },[])
+  async function test(){
+    set(true);tell('발송 요청 중…')
+    try{
+      const device=await (await navigator.serviceWorker.ready).pushManager.getSubscription()
+      if(!device)throw Error('기기 연결 상태를 확인하세요.')
+      await request('/api/desk/push',{device,action:'test'})
+      tell(old=>old.startsWith('✓')?old:'발송 요청이 접수됐어요. 기기 수신 확인을 기다립니다.')
+    }catch(e){tell((e as Error).message)}finally{set(false)}
+  }
   async function change() {
     if (!supported()) {
       tell('푸시 미지원 환경입니다. 홈 화면에 추가 후 다시 시도하세요.');
@@ -65,12 +80,13 @@ function Device() {
     <div className="ds-stack">
       <div className="ds-line">
         <h2>이 기기의 웹 푸시</h2>
+            {active&&<button disabled={busy} onClick={test}>테스트 발송</button>}
         <button disabled={busy || message.startsWith('푸시 미지원')} onClick={change}>
           {active ? '기기 연결 해제' : '푸시 받기'}
         </button>
       </div>
       <small>
-        잠금 화면에는 건수만 표시합니다. 로그아웃 후에도 알림이 도착하므로 공용 기기에서는 연결을
+        {active?'기기 연결됨 · ':''}잠금 화면에는 건수만 표시합니다. 로그아웃 후에도 알림이 도착하므로 공용 기기에서는 연결을
         해제하세요.
       </small>
       {message && <p role="status">{message}</p>}

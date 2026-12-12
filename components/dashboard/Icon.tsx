@@ -1,5 +1,9 @@
 import type { CSSProperties } from "react";
 const paths = {
+  menu:"M4 6h16 M4 12h16 M4 18h16",
+  radar:"M21 12a9 9 0 1 1-9-9 M17 12a5 5 0 1 1-5-5 M12 12l8-8 M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
+  lab:"M9 3h6 M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3 M8 14h8",
+  compare:"M4 6h6v14H4z M14 3h6v17h-6z",
   weather: "M7 19a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10.8 1.1A3.5 3.5 0 0 1 18 19z M5 7a3 3 0 0 1 5-2 M6 2v1 M1 7h1 M2.5 3.5l1 1",
   northeast: "M6 18 18 6 M6 6h12v12",
   user: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1",

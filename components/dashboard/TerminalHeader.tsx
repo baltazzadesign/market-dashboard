@@ -1,4 +1,6 @@
 "use client";
+import {StockDrawer} from '../desk/Detail'
+import {DisplaySettings,Frequent,Visit} from '../desk/Settings'
 import { Command,useMobileNav } from '../desk/Command';
 import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
@@ -24,6 +26,7 @@ type NavigationGroup = {
 const groups: NavigationGroup[] = [
   { id: 'market', label: '시장 분석', sections: [
     { title: '시장 흐름', links: [
+      {href:'/monitor',label:'시장 관제',icon:'radar'},
       { href: '/premarket', label: '장전 체크', icon: 'check' },
       { href: '/briefing', label: '시장 브리핑', icon: 'book' },
       { href: '/daily', label: '일별 분석', icon: 'calendar' },
@@ -40,6 +43,8 @@ const groups: NavigationGroup[] = [
     { href: '/investor-ranking', label: '투자자 매매 순위', icon: 'table' },
   ] }] },
   { id: 'stock', label: '종목 분석', sections: [{ links: [
+    {href:'/lab',label:'AI 성적표 · 전략 실험실',icon:'lab'},
+    {href:'/compare',label:'종목 비교',icon:'compare'},
     { href: '/ai-trading', label: 'AI 매매', icon: 'activity' },
     { href: '/ai-research', label: 'AI 종목 연구소', icon: 'layers' },
     { href: '/cash-flow', label: '기업 현금흐름', icon: 'chart' },
@@ -55,7 +60,7 @@ const quickLinks: NavigationLink[] = [
   { href: '/board', label: '게시판' },
 ];
 const utilityLinks: NavigationLink[] = [
-  {href:'/journal',label:'매매일지'}, {href:'/alerts',label:'알림센터'},
+  {href:'/updates',label:'업데이트 내역'}, {href:'/journal',label:'매매일지'}, {href:'/alerts',label:'알림센터'},
   {href:'/mypage',label:'마이페이지'}, {href:'/mypage#watchlist',label:'관심 종목'},
   { href: '/replay', label: '시장 복기' },
   { href: '/baltagyeong.html', label: '발타경' }, { href: '/balta-jungyong', label: '발타 중용' },
@@ -167,11 +172,12 @@ export default function TerminalHeader() {
   function accountTools() {
     return <div className={styles.accountTools}>
       {member && <MemberHeaderStatus member={member}/>}
+      <Frequent links={[...quickLinks,...accountLinks,...groups.flatMap(g=>g.sections.flatMap(s=>s.links))]}/>
       <nav aria-label="개인 도구 및 더보기" className={styles.accountLinks}>
         {accountLinks.map(link => link.href.endsWith('.html') ? <a key={link.href} href={link.href}>{link.label}</a> : pageLink(link))}
       </nav>
       <div className={styles.settings}>
-        <MotionSettings/>
+        <MotionSettings/><DisplaySettings/>
         <details className="ds"><summary>홈 화면에 앱 추가</summary><p>아이폰은 Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요. 안드로이드는 Chrome 메뉴에서 앱 설치 또는 홈 화면에 추가를 누르세요.</p><p>앱에서도 로그인과 네트워크 연결이 필요합니다.</p></details>
         <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
         <button type="button" onClick={()=>{setMenu(null);setWeatherSettingsOpen(true);}}><Icon name="settings"/>날씨 설정</button>
@@ -182,6 +188,7 @@ export default function TerminalHeader() {
   }
 
   return <>
+    <Visit/><StockDrawer/>
     <header className={'terminal-header ' + styles.header}>
       <div className={'terminal-header-inner ' + styles.frame}>
         <Link href="/" className="terminal-brand-link" aria-label="발타툴 대시보드" onClick={closeNavigation}><Brand /></Link>
@@ -202,13 +209,13 @@ export default function TerminalHeader() {
         </nav>
         <button className="terminal-search ds-trigger" aria-label="통합 검색" aria-keyshortcuts="/ Meta+k Control+k" onClick={launch}><Icon name="search" size={16}/>종목 · 메뉴 검색<kbd>⌘ K</kbd></button>
         <div className="terminal-header-actions">
-          <OnlinePresence/><Link href="/alerts" aria-label="알림센터" className="terminal-icon-button ds-bell" onClick={closeNavigation}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 10a7 7 0 0 1 14 0c0 6 2 5 2 7H3c0-2 2-1 2-7M10 20q2 2 4 0"/></svg></Link>
+          <OnlinePresence/><Link href="/alerts" aria-label="알림센터" className="terminal-icon-button ds-bell" onClick={closeNavigation}><Icon name="bell" size={20}/></Link>
           <button className="terminal-icon-button terminal-mobile-search" aria-label="통합 검색" onClick={launch}><Icon name="search"/></button>
           <button className={'terminal-icon-button ' + styles.profileButton} onClick={() => openMenu('account')} aria-label="프로필 및 설정" aria-haspopup="dialog" aria-expanded={menu === 'account'}>
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+            <Icon name="user" size={20}/>
           </button>
           <button className={'terminal-icon-button ' + styles.mobileButton} onClick={() => openMenu('all')} aria-label="전체 메뉴 및 계정" aria-haspopup="dialog" aria-expanded={menu === 'all'}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            <Icon name="menu" size={20}/>
           </button>
         </div>
       </div>

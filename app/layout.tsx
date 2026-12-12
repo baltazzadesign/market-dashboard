@@ -4,6 +4,7 @@ import "./terminal.css";
 import "./live-interface.css";
 import "./premium.css";
 import "./desk.css";
+import "./observatory.css";
 import PersonalProvider from "@/components/desk/Personal";
 import LiveInterface from '@/components/dashboard/LiveInterface';
 import { parseAdditionalHolidays } from '@/lib/market-calendar';
@@ -16,5 +17,5 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="ko"><body><LiveInterface holidays={parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)}><FlowMarketProvider><PersonalProvider><TerminalHeader/>{children}</PersonalProvider></FlowMarketProvider></LiveInterface></body></html>;
+  return <html lang="ko"><body><div aria-hidden="true" className="br-launch"><img src="/assets/balta-logo-v2.webp" width="216" alt=""/></div><LiveInterface holidays={parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)}><FlowMarketProvider><PersonalProvider><TerminalHeader/>{children}</PersonalProvider></FlowMarketProvider></LiveInterface></body></html>;
 }

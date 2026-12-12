@@ -13,6 +13,7 @@ import {
   type Notice,
 } from '@/lib/desk';
 import { getOne, getSectors, save, owned, type Item } from '@/lib/desk-server';
+import {defaults,validOptions} from '@/lib/desk-options'
 import { kstParts } from '@/lib/balta-model';
 
 export async function GET(request: Request) {
@@ -43,7 +44,8 @@ export async function GET(request: Request) {
       ]);
       return output({ rules: rules ?? defaultRules, items: inbox?.items ?? [] });
     }
-    return output({ layout: layoutOf(await getOne(id, 'layout')), owner: id });
+    const [layout,options]=await Promise.all([getOne(id,'layout'),getOne(id,'options')])
+    return output({ layout:layoutOf(layout as Parameters<typeof layoutOf>[0]), options:options??defaults, owner:id });
   } catch (e) {
     return failure(e);
   }
@@ -54,6 +56,10 @@ export async function POST(request: Request) {
       { kind, value, remove } = await input(request);
     await throttle('desk:' + id, 180);
     if (kind === 'layout') await save(id, 'layout', layoutOf(value));
+    else if(kind==='options'&&validOptions(value)){
+      const {theme,season,haptic,groups,range,line,index}=value
+      await save(id,'options',{theme,season,haptic,groups:groups.map(({name,codes}:{name:string;codes:string[]})=>({name,codes})),range,line,index})
+    }
     else if (kind === 'alerts' && validRules(value)) {
       const rules = {
         enabled: value.enabled,
