@@ -151,6 +151,20 @@ export function LayoutButton() {
 }
 export function Board({ cards }: { cards: Record<Panel, ReactNode> }) {
   const { layout } = useDesk();
+  const [focus, zoom] = useState<Panel | null>(null);
+  useEffect(() => {
+    if (!focus) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) zoom(null);
+    };
+    const prior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.body.style.overflow = prior;
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [focus]);
   useEffect(() => {
     document.documentElement.dataset.desk = layout.mode;
     return () => {
@@ -181,8 +195,19 @@ export function Board({ cards }: { cards: Record<Panel, ReactNode> }) {
             <section
               key={k}
               aria-label={panels[k]}
+              data-expanded={focus === k}
               className={'ds-slot ' + (layout.half.includes(k) ? 'ds-half' : '')}
             >
+              {!['stats', 'links', 'charts'].includes(k) && (
+                <button
+                  className="br-expand"
+                  aria-label={panels[k] + (focus === k ? ' 축소' : ' 전체화면')}
+                  aria-pressed={focus === k}
+                  onClick={() => zoom(focus === k ? null : k)}
+                >
+                  <Icon name={focus === k ? 'close' : 'expand'} size={15} />
+                </button>
+              )}
               {cards[k]}
             </section>
           ))}

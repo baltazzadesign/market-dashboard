@@ -58,7 +58,7 @@ export default function RankedStocks({ data, sort, expanded }: { data: Ranking; 
     const values=tapes.data?.items?.find(item=>item.code===row.code)?.bars.map(b=>b.close)??[];
     const metric = sort==='volume' ? n(row.volume) : sort==='turnover' ? (row.turnover==null?'—':n(row.turnover/1e8,1)+'억') : (row.rate==null?'—':n(row.rate,2,true)+'%');
     const tone = sort==='volume' || sort==='turnover' || !row.rate ? '' : row.rate>0?'positive':'negative';
-    return <a key={row.code} data-stock-code={row.code} className="terminal-stock-row" href={'https://finance.naver.com/item/main.naver?code='+encodeURIComponent(row.code)} target="_blank" rel="noopener noreferrer" aria-label={row.name+' '+(index+1)+'위 · 종목 정보 새 창'}>
+    return <a key={row.code} data-stock-code={row.code} className="terminal-stock-row" href={'https://finance.naver.com/item/main.naver?code='+encodeURIComponent(row.code)} target="_blank" rel="noopener noreferrer" aria-label={row.name+' '+(index+1)+'위 · 종목 상세'}>
       <span className="rank-position">{index+1}<em className="rank-change" hidden/></span>
       <strong>{row.name}{values.length>=2&&<span className="ds-rank-trace" title="최근 확정 분봉"><Trace values={values}/></span>}{expanded && <small>{row.code}</small>}</strong>
       <span><MotionValue scope={row.code} value={n(row.price)}/></span>

@@ -1,3 +1,4 @@
+import {sheetPDF} from '@/lib/report-pdf'
 // Browser-only PNG composition. Reuse the rendered SVG plots; no screenshot API,
 // external image, font request, or server upload is needed.
 export type ImageMetric = { label: string; value: string; color: string };
@@ -131,7 +132,7 @@ function loadPlot(plot: ImagePlot, signal: AbortSignal): Promise<HTMLImageElemen
   });
 }
 
-export async function buildChartPNG(report: ChartImageReport, signal: AbortSignal): Promise<Blob> {
+export async function buildChartPNG(report: ChartImageReport, signal: AbortSignal, pdf=false): Promise<Blob> {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('이 브라우저에서 이미지 저장을 사용할 수 없습니다.');
   const full = WIDTH - PAD * 2, half = (full - GAP) / 2;
@@ -205,7 +206,8 @@ export async function buildChartPNG(report: ChartImageReport, signal: AbortSigna
     ctx.strokeStyle = '#30343b'; ctx.beginPath(); ctx.moveTo(PAD, y + 5); ctx.lineTo(WIDTH - PAD, y + 5); ctx.stroke();
     font(ctx, 14); ctx.fillStyle = '#a3a8b2'; footerLines.forEach((text, i) => ctx.fillText(text, PAD, y + 24 + i * 23));
     signal.throwIfAborted();
-    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('이미지 파일을 만들지 못했습니다. 다시 시도해 주세요.')), 'image/png'));
+    const rendered=await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('이미지 파일을 만들지 못했습니다. 다시 시도해 주세요.')), pdf?'image/jpeg':'image/png',0.95));
+    return pdf?sheetPDF(rendered,canvas.width,canvas.height):rendered;
   } finally { canvas.width = 0; canvas.height = 0; }
 }
 

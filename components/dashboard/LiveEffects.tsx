@@ -25,8 +25,8 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
     const high = level === 'HIGH';
     const options = { duration: high ? 240 : 150, easing: 'cubic-bezier(.2,.7,.3,1)' };
     const old = outgoing.current;
-    const enter = current.current?.animate([{ opacity: .65, transform: high ? 'translateY(45%)' : 'none' }, { opacity: 1, transform: 'none' }], options);
-    const leave = high && old ? old.animate([{ transform: 'none', opacity: .7 }, { transform: 'translateY(-100%)', opacity: 0 }], options) : null;
+    const enter = current.current?.animate([{ opacity: .65, transform: high ? (diff<0?'translateY(-65%)':'translateY(65%)') : 'none' }, { opacity: 1, transform: 'none' }], options);
+    const leave = high && old ? old.animate([{ transform: 'none', opacity: .7 }, { transform: diff<0?'translateY(100%)':'translateY(-100%)', opacity: 0 }], options) : null;
     if (leave && old) {
       old.textContent = before.value;
       leave.onfinish = () => { old.textContent = ''; };

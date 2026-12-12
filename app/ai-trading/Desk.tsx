@@ -180,7 +180,7 @@ function Journal({ stock, data }: { stock: Stock; data: Snapshot | null }) {
   return (
     <section className={s.panel}>
       <div className={s.row}>
-        <h2>장 마감 복기</h2>
+        <h2>장 마감 복기</h2><a href="/lab">연구소 신호 성적표 ↗</a>
         <button disabled={busy} onClick={review}>
           {busy ? "확인 중…" : "종가 확인"}
         </button>

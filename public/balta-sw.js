@@ -14,13 +14,13 @@ self.addEventListener('fetch', (event) => {
   );
 });
 self.addEventListener('push', (event) => {
-  const count = Number(event.data?.json()?.count) || 1;
+  const data=event.data?.json(),count=Number(data?.count)||1;
   event.waitUntil(
     self.registration.showNotification('발타툴', {
-      body: '새 시장 알림 ' + count + '건을 확인하세요.',
+      body: data?.test?'테스트 알림이 정상적으로 도착했습니다.':'새 시장 알림 ' + count + '건을 확인하세요.',
       icon: '/assets/crown-192.png',
-      tag: 'balta-alerts',
-    }),
+      tag: data?.test?'balta-device-test':'balta-alerts',
+    }).then(async()=>{if(data?.test)for(const page of await self.clients.matchAll({type:'window',includeUncontrolled:true}))page.postMessage({type:'balta:test-received'})}),
   );
 });
 self.addEventListener('notificationclick', (event) => {

@@ -16,6 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     })),
     shortcuts: [
       { name: '매매일지', url: '/journal' },
+      { name:'시장 관제',url:'/monitor' },
       { name: '수급', url: '/flow' },
       { name: '알림센터', url: '/alerts' },
     ],

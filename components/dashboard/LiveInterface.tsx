@@ -60,12 +60,12 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
     // Keep existing page markup and component identity: navigation never remounts data hooks.
     if (level === 'OFF' || !visible) return;
     const main = document.querySelector('main');
-    const animation = main?.animate([{ opacity: .2, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: level === 'HIGH' ? 240 : 120, easing: 'ease-out' });
+    const animation = main?.animate([{ opacity: .45, transform: level==='HIGH'?'translateY(9px)':'none' }, { opacity: 1, transform: 'none' }], { duration: level === 'HIGH' ? 240 : 120, easing: 'ease-out' });
     if (animation) animation.id = 'balta-route-enter';
     return () => animation?.cancel();
   }, [path, level, visible]);
   useEffect(() => {
-    const selector = '.terminal-panel, .panel, .brand, [data-motion-scope], .breadth-bar';
+    const selector = '.terminal-panel, .panel, .ds-card, .brand, [data-motion-scope], .breadth-bar';
     const tracked = new Set<Element>();
     const visibility = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => target.setAttribute('data-motion-in-view', String(isIntersecting))));
     const add = (root: Element) => { for (const node of [root, ...root.querySelectorAll(selector)]) if (node.matches(selector) && !tracked.has(node)) { tracked.add(node); node.setAttribute('data-motion-in-view', 'false'); visibility.observe(node); } };
@@ -82,7 +82,7 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
     let frame = 0, current: HTMLElement | null = null;
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
-      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.terminal-panel, .panel') : null;
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.terminal-panel, .panel, .ds-card') : null;
       if (current !== target) { current?.style.removeProperty('--balta-hover'); current = target; }
       cancelAnimationFrame(frame);
       if (target) frame = requestAnimationFrame(() => { const box = target.getBoundingClientRect(); target.style.setProperty('--balta-hover', `radial-gradient(240px circle at ${event.clientX - box.left}px ${event.clientY - box.top}px, #d7b4640c, transparent 75%)`); });

@@ -1,4 +1,5 @@
 "use client";
+import {ReturnStrip} from '../desk/Return'
 import {LayoutButton,Board} from '../desk/Board';
 import {Watch,Heat,Context} from '../desk/Insights';
 import {transitions} from '@/lib/desk';
@@ -117,6 +118,7 @@ export default function TerminalDashboard() {
         </div>
       </details>
     </header>
+    <ReturnStrip last={last} score={pulse.score}/>
     <ImportantSignal events={events}/>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
     <Board cards={{stats:<div className="terminal-stats-row"><IndexCard label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>

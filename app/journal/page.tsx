@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { kstParts, formatNumber as n, minuteLabel, timeToMinute, moveDate } from '@/lib/balta-model';
 import { stats, type Ticket, unique } from '@/lib/desk';
+import {Review} from '@/components/desk/Review'
 import { Modal } from '@/components/dashboard/Modal';
 import { request, store, useWatch } from '@/components/desk/Personal';
 function Summary({ data }: { data: Ticket[] }) {
@@ -170,6 +171,7 @@ export default function Journal() {
         </button>
       </div>
       <Summary data={shown} />
+      {!all&&!day&&<Review tickets={data} month={month}/>}
       <div className="ds-columns">
         <section className="ds-card ds-stack">
           <div className="ds-line">

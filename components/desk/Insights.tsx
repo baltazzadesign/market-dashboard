@@ -2,7 +2,9 @@
 import type { RankingResponse } from '@/lib/investor-ranking';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useWatch } from './Personal';
+import { Folders } from './Settings';
+import { WatchNews } from './Return';
+import { useDesk, useWatch } from './Personal';
 import { useTerminalData } from '../dashboard/useTerminalData';
 import { minuteLabel, formatNumber as n, type MarketRow, type MarketEvent } from '@/lib/balta-model';
 import { pulseSeries, contributions, transitions } from '@/lib/desk';
@@ -166,7 +168,11 @@ export function Context({
 }
 type Tape = { code: string; bars: Bar[] };
 export function Watch() {
-  const { rows, error } = useWatch(),
+  const { rows: all, error } = useWatch(),
+    { options } = useDesk(),
+    [filter, change] = useState('');
+  const group = options.groups.find((g) => g.name === filter);
+  const rows = group ? all.filter((x) => group.codes.includes(x.code)) : all,
     [page, go] = useState(0),
     start = Math.min(page * 5, Math.floor(Math.max(0, rows.length - 1) / 5) * 5);
   const subset = rows.slice(start, start + 5);
@@ -184,11 +190,7 @@ export function Watch() {
               <button aria-label="이전 종목" disabled={!start} onClick={() => go(page - 1)}>
                 ‹
               </button>
-              <button
-                aria-label="다음 종목"
-                disabled={start + 5 >= rows.length}
-                onClick={() => go(page + 1)}
-              >
+              <button aria-label="다음 종목" disabled={start + 5 >= rows.length} onClick={() => go(page + 1)}>
                 ›
               </button>
             </>
@@ -196,8 +198,36 @@ export function Watch() {
           <Link href="/mypage#watchlist">목록 편집 ↗</Link>
         </div>
       </div>
+      <Folders
+        rows={all}
+        filter={filter}
+        onFilter={(v) => {
+          change(v);
+          go(0);
+        }}
+      />
+      <WatchNews
+        items={subset.flatMap((s) => {
+          const bars = feed.data?.items.find((t) => t.code === s.code)?.bars ?? [],
+            b = bars.at(-1);
+          if (!b) return [];
+          const old = bars.slice(-16, -1),
+            avg = old.reduce((sum, r) => sum + r.volume, 0) / 15;
+          return [
+            {
+              ...s,
+              close: b.close,
+              time: minuteLabel(b.minute),
+              ratio: old.length === 15 && avg > 0 && b.minute - old[0].minute === 15 ? b.volume / avg : null,
+            },
+          ];
+        })}
+      />
       {!rows.length ? (
-        <p>{error || '관심 종목을 추가하면 장중 분봉과 가격이 표시됩니다.'}</p>
+        <p>
+          {error ||
+            (group ? '이 폴더에는 종목이 없습니다.' : '관심 종목을 추가하면 장중 분봉과 가격이 표시됩니다.')}
+        </p>
       ) : (
         <div>
           {subset.map((s) => {
@@ -276,8 +306,8 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
         </small>
       ) : (
         <small>
-          {stock ? '현재 순위 종목 · 거래량' : '상위 업종 · 거래대금 ' + (snapshot?.time ?? '')}에 따라
-          면적이 달라집니다. 색의 농도는 등락률입니다.
+          {stock ? '현재 순위 종목 · 거래량' : '상위 업종 · 거래대금 ' + (snapshot?.time ?? '')}에 따라 면적이
+          달라집니다. 색의 농도는 등락률입니다.
         </small>
       )}
       {items.length ? (
