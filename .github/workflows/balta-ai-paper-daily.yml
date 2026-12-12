@@ -9,6 +9,8 @@ on:
     - cron: "17 8 * * 1-5"
     # Retry late KIS-close prices at 18:47 KST, without repeating settled outcomes.
     - cron: "47 9 * * 1-5"
+    # Independent 19:37 KST retry. Resolve from the immutable original slot.
+    - cron: "37 10 * * 1-5"
   workflow_dispatch:
     inputs:
       phase:
@@ -45,7 +47,7 @@ jobs:
       # Only the independent FLOW_CASH_V1 needs this; missing key leaves four original strategies live.
       DART_API_KEY: ${{ secrets.DART_API_KEY }}
       MARKET_HOLIDAYS: ${{ vars.MARKET_HOLIDAYS }}
-      MARKET_CALENDAR_VERIFIED_YEARS: ${{ vars.MARKET_CALENDAR_VERIFIED_YEARS || '2026' }}
+      MARKET_CALENDAR_VERIFIED_YEARS: ${{ vars.MARKET_CALENDAR_VERIFIED_YEARS || '2026,2027' }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify configured secrets

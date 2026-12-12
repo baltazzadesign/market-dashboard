@@ -8,6 +8,7 @@ const schedules: Record<string, {phase: ResearchPhase; hour: number; minute: num
   '37 22 * * 0-4': {phase:'morning',hour:22,minute:37,days:[0,1,2,3,4]},
   '27 23 * * 0-4': {phase:'morning',hour:23,minute:27,days:[0,1,2,3,4]},
   '17 8 * * 1-5': {phase:'close',hour:8,minute:17,days:[1,2,3,4,5]},
+  '37 10 * * 1-5': {phase:'close',hour:10,minute:37,days:[1,2,3,4,5]},
   '47 9 * * 1-5': {phase:'close',hour:9,minute:47,days:[1,2,3,4,5]},
 };
 export function validResearchDate(value: string): boolean {

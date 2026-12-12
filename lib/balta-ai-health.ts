@@ -35,6 +35,13 @@ function observedPhase(date:string,phase:PhaseCheck['phase'],now:{date:string;ti
  if(marketClosedReason(date,holidays))return {...base,state:'closed',label:'휴장',detail:'증시 휴장일입니다.'};
  const match=runs.find(r=>r.trade_date===date&&r.phase===phase);
  if(match){
+  const audit=match.details?.closeStorageCheck as Record<string,unknown>|undefined;
+  if(phase==='close' && match.result==='incomplete' && audit && match.details.reason==='CLOSE_OUTCOMES_MISSING_OR_INVALID' &&
+     typeof audit.frozenCohorts==='number' && audit.frozenCohorts<8 && audit.missingOrInvalid===0 &&
+     audit.expected===audit.verified && Number(audit.expected)>0){
+    return {...base,latestRun:match.executed_at,state:'partial',label:'장전 후보 일부 누락',
+      detail:`장전 전략 묶음 ${audit.frozenCohorts}/8 · 저장된 평가 ${audit.verified}/${audit.expected}건 일치 · 평가일 미도래 ${Number(match.details.pending??0)}건`};
+  }
   const label=match.result==='complete'?'완료':match.result==='incomplete'?'부분 실패':'건너뜀';
   const ok=match.result==='complete';
   const count=signals.filter(s=>s.trade_date===date).length;

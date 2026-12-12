@@ -74,3 +74,8 @@ test('manual workflow without a date never falls back to today',()=>{
     assert.equal(child.status,1);assert.match(child.stderr,/MANUAL_PHASE_AND_DATE_REQUIRED/);assert.equal(existsSync(output),false);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test('19:37 recovery retains the correct date and respects 2027 closures',()=>{
+ assert.equal(resolveScheduledResearch('37 10 * * 1-5','2026-12-12T02:00:00Z').tradeDate,'2026-12-11')
+ for(const d of ['02-09','05-03','05-13','07-19','09-15','12-27','12-31'])
+ assert.ok(researchBoundary('close','2027-'+d,new Date('2028-01-02'),[],['2027']).closed)
+})
