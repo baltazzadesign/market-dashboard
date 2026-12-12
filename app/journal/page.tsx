@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { kstParts, formatNumber as n, minuteLabel, timeToMinute, moveDate } from '@/lib/balta-model';
 import { stats, type Ticket, unique } from '@/lib/desk';
+import {AfterTrade} from '@/components/desk/AfterTrade'
 import {Review} from '@/components/desk/Review'
 import { Modal } from '@/components/dashboard/Modal';
 import { request, store, useWatch } from '@/components/desk/Personal';
@@ -130,7 +131,7 @@ export default function Journal() {
   }
   const shown = data.filter((x) => all || (x.closed || x.date).startsWith(day || month));
   return (
-    <main className="ds ds-page">
+    <main className="ds ds-page ax-sensitive">
       <div className="ds-line">
         <div>
           <small>PRIVATE JOURNAL</small>
@@ -238,7 +239,7 @@ export default function Journal() {
               {t.date} {minuteLabel(t.minute)} 진입　
               {t.exit ? t.closed + ' ' + minuteLabel(t.closeMinute) + ' 청산' : ''}
             </small>
-            <p>{t.context}</p>
+            <p>{t.context}</p><AfterTrade ticket={t}/>
             <p>{[t.pattern, t.mistake, t.note].filter(Boolean).join(' · ')}</p>
             <div className="ds-line">
               <Link href={'/replay?date=' + t.date + '&minute=' + t.minute}>진입 시점 복기 ↗</Link>

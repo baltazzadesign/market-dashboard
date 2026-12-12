@@ -63,6 +63,8 @@ export function ReturnStrip({ last, score }: { last?: MarketRow; score: number |
       <nav>
         <Link href="/compare">종목 비교</Link>
         <Link href="/lab">AI 성적표</Link>
+        <Link href="/atlas">시장 지도</Link>
+        <Link href="/close">결산</Link>
         <Link href="/updates">업데이트</Link>
       </nav>
     </div>

@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { reliability, strategyTrend } from '@/lib/practice';
 import { type AiResearchPayload, aiStrategies } from '@/lib/balta-ai-dashboard';
 import { baseFilter, labels, type Filter, evaluateFilter } from '@/lib/strategy-report';
 import { regimeLabels } from '@/lib/balta-ai-regime';
@@ -45,6 +46,8 @@ function Results({ data }: { data: AiResearchPayload }) {
     '개 · 비용 ' +
     f.fee +
     '%p';
+  const trend = strategyTrend(report.days),
+    band = reliability(report.wins, report.observations);
   const metrics = [
     ['평가 / 선정', report.observations + ' / ' + report.picks.length],
     ['평균 수익률', pct(report.mean)],
@@ -56,6 +59,40 @@ function Results({ data }: { data: AiResearchPayload }) {
   const note = '신호일 시가부터 지정일 종가까지 · 종목별 단순 평균 · 수익률에서 왕복 비용을 한 번 차감';
   return (
     <>
+      <section className="ds-card ds-stack ax-lead">
+        <h2>전략 건강도 · {labels[f.strategy]}</h2>
+        <p>
+          {trend
+            ? '최근 5일 평균 ' +
+              pct(trend.recent) +
+              ' · 직전 ' +
+              trend.span +
+              '일 ' +
+              pct(trend.prior) +
+              ' · ' +
+              n(trend.delta, 2, true) +
+              '%p ' +
+              (trend.delta > 0 ? '개선' : trend.delta < 0 ? '둔화' : '유지')
+            : '평가일 10일 이상부터 추세를 표시합니다.'}
+        </p>
+        <p>
+          {band
+            ? '조건별 적중 ' +
+              report.wins +
+              ' / ' +
+              report.observations +
+              '건 · 승률 95% 신뢰구간 ' +
+              n(band[0], 1) +
+              '~' +
+              n(band[1], 1) +
+              '%'
+            : '평가 표본 대기'}
+        </p>
+        <small>
+          선택한 조건의 평가일별 단순 평균입니다. 신뢰구간은 과거 양의 수익 비율에 윌슨 방식을 적용한
+          참고치입니다. 같은 날·같은 종목의 결과는 서로 연관될 수 있습니다.
+        </small>
+      </section>
       <section className="ds-card ds-stack">
         <div className="ds-line">
           <h2>전략 실험실</h2>
@@ -71,10 +108,7 @@ function Results({ data }: { data: AiResearchPayload }) {
         <div className="br-filter">
           <label>
             평가 시점
-            <select
-              value={f.horizon}
-              onChange={(e) => edit({ horizon: +e.target.value as Filter['horizon'] })}
-            >
+            <select value={f.horizon} onChange={(e) => edit({ horizon: +e.target.value as Filter['horizon'] })}>
               {[0, 1, 3, 5].map((k) => (
                 <option key={k} value={k}>
                   {k ? 'D+' + k + ' 종가' : '당일 종가'}
@@ -204,8 +238,8 @@ function Results({ data }: { data: AiResearchPayload }) {
           </p>
         </div>
         <small>
-          {note}. 낙폭은 종목별 진입 시가와 이후 일별 종가의 고점 대비 최대 하락률 중 최저값입니다. 일봉이
-          모두 확인된 {report.coverage}건을 사용하며 장중 저가와 비용은 반영하지 않습니다.
+          {note}. 낙폭은 종목별 진입 시가와 이후 일별 종가의 고점 대비 최대 하락률 중 최저값입니다. 일봉이 모두
+          확인된 {report.coverage}건을 사용하며 장중 저가와 비용은 반영하지 않습니다.
         </small>
       </section>
       <section className="ds-card ds-stack">
@@ -251,8 +285,8 @@ function Results({ data }: { data: AiResearchPayload }) {
           </div>
         )}
         <small>
-          AI 종목 연구소가 저장한 최근 30일의 선정 순서와 당시 수급 자료를 사용합니다. 실제 주문이나 계좌
-          손익과 차이가 있습니다.
+          AI 종목 연구소가 저장한 최근 30일의 선정 순서와 당시 수급 자료를 사용합니다. 실제 주문이나 계좌 손익과
+          차이가 있습니다.
         </small>
       </section>
     </>
@@ -270,7 +304,10 @@ export default function Lab() {
           <small>STRATEGY LAB</small>
           <h1>AI 신호 성적표</h1>
         </div>
-        <Link href="/ai-research">AI 종목 연구소 ↗</Link>
+        <div className="ds-options">
+          <Link href="/practice">모의매매 ↗</Link>
+          <Link href="/ai-research">AI 종목 연구소 ↗</Link>
+        </div>
       </div>
       {loading && !data && <Loading />}
       {error && (

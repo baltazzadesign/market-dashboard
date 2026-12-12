@@ -1,4 +1,6 @@
 'use client';
+import {mapSectors} from '@/lib/sector-map-model'
+import type {Sector} from '@/lib/market-research'
 import type { RankingResponse } from '@/lib/investor-ranking';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -260,9 +262,9 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
     300000,
   );
   const group = feed.data?.group;
-  const sectors = (snapshot?.sectors ?? [])
-    .map((x) => x as { name: string; change: number; market: string; turnoverRaw: number })
-    .filter((x) => Number.isFinite(x.change))
+  const sectors = mapSectors((snapshot?.sectors ?? []) as Sector[])
+    .filter((x) => x.industry && Number.isFinite(x.change))
+    .map(x=>({...x,change:x.change!,turnoverRaw:x.turnoverRaw??0}))
     .sort((a, b) => b.turnoverRaw - a.turnoverRaw)
     .slice(0, 16);
   const items = investor
@@ -291,7 +293,7 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
   return (
     <div className="ds ds-stack ds-card">
       <div className="ds-line">
-        <h2>시장 지도</h2>
+        <h2>시장 지도</h2><Link href="/atlas">히트맵과 업종 순환 ↗</Link>
         <div className="ds-options">
           {['업종', '순위 종목', '외인 수급', '기관 수급'].map((label) => (
             <button key={label} aria-pressed={label === view} onClick={() => switchTo(label)}>

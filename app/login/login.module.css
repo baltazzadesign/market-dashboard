@@ -205,3 +205,11 @@
 @keyframes vapor{from{translate:-3% 0;opacity:.46}to{translate:4% -2%;opacity:1}}
 @keyframes reflection{to{translate:130% 0}}
 @keyframes mistake{25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}
+.stream{position:absolute;left:35%;width:53%;height:24%;top:52%;mix-blend-mode:screen;filter:drop-shadow(0 0 5px #ffbd525c)}
+.brand img{filter:drop-shadow(0 2px 0 #775124) drop-shadow(0 5px 12px #daa64629);transform:perspective(460px) rotateX(5deg)}
+@media(prefers-reduced-motion:no-preference){
+ :global(html:not([data-motion=OFF])) .stream path{animation:tide 10s ease-in-out infinite alternate;transform-origin:center}
+ .stream path:nth-child(3n){animation-delay:-4s!important}
+ .stream path:nth-child(3n+1){animation-delay:-7s!important}
+}
+@keyframes tide{from{transform:translateY(2px) scaleY(.85)}to{transform:translateY(-4px) scaleY(1.08)}}

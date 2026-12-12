@@ -85,7 +85,7 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.terminal-panel, .panel, .ds-card') : null;
       if (current !== target) { current?.style.removeProperty('--balta-hover'); current = target; }
       cancelAnimationFrame(frame);
-      if (target) frame = requestAnimationFrame(() => { const box = target.getBoundingClientRect(); target.style.setProperty('--balta-hover', `radial-gradient(240px circle at ${event.clientX - box.left}px ${event.clientY - box.top}px, #d7b4640c, transparent 75%)`); });
+      if (target) frame = requestAnimationFrame(() => { const box = target.getBoundingClientRect(); target.style.setProperty('--balta-hover', `radial-gradient(240px circle at ${event.clientX - box.left}px ${event.clientY - box.top}px, color-mix(in srgb, var(--accent) 8%, transparent), transparent 75%)`); });
     };
     const leave = () => { cancelAnimationFrame(frame); current?.style.removeProperty('--balta-hover'); current = null; };
     document.addEventListener('pointermove', move, { passive: true }); document.addEventListener('pointerleave', leave);

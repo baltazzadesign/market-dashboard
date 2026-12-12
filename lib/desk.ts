@@ -51,7 +51,7 @@ export function layoutOf(x?: Partial<Layout>): Layout {
               '/ai-trading',
               '/stock-flow',
               '/pulse',
-              '/monitor','/lab','/compare',
+              '/monitor','/lab','/compare','/atlas','/practice','/close',
               '/journal',
               '/alerts',
               '/replay',

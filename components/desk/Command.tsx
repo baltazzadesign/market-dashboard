@@ -11,6 +11,7 @@ export const mobileLinks: [string, string, IconName][] = [
   ['/ai-trading', 'AI 매매', 'activity'],
   ['/stock-flow', '종목', 'search'],
   ['/pulse', 'Pulse', 'layers'],
+  ['/atlas','지도','layers'],['/practice','모의','chart'],['/close','결산','book'],
   ['/monitor','관제','activity'],['/lab','실험실','chart'],['/compare','비교','layers'],
   ['/journal', '일지', 'book'],
   ['/alerts', '알림', 'activity'],
@@ -36,7 +37,9 @@ export function useMobileNav(disabled: boolean) {
       point: Touch | undefined;
     function scroll() {
       if (Math.abs(scrollY - last) < 10 && scrollY > 60) return;
-      root.dataset.compact = String(scrollY > 90 && scrollY > last);
+      // Layout changes during collapse can move the scroll anchor by the height delta.
+      if (scrollY>96) root.dataset.compact='true'
+      else if(scrollY<46) root.dataset.compact='false'
       last = scrollY;
     }
     function start(e: TouchEvent) {

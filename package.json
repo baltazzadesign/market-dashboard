@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "node scripts/test.mjs",
     "typecheck": "tsc --noEmit",
-    "test:desk": "node --import tsx --test tests/personal-desk.test.ts tests/observatory.test.ts",
+    "test:desk": "node --import tsx --test tests/personal-desk.test.ts tests/observatory.test.ts tests/atlas.test.ts",
     "test:terminal": "node --test tests/terminal.test.cjs",
     "futures:worker": "node --env-file=.env.local --import tsx scripts/kis-futures-worker.ts",
     "investor:collect": "node --env-file=.env.local --import tsx scripts/kis-investor-ranking-worker.ts",
