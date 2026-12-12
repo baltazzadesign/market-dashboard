@@ -35,7 +35,7 @@ export function useMarketPulse(rows: MarketRow[], date: string, refreshedAt: str
     return () => { active = false; controller.abort(); };
   }, [date, refreshedAt]);
   const pulse = useMemo(() => calculateMarketPulse(rows.filter(r => r.date === date), snapshot?.date === date ? snapshot : null,market), [rows, date, snapshot,market]);
-  return { pulse, sectorStatus: status.date === date ? status.text : '섹터 조회 대기' };
+  return { pulse,snapshot:snapshot?.date===date?snapshot:null, sectorStatus: status.date === date ? status.text : '섹터 조회 대기' };
 }
 
 export default function MarketPulsePanel({ pulse, sectorStatus, warning = '' }: { pulse: MarketPulse; sectorStatus: string; warning?: string }) {
@@ -57,6 +57,7 @@ export default function MarketPulsePanel({ pulse, sectorStatus, warning = '' }: 
           <path d="M22 118 A98 98 0 0 1 218 118" stroke="var(--border)" strokeWidth="8" strokeLinecap="round"/>
           <path d="M22 118 A98 98 0 0 1 218 118" stroke={'url(#'+id+'-arc)'} strokeWidth="8" strokeLinecap="round" opacity={score === null ? .2 : .85}/>
           <path d="M34 118 A86 86 0 0 1 206 118" stroke="var(--subtle)" strokeOpacity=".35" strokeWidth="3" strokeDasharray="1 12"/>
+          {score!==null&&<path className="ds-hand" d="M22 118L39 113V123Z" fill="var(--foreground)" style={{transformOrigin:'120px 118px',transform:'rotate('+(score*1.8)+'deg)'}}/>}
           {score !== null && <><circle cx={120+98*Math.cos(angle)} cy={118-98*Math.sin(angle)} r="11" fill="var(--foreground)" opacity=".1"/><circle cx={120+98*Math.cos(angle)} cy={118-98*Math.sin(angle)} r="5" fill="var(--foreground)" stroke="var(--surface)" strokeWidth="2"/></>}
           <text x="120" y="92" fill="var(--foreground)" textAnchor="middle" style={{ fontSize: 43, fontWeight: 700, letterSpacing: '-2px', fontVariantNumeric: 'tabular-nums' }}>{fmt(score)}</text>
           <text x="120" y="113" fill="var(--subtle)" textAnchor="middle" fontSize="10">{pulse.regime === '판정 대기' ? '참고 점수 / 100' : '종합 점수 / 100'}</text>

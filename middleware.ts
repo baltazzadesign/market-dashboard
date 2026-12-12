@@ -2,7 +2,7 @@ import {NextResponse,type NextRequest} from 'next/server';
 import {currentMember} from './lib/member-store';
 export async function middleware(request:NextRequest){
  const path=request.nextUrl.pathname;
- if(path.startsWith('/api')||path==='/login'||path==='/setup')return NextResponse.next();
+ if(path==='/manifest.webmanifest'||path==='/balta-sw.js'||path.startsWith('/api')||path==='/login'||path==='/setup')return NextResponse.next();
  try{
  const member=await currentMember(request);
  if(member){if(path.startsWith('/admin')&&member.role==='member')return NextResponse.redirect(new URL('/board',request.url));return NextResponse.next();}

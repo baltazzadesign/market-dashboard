@@ -3,10 +3,10 @@ import { promisify } from 'node:util';
 import { OWNER_USERNAME, withMembershipRank, type Member } from './member-ranks';
 const scrypt = promisify(scryptCallback);
 export class MemberError extends Error { constructor(message:string,public status=400){super(message);} }
-export async function db<T>(path:string,method='GET',body?:unknown):Promise<T>{
+export async function db<T>(path:string,method='GET',body?:unknown,conflict?:'merge'|'ignore'):Promise<T>{
   const base=process.env.SUPABASE_URL?.replace(/\/rest\/v1\/?$/,'').replace(/\/$/,''),key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!base||!key)throw new MemberError('회원 서비스 연결 설정이 필요합니다.',503);
-  const response=await fetch(base+'/rest/v1/'+path,{method,headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json',Prefer:'return=representation'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch(base+'/rest/v1/'+path,{method,headers:{apikey:key,authorization:'Bearer '+key,'content-type':'application/json',Prefer:conflict?'resolution='+conflict+'-duplicates,return=representation':'return=representation'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw new MemberError(response.status===409?'이미 사용 중인 아이디입니다.':'회원 서비스 요청을 처리하지 못했습니다.',response.status===409?409:503);
   const text=await response.text();return (text?JSON.parse(text):null) as T;
 }

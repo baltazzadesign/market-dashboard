@@ -182,3 +182,26 @@
   .stage, .header, .footer { width: calc(100% - 32px); }
   .note { font-size: 11px; }
 }
+.brand{position:relative;overflow:hidden}
+.brand::after{content:"";position:absolute;inset:0;background:linear-gradient(108deg,transparent 38%,#ffefba99,transparent 58%);translate:-140% 0;mask:url('/assets/balta-logo-v2.webp') center/contain no-repeat;pointer-events:none;mix-blend-mode:screen}
+.landscape{--glow:#ffcc6c24;transition:translate .55s ease-out,filter 1s;translate:var(--drift,0) 0}
+.landscape i,.landscape b{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.landscape i{background:radial-gradient(ellipse 14% 38% at 61.4% 44%,var(--glow),transparent),linear-gradient(115deg,transparent 30%,#ffde9612 var(--beam,60%),transparent 78%);opacity:.76}
+.landscape b{background:radial-gradient(ellipse 17% 4% at 60% 53%,#efce8c27,transparent),radial-gradient(ellipse 22% 6% at 76% 46%,#d9bd7c1a,transparent)}
+:global(html[data-landscape=dawn]) .landscape{--glow:#ffbd566b;filter:brightness(1.06)}
+:global(html[data-landscape=day]) .landscape{--glow:#ffe5a238;filter:saturate(.88) brightness(1.08)}
+:global(html[data-landscape=bronze]) .landscape{--glow:#fb844655;filter:sepia(.12) hue-rotate(-12deg)}
+:global(html[data-landscape=night]) .landscape{--glow:#e1d9ba35;filter:saturate(.77)}
+:global(html[data-landscape=mist]) .landscape b{background:radial-gradient(ellipse 25% 9% at 65% 60%,#e3e5ed22,transparent),radial-gradient(ellipse 19% 5% at 58% 44%,#fce4ae20,transparent)}
+@media(prefers-reduced-motion:no-preference){
+ .landscape{animation:awaken 1.3s ease-out both}
+ .landscape b{animation:vapor 18s ease-in-out infinite alternate}
+ .brand::after{animation:reflection 1.15s .6s ease-out}
+ .card[data-failed=true]{animation:mistake .28s}
+ .shell[data-leaving=true] .brand{filter:brightness(1.7) drop-shadow(0 0 12px #ffdc8c88)}
+ .shell[data-leaving=true] .card{opacity:0;transition:opacity .22s}
+}
+@keyframes awaken{from{opacity:.32;scale:.987}to{opacity:1;scale:1}}
+@keyframes vapor{from{translate:-3% 0;opacity:.46}to{translate:4% -2%;opacity:1}}
+@keyframes reflection{to{translate:130% 0}}
+@keyframes mistake{25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}

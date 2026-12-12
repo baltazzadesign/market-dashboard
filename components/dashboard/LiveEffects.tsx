@@ -19,6 +19,9 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
   useEffect(() => {
     const before = previous.current; previous.current = { value, scope };
     if (!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
+    const parse = (s:string) => Number(s.replace(/[,%+]/g,''));
+    const diff=parse(value)-parse(before.value);
+    const flash=Number.isFinite(diff)&&diff!==0?ref.current?.animate([{backgroundColor:diff>0?'#ff53642b':'#4295ff2b'},{backgroundColor:'transparent'}],{duration:410}):null;
     const high = level === 'HIGH';
     const options = { duration: high ? 240 : 150, easing: 'cubic-bezier(.2,.7,.3,1)' };
     const old = outgoing.current;
@@ -28,7 +31,7 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
       old.textContent = before.value;
       leave.onfinish = () => { old.textContent = ''; };
     }
-    return () => { enter?.cancel(); leave?.cancel(); if (old) old.textContent = ''; };
+    return () => { flash?.cancel();enter?.cancel(); leave?.cancel(); if (old) old.textContent = ''; };
   }, [value, scope, active, level]);
   return <span ref={ref} className="balta-roll"><span className="balta-value" ref={current}>{value}</span><span className="balta-roll-old" ref={outgoing} aria-hidden="true" data-export-ignore="true"/></span>;
 }

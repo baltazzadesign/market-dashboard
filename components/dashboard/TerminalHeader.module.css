@@ -31,9 +31,9 @@
 }
 .navigation > a:hover, .group > button:hover, .group > button[aria-expanded=true] { background: var(--raised); }
 .navigation > a[aria-current], .group > button[aria-current] { color: var(--accent); font-weight: 700; }
-.navigation > a[aria-current]::after, .group > button[aria-current]::after {
-  content: ''; position: absolute; bottom: -15px; left: 8px; right: 8px; height: 2px; border-radius:2px; background:var(--gold-fill);
-}
+.navigation { position:relative; }
+.navigation::after { content:'';pointer-events:none;position:absolute;bottom:0;left:0;width:var(--line-width,0px);height:2px;transform:translateX(var(--line-left,0px));background:var(--gold-fill);border-radius:3px;transition:width .23s,transform .24s cubic-bezier(.21,.68,.26,1) }
+
 .chevron { width: 6px; height: 6px; opacity: .78; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 [aria-expanded=true] > .chevron, .accordion[open] > summary .chevron { transform: translateY(2px) rotate(225deg); }
 .dropdown {
@@ -133,7 +133,7 @@ button.mobileButton { display: none; }
  .dock [aria-current]::before{content:"";position:absolute;top:-5px;width:36px;height:2px;background:var(--gold-fill)}
  .dock svg {width:20px;height:20px}
  :global(body):has(.dock){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
- :global(body):has(input:focus,textarea:focus,dialog[open],[role=dialog]) .dock{visibility:hidden}
+ :global(body):has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,dialog[open],[role=dialog]) .dock{visibility:hidden}
 }
 
 .conditions {

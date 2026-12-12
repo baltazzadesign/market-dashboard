@@ -1,4 +1,6 @@
 "use client";
+import {useScrub} from '../desk/useScrub'
+import {intervalText} from '@/lib/desk'
 import { ChartLatestPoint } from './LiveEffects';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Area, AreaChart, Brush, ComposedChart, ResponsiveContainer, CartesianGrid, XAxis, YAxis, Tooltip, ReferenceLine, ReferenceDot, ReferenceArea } from "recharts";
@@ -82,12 +84,13 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
     });
   }, [rowByMinute, allSeries, valueForPlot]);
   const points = useMemo(() => allPoints.slice(domain[0] - OPEN_MINUTE, domain[1] - OPEN_MINUTE + 1), [allPoints, domain]);
-  const inspectedMinute = onHoverMinute ? hoverMinute : localHover;
+  const scrub=useScrub(syncGroup==='terminal-overview')
+  const inspectedMinute = scrub.locked??scrub.other??(onHoverMinute ? hoverMinute : localHover);
   const inspectedRow = inspectedMinute === null ? undefined : rowByMinute.get(inspectedMinute);
   const isInspecting = inspectedMinute !== null;
   const readoutRow = isInspecting ? inspectedRow : latest;
   const referenceMinute = inspectedMinute ?? selectedMinute;
-  const setHover = (minute: number | null) => { setLocalHover(minute); onHoverMinute?.(minute); };
+  const setHover = (minute: number | null) => { scrub.send(scrub.locked??minute);setLocalHover(minute); onHoverMinute?.(minute); };
   const reset = () => { setHover(null); if (onReset) onReset(); else onDomainChange?.(observedDomain(rows)); };
   const zoom = (factor: number, anchor?: number) => onDomainChange?.(zoomDomain(domain, factor, anchor));
   const pan = (direction: number) => onDomainChange?.(panDomain(domain, direction * Math.max(1, Math.round(width / 4))));
@@ -117,7 +120,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
   const ticks = chartTicks(domain, Math.max(120, plotWidth - leftInset - rightInset));
   const markerPoints = useMemo(() => {
     if (!showMarkers || !visible.length || kind === "ratio" || market!=="combined") return [];
-    const turningType = /^(PIVOT_|BREADTH_REVERSAL_|FLOW_REVERSAL_|INDEX_FLOW_DIVERGENCE_|INTRADAY_(HIGH|LOW)_TURN)/;
+    const turningType = /^(NET_CROSS|PIVOT_|BREADTH_REVERSAL_|FLOW_REVERSAL_|INDEX_FLOW_DIVERGENCE_|INTRADAY_(HIGH|LOW)_TURN)/;
     const gap = Math.max(3, Math.ceil(width / (compact ? 9 : 16)));
     const selected: { event: MarketEvent; y: number; series: Series }[] = [];
     for (const event of [...events].sort((a, b) => (a.level === "강" ? 0 : 1) - (b.level === "강" ? 0 : 1) || a.minute - b.minute)) {
@@ -128,7 +131,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
       if (selected.some(point => Math.abs(point.event.minute - event.minute) < gap)) continue;
       const row = rowByMinute.get(event.minute);
       // Position every marker on an actually visible series, never on hidden flowPower.
-      const series = visible.find(item => valueForPlot(row, item) !== null);
+      const series = event.type==='NET_CROSS'&&kind==='flow'?visible.find(item=>item.key===(event.label.startsWith('기관')?'instFlow':'foreignFlow')):visible.find(item => valueForPlot(row, item) !== null);
       if (!series) continue;
       const value = valueForPlot(row, series);
       if (value !== null) selected.push({ event, y: value, series });
@@ -163,7 +166,9 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
       <div className="chart-control-group">{!compact && <button className="button ghost small" aria-pressed={dragMode === "pan"} onClick={() => setDragMode(old => old === "zoom" ? "pan" : "zoom")} title="드래그 동작 전환">{dragMode === "zoom" ? "드래그: 확대" : "드래그: 이동"}</button>}<button className="button ghost small" onClick={reset} disabled={!onDomainChange}>초기화</button>{!compact && <button className="button ghost small" disabled={!latest || !onDomainChange} onClick={() => { if (onLatest) onLatest(); else if (latest) onDomainChange?.(fitDomain(latest.minute - 60, latest.minute)); }}>최근 1시간</button>}{onExpand && <button className="button ghost icon small" aria-label={chartNames[kind] + " 화면 확대"} onClick={onExpand}><Icon name="expand" size={15}/></button>}</div>
     </div>
     <div className="chart-inspection" id={id + "-help"}><span className="num">{minuteLabel(domain[0])}–{minuteLabel(domain[1])}</span><span>{compact ? "시간축·커서 연동" : "드래그 확대 · Ctrl/⌘ + 휠 · 더블클릭 초기화"}</span></div>
-    <div ref={plot} style={plotHeight===undefined?undefined:{height:plotHeight,minHeight:plotHeight}} className={"chart-frame chart-plot" + (compact ? " compact" : "") + (dragMode === "pan" ? " pan-mode" : "")} role="group" tabIndex={0} aria-label={chartNames[kind] + " 차트. 플러스·마이너스 키로 확대·축소, 좌우 방향키로 시간 이동, Home 키로 초기화."} aria-describedby={id + "-help"}
+    {!compact&&<div className="ds-range">{intervalText(rows,domain[0],domain[1])}</div>}
+    {scrub.locked!=null&&<button className="button small" onClick={scrub.reset}>{minuteLabel(scrub.locked)} 고정 해제 ×</button>}
+    <div ref={plot} onPointerDown={e=>{const box=e.currentTarget.getBoundingClientRect();scrub.down(e,x=>{const target=domain[0]+Math.max(0,Math.min(1,(x-box.left-leftInset)/Math.max(1,box.width-leftInset-rightInset)))*width;return rows.length?rows.reduce((a,b)=>Math.abs(b.minute-target)<Math.abs(a.minute-target)?b:a).minute:null})}} onPointerUp={scrub.cancel} onPointerCancel={scrub.cancel} style={plotHeight===undefined?undefined:{height:plotHeight,minHeight:plotHeight}} className={"chart-frame chart-plot" + (compact ? " compact" : "") + (dragMode === "pan" ? " pan-mode" : "")} role="group" tabIndex={0} aria-label={chartNames[kind] + " 차트. 플러스·마이너스 키로 확대·축소, 좌우 방향키로 시간 이동, Home 키로 초기화."} aria-describedby={id + "-help"}
       onMouseLeave={() => { setDrag(null); setHover(null); }}
       onDoubleClick={reset} onKeyDown={event => { if (event.target !== event.currentTarget || !onDomainChange) return; if (["+", "=", "-", "ArrowLeft", "ArrowRight", "Home", "Escape"].includes(event.key)) event.preventDefault(); if (["+", "="].includes(event.key)) zoom(.5); else if (event.key === "-") zoom(2); else if (event.key === "ArrowLeft") pan(-1); else if (event.key === "ArrowRight") pan(1); else if (event.key === "Home") reset(); else if (event.key === "Escape") { setDrag(null); setHover(null); } }}>
       <span className={styles.axisUnit} aria-hidden="true">{unit}</span>
@@ -184,6 +189,12 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
           {domain[0] < REGULAR_CLOSE_MINUTE && domain[1] > REGULAR_CLOSE_MINUTE && <ReferenceLine yAxisId="left" x={REGULAR_CLOSE_MINUTE} stroke="#6f7782" strokeOpacity={.45} strokeDasharray="4 5" label={{ value: "정규장 마감", fill: "#8f98a6", fontSize: 10, position: "insideTopRight" }}/>}
           {(percent || !["index", "kospi", "kosdaq"].includes(kind)) && <ReferenceLine yAxisId="left" y={kind === "ratio" ? 50 : 0} stroke={kind === "accel" ? "#64d8ed" : "#717780"} strokeWidth={kind === "accel" ? 2.2 : 1} strokeOpacity={kind === "accel" ? .95 : .6} strokeDasharray={kind === "accel" ? undefined : "4 5"} ifOverflow={kind === "accel" ? "extendDomain" : "discard"} label={kind === "accel" ? { value: "0 기준", position: "insideTopRight", fill: "#8ce6f2", fontSize: 11 } : undefined}/>}
           {visible.map(s => <Area key={s.key} yAxisId={axisFor(s)} dataKey={s.key} name={s.name} type="linear" stroke={s.color} strokeWidth={compact ? 1.8 : 2} fill={"url(#" + id + s.key + ")"} baseValue={!percent && (["index", "kospi", "kosdaq"].includes(kind)||s.axis==="right") ? "dataMin" : 0} dot={false} activeDot={isInspecting ? { r: 4, stroke: "#0d0f12", strokeWidth: 2 } : false} connectNulls={false} isAnimationActive={false}/>)}
+          {!compact&&(kind==='kospi'||kind==='kosdaq')&&(['최고','최저'] as const).map((label,i)=>{
+            const valid=rows.filter(r=>r.minute>=domain[0]&&r.minute<=domain[1]&&r[kind]!=null);if(valid.length<2||!visible[0])return null;
+            const extreme=valid.reduce((a,b)=>(i?b[kind]!<a[kind]!:b[kind]!>a[kind]!)?b:a);
+            const y=valueForPlot(extreme,visible[0]);if(y===null)return null
+            return <ReferenceDot key={label} x={extreme.minute} y={y} yAxisId={axisFor(visible[0])} r={3} fill={i?'#4295ff':'#ff5364'} label={{value:label+' '+minuteLabel(extreme.minute),position:i?'bottom':'top',fontSize:10,fill:'#c6cad2'}}/>
+          })}
           {markerPoints.map(({ event, y, series }) => <ReferenceDot key={event.id} yAxisId={axisFor(series)} x={event.minute} y={y} r={3.5} fill={event.direction === "up" ? colors.red : event.direction === "down" ? colors.blue : colors.yellow} stroke="#0d0f12" strokeWidth={1.5}
             shape={props => <g><title>{event.time + " · " + event.label + " · " + event.message}</title><circle cx={props.cx} cy={props.cy} r={3.5} fill={props.fill} stroke="#0d0f12" strokeWidth={1.5}/></g>}/>)}
           {currentVisible && <ReferenceLine yAxisId="left" x={latest.minute} stroke="#aeb4bf" strokeOpacity={.3} strokeDasharray="2 5"/>}

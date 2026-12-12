@@ -24,6 +24,7 @@ export function PulseDial({ pulse }: { pulse: MarketPulse }) {
         <path d={path} fill="none" stroke="var(--border)" strokeWidth="9" strokeLinecap="round"/>
         {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="9" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
         <path d="M30 82 A52 52 0 1 1 130 82" fill="none" stroke="var(--subtle)" strokeWidth="3" strokeDasharray="1 6" opacity=".55"/>
+        {score!==null&&<path d="M17 68L32 65V71Z" fill="var(--foreground)" className="ds-hand" style={{transformOrigin:'80px 68px',transform:'rotate('+(-15+score*2.1)+'deg)'}}/>}
         <text x="80" y="67" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text>
         <text x="80" y="91" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
       </svg>
@@ -51,7 +52,7 @@ export function StockRanking({ expanded = false, initialQuery = '', onQuotes }: 
   const directory = useTerminalData<StockDirectory>(expanded && debounced ? '/api/market/stocks?' + new URLSearchParams({ q: debounced, market }) : null, 0);
   const feed = useTerminalData<Ranking>('/api/market/ranking?' + new URLSearchParams({ sort, market }));
   useEffect(() => { setQuery(initialQuery); }, [initialQuery]);
-  useEffect(() => { onQuotes?.(feed.error ? [] : (feed.data?.rows.slice(0,5) ?? [])); }, [feed.data, feed.error, onQuotes]);
+  useEffect(() => { onQuotes?.(feed.error ? [] : (feed.data?.rows.slice(0,12) ?? [])); }, [feed.data, feed.error, onQuotes]);
   const rows = feed.data?.rows ?? [];
   return <section className={'terminal-panel terminal-rank' + (expanded ? ' terminal-rank-expanded' : '')}><div className="terminal-panel-heading"><h2>{expanded ? '종목 스캐너' : '상위 등락 종목'}</h2>{!expanded && <Link href="/research?tab=scanner">전체보기 <Icon name="right" size={12}/></Link>}</div>
     <div className="terminal-segments">{[['up', '상승률'], ['down', '하락률'], ['turnover', '거래대금'], ['volume', '거래량']].map(([key, label]) => <button key={key} onClick={() => setSort(key)} className={sort === key ? 'active' : ''} aria-pressed={sort === key}>{label}</button>)}</div>

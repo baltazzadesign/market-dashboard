@@ -1,4 +1,5 @@
 "use client";
+import { Command,useMobileNav } from '../desk/Command';
 import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
 import { MotionSettings } from './LiveInterface';
@@ -54,6 +55,7 @@ const quickLinks: NavigationLink[] = [
   { href: '/board', label: '게시판' },
 ];
 const utilityLinks: NavigationLink[] = [
+  {href:'/journal',label:'매매일지'}, {href:'/alerts',label:'알림센터'},
   {href:'/mypage',label:'마이페이지'}, {href:'/mypage#watchlist',label:'관심 종목'},
   { href: '/replay', label: '시장 복기' },
   { href: '/baltagyeong.html', label: '발타경' }, { href: '/balta-jungyong', label: '발타 중용' },
@@ -65,18 +67,35 @@ function isCurrent(path: string, href: string) {
 
 export default function TerminalHeader() {
   const path = usePathname(), router = useRouter();
-  const searchField = useRef<HTMLInputElement>(null);
+  const [command,openCommand]=useState(false)
+ const mobile=useMobileNav(['/login','/setup'].includes(path))
+ function launch(){setMenu(null);setExpanded(null);openCommand(true)}
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
-      if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (['/login','/setup'].includes(path)|| event.defaultPrevented || !(event.key==='/'||(event.key.toLowerCase()==='k'&&(event.metaKey||event.ctrlKey))))return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest('input, textarea, select, dialog'))) return;
-      if (!searchField.current?.getClientRects().length || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open]')) return;
       event.preventDefault();
-      searchField.current.focus();
+      launch();
     }
     document.addEventListener('keydown', focusSearch);
     return () => document.removeEventListener('keydown', focusSearch);
-  }, []);
+  }, [path]);
+  const navRef=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    const nav=navRef.current;if(!nav)return
+    function position(){
+     if(!nav)return
+     const item=nav.querySelector<HTMLElement>('[aria-current]')
+     const box=nav.getBoundingClientRect()
+     const rect=item?.getBoundingClientRect()
+     if(!rect||!box.width){nav.style.setProperty('--line-width','0px');return}
+     nav.style.setProperty('--line-left',rect.left-box.left+7+'px')
+     nav.style.setProperty('--line-width',Math.max(0,rect.width-14)+'px')
+    }
+    const obs=new ResizeObserver(position);obs.observe(nav);position()
+    return ()=>obs.disconnect()
+  },[path])
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const [menu, setMenu] = useState<'account' | 'all' | null>(null), [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState(''), [soft, setSoft] = useState(false), [message, setMessage] = useState('');
@@ -153,6 +172,7 @@ export default function TerminalHeader() {
       </nav>
       <div className={styles.settings}>
         <MotionSettings/>
+        <details className="ds"><summary>홈 화면에 앱 추가</summary><p>아이폰은 Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하세요. 안드로이드는 Chrome 메뉴에서 앱 설치 또는 홈 화면에 추가를 누르세요.</p><p>앱에서도 로그인과 네트워크 연결이 필요합니다.</p></details>
         <button type="button" aria-pressed={soft} onClick={theme}><Icon name="settings"/>부드러운 다크 모드</button>
         <button type="button" onClick={()=>{setMenu(null);setWeatherSettingsOpen(true);}}><Icon name="settings"/>날씨 설정</button>
         <button type="button" onClick={logout}><Icon name="logout"/>로그아웃</button>
@@ -165,7 +185,7 @@ export default function TerminalHeader() {
     <header className={'terminal-header ' + styles.header}>
       <div className={'terminal-header-inner ' + styles.frame}>
         <Link href="/" className="terminal-brand-link" aria-label="발타툴 대시보드" onClick={closeNavigation}><Brand /></Link>
-        <nav className={styles.navigation} aria-label="주요 메뉴">
+        <nav ref={navRef} className={styles.navigation} aria-label="주요 메뉴">
           {pageLink(quickLinks[0])}
           {groups.map(group => <div key={group.id} className={styles.group}>
             <button ref={node => { triggers.current[group.id] = node; }} type="button"
@@ -180,14 +200,10 @@ export default function TerminalHeader() {
           </div>)}
           {quickLinks.slice(1).map(pageLink)}
         </nav>
-        <form className="terminal-search" role="search" onSubmit={search}>
-          <datalist id="desktop-symbols">{matches.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</datalist>
-          <input ref={searchField} aria-keyshortcuts="/" list="desktop-symbols" type="search" enterKeyHint="search" aria-label="종목명 또는 코드 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드 검색" maxLength={60}/>
-          <kbd aria-hidden="true">/</kbd><button aria-label="검색"><Icon name="search" size={17}/></button>
-        </form>
+        <button className="terminal-search ds-trigger" aria-label="통합 검색" aria-keyshortcuts="/ Meta+k Control+k" onClick={launch}><Icon name="search" size={16}/>종목 · 메뉴 검색<kbd>⌘ K</kbd></button>
         <div className="terminal-header-actions">
-          <OnlinePresence/>
-          <button className="terminal-icon-button terminal-mobile-search" aria-label="종목 검색" onClick={() => openSearch('/stock-flow')}><Icon name="search"/></button>
+          <OnlinePresence/><Link href="/alerts" aria-label="알림센터" className="terminal-icon-button ds-bell" onClick={closeNavigation}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 10a7 7 0 0 1 14 0c0 6 2 5 2 7H3c0-2 2-1 2-7M10 20q2 2 4 0"/></svg></Link>
+          <button className="terminal-icon-button terminal-mobile-search" aria-label="통합 검색" onClick={launch}><Icon name="search"/></button>
           <button className={'terminal-icon-button ' + styles.profileButton} onClick={() => openMenu('account')} aria-label="프로필 및 설정" aria-haspopup="dialog" aria-expanded={menu === 'account'}>
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
           </button>
@@ -198,14 +214,15 @@ export default function TerminalHeader() {
       </div>
     </header>
     {!menu && <nav className={styles.dock} aria-label="모바일 바로가기">
-      {([['/','홈','grid'],['/flow','수급','chart'],['/ai-trading','AI 매매','activity'],['/stock-flow','종목','search'],['/pulse','Pulse','layers']] as const).map(([href,label,icon])=>
+      {mobile.map(([href,label,icon])=>
         <Link key={href} href={href} aria-current={path===href?'page':undefined}><Icon name={icon} size={18}/>{label}</Link>)}
     </nav>}
+    <Command open={command} close={()=>openCommand(false)} settings={()=>openMenu('account')} all={[...quickLinks,...accountLinks,...groups.flatMap(g=>g.sections.flatMap(s=>s.links))]}/>
     <div className={styles.conditions}>
       <MarketSessionStrip/>
       <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
     </div>
-    <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog}>
+    <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog+' ds-sheet'}>
       <div className={styles.menuContent}>
         {menu === 'all' && <>
           <form className="terminal-search" role="search" onSubmit={search}>
@@ -214,7 +231,7 @@ export default function TerminalHeader() {
             <button aria-label="검색"><Icon name="search"/></button>
           </form>
           <nav aria-label="전체 메뉴">
-            <div className={styles.quickLinks}>{quickLinks.map(pageLink)}</div>
+            <div className={styles.quickLinks}>{[...quickLinks,...utilityLinks.slice(0,2)].map(pageLink)}</div>
             {groups.map(group => <details key={group.id} className={styles.accordion} open={activeGroup?.id === group.id}>
               <summary>{group.label}<span className={styles.chevron} aria-hidden="true"/></summary>
               <div>{sections(group)}</div>
