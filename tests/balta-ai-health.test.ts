@@ -59,3 +59,10 @@ test('a stale investor snapshot is diagnosed separately from a valid runner',()=
  assert.equal(x.expectedSourceDate,'2026-10-14');
  assert.equal(x.sourceDate,'2026-10-13');
 });
+test('missing frozen cohort stays partial even if all due prices match',()=>{
+ const row=run('close','incomplete','2026-12-11')
+ row.details={reason:'CLOSE_OUTCOMES_MISSING_OR_INVALID',pending:140,closeStorageCheck:{frozenCohorts:6,missingOrInvalid:0,expected:60,verified:60}}
+ const result=status('2026-12-12T03:00:00Z',[row]).close
+ assert.equal(result.state,'partial')
+ assert.match(result.detail,/60\/60건.*미도래 140건/)
+})

@@ -63,3 +63,23 @@
   .brand { padding: 4px 10px; border-radius: 5px; background: #101113; }
   .error { color: #9d2534; }
 }
+.shell{--accent:#ebc983;--background:#090c10;--surface:#11151a;--border:#ffffff21;--foreground:#f7f5ef;--muted:#adb2bc;--subtle:#9299a4;color-scheme:dark;background:radial-gradient(ellipse at 20% 75%,#29241988,transparent 52%),#090c10;color:var(--foreground);transition:opacity .25s,transform .25s}
+.shell[data-leaving=true]{opacity:0;transform:translateY(-8px)}
+.header{display:flex;align-items:center;justify-content:space-between}
+.brand{padding:0;background:none}
+.badge{display:block;font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.16em;color:var(--accent)}
+.header .badge{color:var(--muted)}
+.visual{align-self:stretch;min-height:480px;background:linear-gradient(145deg,#10151af7,#11121488 65%,#101316ca),url('/assets/balta-landscape-v2.webp') center/cover;border-radius:24px;border:1px solid #e5c28230}
+.visualCopy{inset:0;padding:clamp(32px,4vw,60px);background:none}
+.visualCopy strong{display:block;font-size:clamp(42px,4.8vw,68px);letter-spacing:-.067em;line-height:1.16;margin:36px 0 18px}
+.visualCopy p{color:#ded9ce;line-height:1.7;word-break:keep-all}
+.wave{position:absolute;bottom:0;width:100%;fill:none;stroke:#ebc983;stroke-width:.75;opacity:.7}
+.card{border-radius:21px;padding:clamp(24px,3vw,42px);box-shadow:0 24px 72px #0004;border-top-color:#eac57760}
+.card h1{margin-top:13px}
+.passwordField,.submit{border-radius:10px;min-height:52px}
+.submit{background:linear-gradient(110deg,#f3da9d,#dcb062);font-size:15px}
+.error{color:#ff979c}
+@media(prefers-reduced-motion:no-preference){.wave{animation:rise 1.2s both}.entry{animation:rise .52s both}}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+@media(max-width:760px){.shell{background:radial-gradient(ellipse at 50% 0,#322817,transparent 50%),#090c10}.stage{display:grid;grid-template-columns:minmax(0,1fr);padding:24px 0}.header{padding:14px 0}.header .badge{font-size:9px;letter-spacing:.08em}.card{padding:24px 19px}.cardDescription{margin-bottom:18px}.footer{text-align:center}}
+@media(prefers-reduced-motion:reduce){.shell{transition:none}}

@@ -2,7 +2,7 @@
 import {calendarPulse,calendarTone,calendarBackground,type CalendarCloses,type CalendarSelection} from "@/lib/calendar-presentation";
 import CalendarCloseComparison, { type DateSlot } from "./CalendarCloseComparison";
 import Link from "next/link";
-import { marketClosedReason, monthWeekdaySlots } from "@/lib/market-calendar";
+import { marketClosedReason, maintainedCalendar, monthWeekdaySlots } from "@/lib/market-calendar";
 import dynamic from "next/dynamic";
 import {useEffect,useMemo,useState} from "react";
 import {Brand,Icon} from "./Icon";
@@ -93,7 +93,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
     <main id="main-content" className="main-content">
       <div className="page-heading"><div><h1>{tabNames[tab]}</h1><p>{tab==="calendar"?"하루의 흐름을 쌓아, 한 달의 방향을 읽습니다.":tab==="review"?"수익률·시장폭·수급으로 살펴보는 시장의 체력.":"투자주체의 순매수 흐름을 지수 가격에 연결합니다."}</p></div><div className="toolbar"><button className="button icon" disabled={!month} aria-label="이전 달" onClick={()=>changeMonth(shiftMonth(month,-1))}><Icon name="left"/></button><label className="date-control"><Icon name="calendar"/><span className="sr-only">조회 월</span><input type="month" value={month} min="2000-01" max={today.slice(0,7)} onChange={e=>changeMonth(e.target.value)}/></label><button className="button icon" aria-label="다음 달" disabled={!month||month>=today.slice(0,7)} onClick={()=>changeMonth(shiftMonth(month,1))}><Icon name="right"/></button><button className="button icon" disabled={loading} aria-label="시장 기록 새로고침" onClick={()=>setReload(v=>v+1)}><Icon name="refresh" className={loading?"spin":""}/></button></div></div>
       <div className="history-toolbar"><div className="segmented">{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} className={tab===key?"active":""} aria-pressed={tab===key} onClick={()=>setTab(key)}>{tabNames[key]}</button>)}</div>{tab!=="calendar"&&<div className="segmented" aria-label="분석 시장">{(["kospi","kosdaq"] as Market[]).map(key=><button key={key} onClick={()=>setMarket(key)} aria-pressed={market===key} className={market===key?"active":""}>{key.toUpperCase()}</button>)}</div>}</div>
-      {month&&(month.slice(0,4)!=="2026"||(tab==="positions"&&start&&start.slice(0,4)!=="2026"))&&<div className="notice" role="status"><Icon name="calendar"/><span>2026년 외의 기간은 주말·고정 휴일만 기본 반영됩니다. 대체·음력·임시 휴장일은 해당 연도 목록을 추가로 설정해야 합니다.</span></div>}
+      {month&&(!maintainedCalendar(month)||(tab==="positions"&&start&&!maintainedCalendar(start)))&&<div className="notice" role="status"><Icon name="calendar"/><span>2026~2027년 외의 기간은 주말·고정 휴일만 기본 반영됩니다. 대체·음력·임시 휴장일은 해당 연도 목록을 추가로 설정해야 합니다.</span></div>}
       {error?<div className="notice" role="alert"><Icon name="warning"/><span>{error}</span><button className="button small" onClick={()=>setReload(v=>v+1)}>다시 시도</button></div>:(includeCloses ? !month || loadedCalendarMonth !== month : loading)?<div className="chart-loading" role="status"><Icon name="refresh" className="spin"/>시장 기록을 불러오는 중</div>:<>
       {!days.length&&<div className="notice" role="status"><Icon name="calendar"/><span>조회 기간에 저장된 장중 기록이 없습니다.</span></div>}
       {tab === "calendar" && <section className="panel">

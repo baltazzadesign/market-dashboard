@@ -1,4 +1,4 @@
-import { getKrxMarketStatus, marketClosedReason } from './market-calendar';
+import { getKrxMarketStatus, maintainedCalendar, marketClosedReason } from './market-calendar';
 import type { AiRun } from './balta-ai-dashboard';
 
 export type MotionLevel = 'OFF' | 'LOW' | 'HIGH';
@@ -22,11 +22,11 @@ export function freshMarketRecord(date: string, time: string, now: number, holid
 // Only promise an opening within the maintained annual exchange calendar.
 export function nextMarketOpen(now: number, holidays: readonly string[] = []): number | null {
   const current = liveSession(now, holidays);
-  if (current.tradeDate.slice(0, 4) !== '2026') return null;
+  if (!maintainedCalendar(current.tradeDate)) return null;
   const day = new Date(current.tradeDate + 'T00:00:00Z');
   for (let i = 0; i < 15; i++, day.setUTCDate(day.getUTCDate() + 1)) {
     const date = day.toISOString().slice(0, 10);
-    if (!date.startsWith('2026-')) return null;
+    if (!maintainedCalendar(date)) return null;
     const opening = Date.parse(date + 'T09:00:00+09:00');
     if (opening > now && !marketClosedReason(date, holidays)) return opening;
   }

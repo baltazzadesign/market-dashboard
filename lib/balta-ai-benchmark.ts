@@ -22,12 +22,16 @@ export function parseIndexBars(input:unknown):StockBar[]{
  return [...unique.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 export function benchmarkKey(date:string,market:string,horizon:number){return [date,market,horizon].join(':');}
+function consistent(v:Pick<AiBenchmark,'entry_open'|'exit_close'|'return_pct'>){
+ return v.entry_open>0&&v.exit_close>0&&Number.isFinite(v.return_pct)&&Math.abs(100*(v.exit_close/v.entry_open-1)-v.return_pct)<=1e-6;
+}
 export function validBenchmarks(data:AiBenchmark[]):Map<string,AiBenchmark>{
  const map=new Map<string,AiBenchmark>();
  for(const v of data){
   if(!['kospi','kosdaq'].includes(v.market)||![0,1,3,5].includes(v.horizon))continue;
   if(v.entry_date!==v.trade_date||v.exit_date<v.entry_date)continue;
   if(!Number.isFinite(v.entry_open)||v.entry_open<=0||!Number.isFinite(v.exit_close)||v.exit_close<=0||!Number.isFinite(v.return_pct))continue;
+  if(!consistent(v))continue;
   map.set(benchmarkKey(v.trade_date,v.market,v.horizon),v);
  }
  return map;
@@ -38,7 +42,7 @@ export function matchedOutcomes(
  const index=validBenchmarks(benchmarks);
  const scores=new Map<string,AiOutcome>();
  for(const o of outcomes){
-  if(o.horizon!==horizon||!Number.isFinite(o.return_pct))continue;
+  if(o.horizon!==horizon||!consistent(o))continue;
   scores.set([o.trade_date,o.strategy,o.stock_code,o.horizon].join(':'),o);
  }
  const matched:AiMatchedOutcome[]=[];

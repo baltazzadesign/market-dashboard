@@ -1,0 +1,179 @@
+.desk {
+  width: min(1100px, 94%);
+  margin: 32px auto 90px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.desk h1,
+.desk h2 {
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.desk h1 {
+  font-size: 32px;
+}
+.desk h2,
+.desk strong {
+  font-size: 19px;
+}
+.desk p,
+.desk small {
+  color: var(--muted);
+}
+.desk p {
+  margin: 9px 0 18px;
+  font-size: 13px;
+}
+.desk small {
+  font-size: 12px;
+}
+.desk > div:first-child small,
+.call strong {
+  color: var(--accent);
+}
+.row,
+.list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.layout,
+.stack,
+.frames,
+.metrics {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.layout {
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+.stack {
+  min-width: 0;
+}
+.panel {
+  min-width: 0;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.desk button,
+.desk input {
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.desk input {
+  width: 100%;
+  margin: 10px 0;
+  cursor: text;
+  font-size: 16px;
+}
+.list button {
+  width: 100%;
+  margin-top: 5px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+.desk button:hover,
+.list button[aria-pressed="true"],
+.call {
+  background: #d3ad5812;
+  color: var(--accent);
+  border-color: #d3ad585a;
+}
+.chart {
+  display: block;
+  width: 100%;
+  margin: 20px 0 8px;
+}
+.frames,
+.metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metrics div,
+.frames div {
+  font-size: 12px;
+  padding: 12px;
+  color: var(--muted);
+  background: var(--background);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.desk b {
+  display: block;
+  font-size: 15px;
+  color: var(--foreground);
+}
+.call {
+  padding: 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.call p {
+  margin: 4px 0 0;
+}
+.desk details {
+  border-top: 1px solid var(--border);
+  padding: 14px 0 0;
+  margin-top: 10px;
+}
+.desk summary {
+  cursor: pointer;
+}
+@media (max-width: 780px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    padding: 15px;
+  }
+  .list {
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+  }
+  .list button {
+    flex: none;
+    width: auto;
+    display: grid;
+    gap: 0;
+  }
+  .frames {
+    gap: 2px;
+  }
+  .frames div {
+    padding: 8px 1px;
+    text-align: center;
+  }
+  .frames b {
+    font-size: 11px;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk {
+    margin-top: 18px;
+  }
+  .desk h2,
+  .desk strong {
+    font-size: 17px;
+  }
+}
