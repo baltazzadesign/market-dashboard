@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState, useRef, type CSSProperties, type ReactNode } from 'react';
+import { columns, moveCard, resizeCard, widths } from '@/lib/desk-layout';
 import { useDesk } from './Personal';
 import { panels, modes, preset, layoutOf, type Panel, type Layout } from '@/lib/desk';
 import { mobileLinks } from './Command';
 import { Modal } from '../dashboard/Modal';
 import { Icon } from '../dashboard/Icon';
-export function LayoutButton() {
+export function LayoutButton({ start, arranging }: { start: (x: Layout) => void; arranging: boolean }) {
   const { layout, save, ready, error, owner } = useDesk();
   const [slot, select] = useState('장전');
   function workspace(write: boolean) {
@@ -51,6 +52,7 @@ export function LayoutButton() {
   return (
     <>
       <button
+        disabled={arranging}
         aria-label="대시보드 편집"
         title="대시보드 편집"
         className="ds-edit"
@@ -99,7 +101,18 @@ export function LayoutButton() {
               </button>
             </div>
             {message && <small role="status">{message}</small>}
-            <h3>카드 순서와 너비</h3>
+            <div className="ds-line">
+              <h3>카드 순서와 너비</h3>
+              <button
+                disabled={!ready || saving}
+                onClick={() => {
+                  start(draft);
+                  change(null);
+                }}
+              >
+                화면에서 직접 배치
+              </button>
+            </div>
             <small>끌어 놓거나 화살표로 이동하세요. 좁은 화면은 한 열로 표시됩니다.</small>
             <div>
               {draft.order.map((k, i) => (
@@ -130,12 +143,7 @@ export function LayoutButton() {
                     aria-label={panels[k] + ' 너비'}
                     value={draft.widths?.[k] ?? (draft.half.includes(k) ? 6 : 12)}
                     onChange={(e) => {
-                      const w = Number(e.target.value);
-                      change({
-                        ...draft,
-                        half: [...draft.half.filter((a) => a !== k), ...(w === 6 ? [k] : [])],
-                        widths: { ...draft.widths, [k]: w },
-                      });
+                      change(resizeCard(draft, k, Number(e.target.value)));
                     }}
                   >
                     <option value={4}>1/3</option>
@@ -206,8 +214,70 @@ export function LayoutButton() {
     </>
   );
 }
-export function Board({ cards }: { cards: Record<Panel, ReactNode> }) {
-  const { layout } = useDesk();
+export function Board({
+  cards,
+  draft,
+  arrange,
+}: {
+  cards: Record<Panel, ReactNode>;
+  draft: Layout | null;
+  arrange: (x: Layout | null) => void;
+}) {
+  const { layout: stored, save } = useDesk();
+  const layout = draft ?? stored;
+  const visible = layout.order.filter((k) => !layout.hidden.includes(k));
+  const [busy, lock] = useState(false);
+  const [note, tell] = useState('');
+  const [target, aim] = useState<Panel | null>(null);
+  const editing = !!draft;
+  const strip = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const action = useRef<{ panel: Panel; id: number; start: number; size: number; resize: boolean } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!editing) return;
+    strip.current?.scrollIntoView({ block: 'center' });
+    strip.current?.focus({ preventScroll: true });
+    return () => {
+      action.current = null;
+    };
+  }, [editing]);
+  function end() {
+    action.current = null;
+    aim(null);
+  }
+  function grip(k: Panel, resize: boolean) {
+    return {
+      onPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
+        if (busy || !e.isPrimary || e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        action.current = { panel: k, id: e.pointerId, start: e.clientX, size: columns(layout, k), resize };
+      },
+      onPointerMove(e: React.PointerEvent<HTMLButtonElement>) {
+        const a = action.current;
+        if (!a || e.pointerId !== a.id || !grid.current || busy) return;
+        if (a.resize) {
+          const wanted = a.size + (12 * (e.clientX - a.start)) / grid.current.clientWidth;
+          const w = widths.reduce((best, v) => (Math.abs(wanted - v) < Math.abs(wanted - best) ? v : best));
+          if (columns(layout, k) !== w) arrange(resizeCard(layout, k, w));
+          return;
+        }
+        if (e.clientY < 95 || e.clientY > innerHeight - 70) window.scrollBy(0, e.clientY < 95 ? -24 : 24);
+        const panel = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-card]')
+          ?.dataset.card as Panel | undefined;
+        aim(panel && visible.includes(panel) && panel !== k ? panel : null);
+      },
+      onPointerUp(e: React.PointerEvent<HTMLButtonElement>) {
+        if (action.current?.id !== e.pointerId) return;
+        if (!busy && !resize && target) arrange(moveCard(layout, k, target));
+        end();
+      },
+      onLostPointerCapture: end,
+      onPointerCancel: end,
+    };
+  }
+
   const [focus, zoom] = useState<Panel | null>(null);
   useEffect(() => {
     if (!focus) return;
@@ -245,30 +315,119 @@ export function Board({ cards }: { cards: Record<Panel, ReactNode> }) {
           ))}
         </div>
       )}
-      <div className="terminal-board ds-board">
-        {layout.order
-          .filter((k) => !layout.hidden.includes(k))
-          .map((k) => (
-            <section
-              key={k}
-              aria-label={panels[k]}
-              style={{ '--dn-cols': layout.widths?.[k] ?? (layout.half.includes(k) ? 6 : 12) } as CSSProperties}
-              data-expanded={focus === k}
-              className={'ds-slot ' + (layout.half.includes(k) ? 'ds-half' : '')}
+      {draft && (
+        <div className="ds ds-card ds-line dn-arrange" ref={strip} tabIndex={-1}>
+          <div>
+            <h3>화면 배치 편집</h3>
+            <small role="status">
+              {note || '이동 손잡이로 끌거나 화살표로 옮기세요. 너비는 PC 화면에 적용됩니다.'}
+            </small>
+          </div>
+          <div className="ds-options">
+            <button
+              disabled={busy}
+              onClick={() => {
+                end();
+                tell('');
+                arrange(null);
+              }}
             >
-              {!['stats', 'links', 'charts'].includes(k) && (
+              취소
+            </button>
+            <button
+              className="ds-gold"
+              disabled={busy}
+              onClick={async () => {
+                lock(true);
+                end();
+                try {
+                  await save(draft);
+                  tell('');
+                  arrange(null);
+                } catch {
+                  tell('저장에 실패했습니다. 다시 시도하세요.');
+                } finally {
+                  lock(false);
+                }
+              }}
+            >
+              {busy ? '저장 중…' : '변경 저장'}
+            </button>
+          </div>
+        </div>
+      )}
+      <div ref={grid} className="terminal-board ds-board" data-edit={editing}>
+        {visible.map((k, i) => (
+          <section
+            key={k}
+            aria-label={panels[k]}
+            style={{ '--dn-cols': columns(layout, k) } as CSSProperties}
+            data-expanded={focus === k}
+            data-card={k}
+            data-target={editing && target === k}
+            className={'ds-slot ' + (layout.half.includes(k) ? 'ds-half' : '')}
+          >
+            {draft && (
+              <div className="ds ds-line dn-card-tools">
                 <button
-                  className="br-expand"
-                  aria-label={panels[k] + (focus === k ? ' 축소' : ' 전체화면')}
-                  aria-pressed={focus === k}
-                  onClick={() => zoom(focus === k ? null : k)}
+                  {...grip(k, false)}
+                  aria-label={panels[k] + ' 이동'}
+                  className="dn-grip"
+                  disabled={busy}
                 >
-                  <Icon name={focus === k ? 'close' : 'expand'} size={15} />
+                  ⠿　{panels[k]}
                 </button>
-              )}
-              {cards[k]}
-            </section>
-          ))}
+                <div className="ds-options">
+                  <button
+                    aria-label={panels[k] + ' 앞으로'}
+                    disabled={busy || !i}
+                    onClick={() => arrange(moveCard(layout, k, visible[i - 1]))}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    aria-label={panels[k] + ' 뒤로'}
+                    disabled={busy || i === visible.length - 1}
+                    onClick={() => arrange(moveCard(layout, k, visible[i + 1]))}
+                  >
+                    ↓
+                  </button>
+                  <select
+                    disabled={busy}
+                    aria-label={panels[k] + ' 너비'}
+                    value={columns(layout, k)}
+                    onChange={(e) => arrange(resizeCard(layout, k, +e.target.value))}
+                  >
+                    {widths.map((w, j) => (
+                      <option key={w} value={w}>
+                        {['1/3', '반폭', '2/3', '전체'][j]}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    disabled={busy}
+                    aria-label={panels[k] + ' 너비 조절'}
+                    className="dn-resize"
+                    {...grip(k, true)}
+                  >
+                    ↔
+                  </button>
+                </div>
+              </div>
+            )}
+            {!draft && !['stats', 'links', 'charts'].includes(k) && (
+              <button
+                className="br-expand"
+                aria-label={panels[k] + (focus === k ? ' 축소' : ' 전체화면')}
+                aria-pressed={focus === k}
+                onClick={() => zoom(focus === k ? null : k)}
+              >
+                <Icon name={focus === k ? 'close' : 'expand'} size={15} />
+              </button>
+            )}
+            {cards[k]}
+          </section>
+        ))}
       </div>
     </>
   );

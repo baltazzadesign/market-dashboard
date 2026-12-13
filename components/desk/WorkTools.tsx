@@ -16,13 +16,14 @@ const shortcuts = [
   ['/replay', '타임머신'],
   ['/glance', '한눈에 보기'],
 ];
+const actions = [...shortcuts, ['prev', '이전 차트'], ['next', '다음 차트']];
 const defaults = {
   hand: false,
   economy: false,
   hover: true,
   pull: true,
   recent: true,
-  keys: ['1', '2', '3', '4', '5', '6'],
+  keys: ['1', '2', '3', '4', '5', '6', '', ''],
 };
 const selector = 'a[data-stock-code],a.br-stock,a[href^="/stock-flow?code="]';
 function symbol(el: Element | null) {
@@ -79,14 +80,14 @@ export function ToolSettings() {
           </label>
         ))}
         <small>이 기기에서 Alt와 지정한 키를 함께 누르세요. 키가 겹치면 서로 바뀝니다.</small>
-        {shortcuts.map(([path, label], i) => (
+        {actions.map(([path, label], i) => (
           <label className="ds-line" key={path}>
             {label}
             <select
               aria-label={label + ' 단축키'}
-              value={prefs.keys[i]}
+              value={prefs.keys[i] ?? ''}
               onChange={(e) => {
-                const keys = [...prefs.keys],
+                const keys = actions.map((_, j) => prefs.keys[j] ?? ''),
                   key = e.target.value,
                   j = keys.indexOf(key);
                 if (key && j >= 0) keys[j] = keys[i];
@@ -150,8 +151,16 @@ export function WorkTools() {
       )
         return;
       const k = e.code.replace(/^(Digit|Key)/, ''),
-        target = shortcuts[prefs.keys.indexOf(k)];
+        target = actions[prefs.keys.indexOf(k)];
       if (target) {
+        if (target[0] === 'prev' || target[0] === 'next') {
+          if (path !== '/charts') return;
+          e.preventDefault();
+          window.dispatchEvent(
+            new CustomEvent('balta-chart-cycle', { detail: target[0] === 'next' ? 1 : -1 }),
+          );
+          return;
+        }
         e.preventDefault();
         router.push(target[0]);
       }

@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { lossProfile, signalStats } from '@/lib/desk-insights';
 import { useMemo, useState } from 'react';
 import { useDesk } from './Personal';
 import { useTerminalData } from '../dashboard/useTerminalData';
@@ -9,7 +11,6 @@ import { baseFilter, evaluateFilter, labels, type Filter } from '@/lib/strategy-
 import {
   rate,
   horizons,
-  mean,
   known,
   journalStudy,
   type Audit,
@@ -29,9 +30,12 @@ export function Scan({ value: f, edit }: { value: Filter; edit: (f: Partial<Filt
         {(['foreign', 'institution', 'pension', 'score'] as const).map((v, i) => (
           <label key={v}>
             {
-              ['외국인 순매수 하한 · 억', '기관 순매수 하한 · 억', '연기금 순매수 하한 · 억', '전략 점수 하한'][
-                i
-              ]
+              [
+                '외국인 순매수 하한 · 억',
+                '기관 순매수 하한 · 억',
+                '연기금 순매수 하한 · 억',
+                '전략 점수 하한',
+              ][i]
             }
             <input
               type="number"
@@ -118,16 +122,7 @@ export function Compare({
   const report = useMemo(() => evaluateFilter(data, f), [data, f]);
   const done = report.picks.filter((x) => x.rate != null),
     losses = done.filter((x) => x.rate! < 0);
-  const buckets = ['외인·기관 동반 순매수', '연기금 순매도', '전일 대비 합산 수급 둔화', '코스닥'];
-  const profile = buckets
-    .flatMap((label, j) => {
-      const observed = done.filter((x) => x.flags[j] != null);
-      const matched = observed.filter((x) => x.flags[j]);
-      if (!matched.length) return [];
-      const failed = matched.filter((x) => x.rate! < 0).length;
-      return [{ label, failed, total: matched.length, p: (failed * 100) / matched.length }];
-    })
-    .sort((a, b) => b.p - a.p);
+  const profile = lossProfile(done);
   return (
     <section className="ds-card ds-stack">
       <h2>장세별 전략 비교</h2>
@@ -157,78 +152,135 @@ export function Compare({
       {!done.length && <p>현재 조건에서 평가가 끝난 사례가 없습니다.</p>}
       <h2>손실 후보의 공통점</h2>
       <small>
-        {labels[f.strategy]} · 조건 내 손실 {losses.length} / {done.length}건 · 특성별 손실 비율이며 인과관계는
-        확인되지 않습니다.
+        {labels[f.strategy]} · 조건 내 손실 {losses.length} / {done.length}건 · 특성별 손실 비율이며
+        인과관계는 확인되지 않습니다.
       </small>
+      <small>해당 특성이 없는 후보와 손실률을 비교합니다. 기록이 없는 경우는 양쪽에서 제외합니다.</small>
       {profile.map((x) => (
-        <div className="ds-row" key={x.label}>
-          <span>{x.label}</span>
-          <b>
-            {n(x.p, 1)}%　{x.failed} / {x.total}건
-          </b>
+        <div className="ds-rule ds-stack" key={x.label}>
+          <div className="ds-line">
+            <b>{x.label}</b>
+            <span>{known(x.gap) ? '손실률 차이 ' + n(x.gap, 1, true) + '%p' : '비교군 없음'}</span>
+          </div>
+          {[x.yes, x.no].map((v, j) => (
+            <div key={j} className="dn-risk-row">
+              <small>{j ? '비해당' : '해당'}</small>
+              <div aria-hidden>
+                <i style={{ width: (v.p ?? 0) + '%' }} />
+              </div>
+              <span>{known(v.p) ? n(v.p, 1) + '% · ' + v.failed + '/' + v.n + '건' : '—'}</span>
+            </div>
+          ))}
         </div>
       ))}
     </section>
   );
 }
 export function AuditTable() {
-  const { data, error } = useTerminalData<{ items: Audit[] }>('/api/desk/dna?view=signals', 180000);
-  const rows = data?.items || [];
+  const { data, error, loading, refresh } = useTerminalData<{ items: Audit[] }>(
+    '/api/desk/dna?view=signals',
+    180000,
+  );
+  const [code, set] = useState('');
+  const all = data?.items || [];
+  const codes = [...new Set(all.map((x) => x.code))].sort();
+  const active = codes.includes(code) ? code : '';
+  const rows = all.filter((x) => !active || x.code === active);
+  const marks = signalStats(rows);
   return (
     <section className="ds-card ds-stack dn-private">
-      <h2>AI 매매 · 분 단위 사후평가</h2>
+      <div className="ds-line">
+        <h2>AI 매매 · 분 단위 사후평가</h2>
+        <div className="ds-options">
+          {!!all.length && (
+            <select
+              aria-label="신호 종목"
+              style={{ width: 'auto' }}
+              value={active}
+              onChange={(e) => set(e.target.value)}
+            >
+              <option value="">전체 종목</option>
+              {codes.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          )}
+          <button disabled={loading} onClick={refresh}>
+            갱신
+          </button>
+        </div>
+      </div>
+      {error && <p role="alert">{error}</p>}
       <small>
         본인 화면과 알림에서 관측한 진입 후보 · 최근 30일 최대 200건 · 신호 확정 분봉 종가 대비 수익률입니다.
         비용 제외, 누락·장 종료·대기 구간은 집계에서 제외합니다.
       </small>
       {rows.length ? (
-        <div className="ax-scroll">
-          <table className="ax-flows">
-            <thead>
-              <tr>
-                <th>신호</th>
-                {horizons.map((h) => (
-                  <th key={h}>+{h}분</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>평균</th>
-                {horizons.map((h) => {
-                  const values = rows.flatMap((x) => {
-                    const close = x[`p${h}`];
-                    return close ? [rate(close, x.price)] : [];
-                  });
-                  return (
-                    <td key={h}>
-                      {pct(mean(values))} · {values.length}건
-                    </td>
-                  );
-                })}
-              </tr>
-              {rows.map((x) => (
-                <tr key={x.trade_date + x.code + x.minute}>
-                  <th>
-                    <a data-stock-code={x.code} href={'/stock-flow?code=' + x.code}>
-                      {x.trade_date.slice(5)}　{minuteLabel(x.minute)}　{x.code}
-                    </a>
-                  </th>
-                  {horizons.map((h) => {
-                    const close = x[`p${h}`];
-                    return (
-                      <td key={h}>
-                        {close ? pct(rate(close, x.price)) : x.minute + h > 930 ? '장 종료' : '—'}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="dn-stats">
+            {marks.map((m) => (
+              <div key={m.h}>
+                <small>+{m.h}분 · 평균</small>
+                <b>{pct(m.avg)}</b>
+                <span>상승 {known(m.win) ? n(m.win, 1) + '%' : '—'}</span>
+                <small>
+                  최저 {pct(m.worst)}
+                  <br />
+                  확인 {m.count}/{m.eligible}건
+                </small>
+              </div>
+            ))}
+          </div>
+          <small>
+            확인 건수의 분모는 장 종료 전 평가 가능한 신호입니다. 복기에서는 선택 시각까지 확정된 결과만
+            표시합니다.
+          </small>
+          <details>
+            <summary>신호 {rows.length}건 상세 · 타임머신</summary>
+            <div className="ax-scroll">
+              <table className="ax-flows">
+                <thead>
+                  <tr>
+                    <th>진입 후보</th>
+                    <th>기준가</th>
+                    {horizons.map((h) => (
+                      <th key={h}>+{h}분</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((x) => (
+                    <tr key={x.trade_date + x.code + x.minute}>
+                      <th>
+                        <a data-stock-code={x.code} href={'/stock-flow?code=' + x.code}>
+                          {x.trade_date.slice(5)}　{minuteLabel(x.minute)}　{x.code}
+                        </a>
+                        　
+                        <Link
+                          prefetch={false}
+                          href={'/replay?date=' + x.trade_date + '&minute=' + x.minute + '&audit=1'}
+                        >
+                          복기 ↗
+                        </Link>
+                      </th>
+                      <td>{n(x.price)}원</td>
+                      {horizons.map((h) => {
+                        const close = x[`p${h}`];
+                        return (
+                          <td key={h}>
+                            {close ? pct(rate(close, x.price)) : x.minute + h > 930 ? '장 종료' : '—'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
       ) : (
-        <p>{error || '신규 후보가 기록되면 평가가 시작됩니다.'}</p>
+        <p>{error ? '' : loading ? '기록 조회 중…' : '신규 후보가 기록되면 평가가 시작됩니다.'}</p>
       )}
     </section>
   );

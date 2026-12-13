@@ -8,9 +8,9 @@ import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
 import { MotionSettings } from './LiveInterface';
 import { MarketSessionStrip, MemberCelebration } from './LiveEffects';
-import Link, { leavePage } from './MotionLink';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Link from './MotionLink';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { Brand, Icon, type IconName } from './Icon';
 import { Modal } from './Modal';
 import OnlinePresence from './OnlinePresence';
@@ -27,36 +27,42 @@ type NavigationGroup = {
 
 const groups: NavigationGroup[] = [
   { id: 'market', label: '시장 분석', sections: [
-    { title: '시장 흐름', links: [
-      {href:'/dna',label:'시장 DNA',icon:'activity'},
-      {href:'/replay',label:'타임머신 · 시장 복기',icon:'clock'},
-      {href:'/atlas',label:'시장 지도 · 스마트머니',icon:'layers'},
-      {href:'/close',label:'BALTA DAILY',icon:'book'},
+    {title:'시장 흐름',links:[
+      {href:'/glance',label:'한눈에 보기',icon:'grid'},
       {href:'/monitor',label:'시장 관제',icon:'radar'},
-      { href: '/premarket', label: '장전 체크', icon: 'check' },
-      { href: '/briefing', label: '시장 브리핑', icon: 'book' },
-      { href: '/daily', label: '일별 분석', icon: 'calendar' },
-    ] },
-    { title: '시장 지표', links: [
-      { href: '/breadth', label: '시장폭', icon: 'chart' },
-      { href: '/pulse', label: 'Market Pulse', icon: 'activity' },
-      { href: '/predictions', label: '오늘의 지수 맞히기', icon: 'balance' },
-    ] },
-  ] },
-  { id: 'flow', label: '수급 분석', sections: [{ links: [
-    { href: '/flow', label: '시장 수급', icon: 'activity' },
-    { href: '/stock-flow', label: '종목 수급 분석', icon: 'chart' },
-    { href: '/investor-ranking', label: '투자자 매매 순위', icon: 'table' },
-  ] }] },
-  { id: 'stock', label: '종목 분석', sections: [{ links: [
-    {href:'/charts',label:'멀티차트',icon:'chart'},
-    {href:'/compare',label:'종목 비교',icon:'compare'},
-    { href: '/cash-flow', label: '기업 현금흐름', icon: 'chart' },
-  ] },{title:'AI · 검증',links:[
-    {href:'/practice',label:'모의매매',icon:'chart'}, {href:'/lab',label:'AI 성적표 · 전략 실험실',icon:'lab'},
-    { href: '/ai-trading', label: 'AI 매매', icon: 'activity' },
-    { href: '/ai-research', label: 'AI 종목 연구소', icon: 'layers' },
-  ] }] },
+      {href:'/dna',label:'시장 DNA',icon:'activity'},
+      {href:'/atlas',label:'시장 지도 · 스마트머니',icon:'layers'},
+      {href:'/breadth',label:'시장폭',icon:'chart'},
+      {href:'/pulse',label:'Market Pulse',icon:'activity'},
+    ]},
+    {title:'장전부터 복기까지',links:[
+      {href:'/premarket',label:'장전 체크',icon:'check'},
+      {href:'/briefing',label:'시장 브리핑',icon:'book'},
+      {href:'/close',label:'BALTA DAILY',icon:'book'},
+      {href:'/daily',label:'일별 분석',icon:'calendar'},
+      {href:'/replay',label:'타임머신 · 시장 복기',icon:'clock'},
+      {href:'/predictions',label:'오늘의 지수 맞히기',icon:'balance'},
+    ]},
+  ]},
+  {id:'flow',label:'수급 분석',sections:[{links:[
+    {href:'/flow',label:'시장 수급',icon:'activity'},
+    {href:'/stock-flow',label:'종목 수급 분석',icon:'chart'},
+    {href:'/investor-ranking',label:'투자자 매매 순위',icon:'table'},
+  ]}]},
+  {id:'stock',label:'종목 분석',sections:[
+    {title:'차트 · 기업',links:[
+      {href:'/charts',label:'멀티차트',icon:'chart'},
+      {href:'/compare',label:'종목 비교',icon:'compare'},
+      {href:'/cash-flow',label:'기업 현금흐름',icon:'chart'},
+    ]},
+    {title:'AI · 매매 검증',links:[
+      {href:'/ai-trading',label:'AI 매매',icon:'activity'},
+      {href:'/ai-research',label:'AI 종목 연구소',icon:'layers'},
+      {href:'/lab',label:'AI 성적표 · 전략 실험실',icon:'lab'},
+      {href:'/practice',label:'모의매매',icon:'chart'},
+      {href:'/journal',label:'매매일지',icon:'book'},
+    ]},
+  ]},
   { id: 'research', label: '리서치', sections: [{ links: [
     { href: '/research', label: '시장리서치', icon: 'grid' },
     { href: '/balta-research', label: '발타리서치', icon: 'book' },
@@ -79,7 +85,7 @@ function isCurrent(path: string, href: string) {
 }
 
 export default function TerminalHeader() {
-  const path = usePathname(), router = useRouter();
+  const path = usePathname();
   const [command,openCommand]=useState(false)
  const mobile=useMobileNav(['/login','/setup'].includes(path))
  function launch(){setMenu(null);setExpanded(null);openCommand(true)}
@@ -111,17 +117,8 @@ export default function TerminalHeader() {
   },[path])
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const [menu, setMenu] = useState<'account' | 'all' | null>(null), [expanded, setExpanded] = useState<string | null>(null);
-  const [query, setQuery] = useState(''), [soft, setSoft] = useState(false), [message, setMessage] = useState('');
+  const [soft, setSoft] = useState(false), [message, setMessage] = useState('');
   const [weatherSettingsOpen, setWeatherSettingsOpen] = useState(false);
-  const [matches,setMatches]=useState<{name:string,code:string}[]>([]);
-  useEffect(()=>{
-    const controller=new AbortController();
-    setMatches([]);
-    if(!query.trim())return;
-    const timer=setTimeout(()=>fetch('/api/market/stocks?q='+encodeURIComponent(query.trim()),{signal:controller.signal})
-      .then(r=>r.json()).then(j=>{if(!controller.signal.aborted)setMatches(j.rows?.slice(0,7)??[])}).catch(()=>{}),260);
-    return ()=>{clearTimeout(timer);controller.abort()};
-  },[query]);
   const activeGroup = groups.find(group => group.sections.some(section => section.links.some(link => isCurrent(path, link.href))));
 
   useEffect(() => { try { const value = localStorage.getItem('balta.soft-dark') === '1'; setSoft(value); document.documentElement.dataset.terminalContrast = value ? 'soft' : 'black'; } catch {} }, []);
@@ -152,15 +149,11 @@ export default function TerminalHeader() {
   const accountLinks = memberRole==='owner'||memberRole==='admin'?[...utilityLinks,{href:'/admin',label:'회원 관리'},{href:'/admin/system',label:'시스템 상태'}]:utilityLinks;
   if (path === '/setup' || path === '/login' || path.startsWith('/balta-jungyong')) return null;
   function closeNavigation() { setMenu(null); setExpanded(null); }
-  function openSearch(href: string) { closeNavigation(); leavePage(href, () => router.push(href)); }
-  function search(event: FormEvent) { event.preventDefault(); const stock=matches.find(m=>m.code===query.trim()||m.name===query.trim());
-    if(stock){openSearch('/stock-flow?code='+stock.code+'&q='+encodeURIComponent(stock.name));return;}
-    openSearch('/stock-flow' + (query.trim() ? '?q=' + encodeURIComponent(query.trim()) : '')); }
   function theme() { const next = !soft; setSoft(next); document.documentElement.dataset.terminalContrast = next ? 'soft' : 'black'; try { localStorage.setItem('balta.soft-dark', next ? '1' : '0'); } catch {} }
   async function logout() { try { const response = await fetch('/api/auth/logout', { method: 'POST' }); if (!response.ok) throw new Error(); window.location.assign('/login'); } catch { setMessage('로그아웃하지 못했습니다. 다시 시도해 주세요.'); } }
   function pageLink(link: NavigationLink) {
     const current = isCurrent(path, link.href);
-    return <Link key={link.href} href={link.href} aria-current={current ? 'page' : undefined} onClick={closeNavigation}>
+    return <Link prefetch={false} key={link.href} href={link.href} aria-current={current ? 'page' : undefined} onClick={closeNavigation}>
       {link.icon && <Icon name={link.icon} size={17}/>} {link.label}
     </Link>;
   }
@@ -240,13 +233,9 @@ export default function TerminalHeader() {
     <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog+' ds-sheet'}>
       <div className={styles.menuContent}>
         {menu === 'all' && <>
-          <form className="terminal-search" role="search" onSubmit={search}>
-            <datalist id="menu-symbols">{matches.map(m=><option key={m.code} value={m.code}>{m.name}</option>)}</datalist>
-          <input list="menu-symbols" type="search" enterKeyHint="search" aria-label="메뉴 종목 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="종목명 또는 코드" maxLength={60}/>
-            <button aria-label="검색"><Icon name="search"/></button>
-          </form>
+          <button className="terminal-search" aria-label="메뉴와 종목 통합 검색" onClick={launch}><Icon name="search"/> 종목 · 메뉴 · 날짜 검색</button>
           <nav aria-label="전체 메뉴">
-            <div className={styles.quickLinks}>{[...quickLinks,...utilityLinks.slice(0,2)].map(pageLink)}</div>
+            <div className={styles.quickLinks}>{[...quickLinks,...utilityLinks.filter(x=>x.href==='/updates'||x.href==='/alerts')].map(pageLink)}</div>
             {groups.map(group => <details key={group.id} className={styles.accordion} open={activeGroup?.id === group.id}>
               <summary>{group.label}<span className={styles.chevron} aria-hidden="true"/></summary>
               <div>{sections(group)}</div>

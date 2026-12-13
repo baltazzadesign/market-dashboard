@@ -424,3 +424,176 @@ html[data-focus='true'] :is(.dn-pin, .dn-hand) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Market evidence and history */
+.dn-evidence,
+.dn-flow-strip,
+.dn-returns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.dn-evidence {
+  border-block: 1px solid var(--border);
+  padding: 22px 0;
+}
+.dn-evidence > .ds-stack {
+  gap: 10px;
+}
+.dn-evidence .ds-row {
+  padding: 2px 0;
+  border: 0;
+}
+.dn-cap,
+.dn-risk-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 78px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.dn-cap b,
+.dn-risk-row span {
+  text-align: right;
+}
+.dn-cap > span:nth-child(2),
+.dn-risk-row > div {
+  background: var(--border);
+  height: 6px;
+  border-radius: 3px;
+  position: relative;
+}
+.dn-cap > span:nth-child(2)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 14px;
+  top: -4px;
+  border-left: 1px solid var(--subtle);
+}
+.dn-cap i,
+.dn-risk-row i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+}
+.dn-risk-row {
+  grid-template-columns: 40px 1fr minmax(105px, auto);
+}
+.dn-risk-row i {
+  background: var(--accent);
+}
+.dn-risk-row:last-child i {
+  background: var(--subtle);
+}
+.dn-returns,
+.dn-flow-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.ds .dn-returns button {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  padding: 12px 0;
+}
+.dn-returns b {
+  font-size: clamp(11px, 2.5vw, 19px);
+}
+.dn-flow-strip > .ds-stack {
+  gap: 4px;
+  background: var(--surface);
+  padding: 12px;
+  border-radius: 8px;
+}
+.dn-stock-evidence {
+  text-align: left;
+  padding: 10px;
+  gap: 10px;
+  min-width: 700px;
+}
+.dn-dna .ax-flows button {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.dn-panel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.dn-machine .ax-scroll {
+  max-height: 280px;
+  overflow: auto;
+}
+/* Inline dashboard editing */
+.dn-arrange.ds-card {
+  position: sticky;
+  top: 90px;
+  z-index: 15;
+  background: var(--surface);
+  padding: 12px 18px;
+  outline: none;
+  border-color: var(--accent);
+}
+.ds-board[data-edit='true'] > .ds-slot {
+  border: 1px dashed var(--border);
+  padding: 7px;
+  border-radius: 12px;
+}
+.ds-board[data-edit='true'] > .ds-slot[data-target='true'] {
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.dn-card-tools.ds-line {
+  gap: 6px;
+  padding: 2px 0 10px;
+}
+.dn-card-tools.ds :is(button, select) {
+  padding: 6px 9px;
+  min-height: 38px;
+  width: auto;
+}
+.dn-card-tools .dn-grip,
+.dn-card-tools .dn-resize {
+  touch-action: none;
+  user-select: none;
+}
+.dn-card-tools.ds .dn-grip {
+  cursor: grab;
+  color: var(--accent);
+}
+.dn-card-tools .dn-grip:active {
+  cursor: grabbing;
+}
+.dn-card-tools .dn-resize {
+  cursor: ew-resize;
+}
+@media (max-width: 1050px) {
+  .dn-card-tools .dn-resize {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .dn-evidence {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dn-returns {
+    gap: 4px;
+  }
+  .dn-returns small {
+    font-size: 11px;
+  }
+  .dn-arrange.ds-card {
+    top: 58px;
+    padding: 10px;
+  }
+  .dn-arrange small {
+    display: none;
+  }
+  .dn-arrange.ds-card button {
+    padding-inline: 8px;
+  }
+  .dn-card-tools.ds :is(button, select) {
+    min-height: 44px;
+  }
+}

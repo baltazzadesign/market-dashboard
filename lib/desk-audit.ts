@@ -1,34 +1,37 @@
 import { db } from './member-store';
 import { readTape } from './desk-server';
 import type { Tape } from './desk-signals';
-import { auditPatch, horizons, type Audit } from './market-dna';
+import { auditPatch, dueWindows, type Audit } from './market-dna';
 import { measure } from './measure';
 import { kstParts } from './balta-model';
 export async function recordSignal(id: string, code: string, date: string, minute: number, price: number) {
   if (!price || price <= 0 || !Number.isFinite(price) || minute < 540 || minute >= 930) return;
   try {
-    await db('balta_signal_audit', 'POST', { member_id: id, trade_date: date, minute, code, price }, 'ignore');
+    await db(
+      'balta_signal_audit',
+      'POST',
+      { member_id: id, trade_date: date, minute, code, price },
+      'ignore',
+    );
   } catch {
     await measure('server');
   }
 }
 // Only settle the exact later completed minute. Missing samples stay unknown.
-export async function settle(now: { date: string; minute: number }, known: Map<string, Tape>, budget: number) {
+export async function settle(
+  now: { date: string; minute: number },
+  known: Map<string, Tape>,
+  budget: number,
+) {
   const { date, minute } = now;
   if (minute < 546) return;
-  const due = await db<(Audit & { member_id: string })[]>(
-    'balta_signal_audit?trade_date=eq.' +
-      date +
-      '&minute=lte.' +
-      (minute - 6) +
-      '&minute=gte.' +
-      (minute - 89) +
-      '&or=(p5.is.null,p15.is.null,p30.is.null,p60.is.null)&order=minute.asc&limit=500',
-  );
-  const dueRows = due.filter((a) =>
-    horizons.some(
-      (h) => a[`p${h}`] == null && a.minute + h <= 930 && a.minute + h < minute && minute - a.minute - h <= 29,
-    ),
+  const ranges = dueWindows(minute);
+  if (!ranges.length) return;
+  const filter = ranges
+    .map(({ h, from, to }) => `and(p${h}.is.null,minute.gte.${from},minute.lte.${to})`)
+    .join(',');
+  const dueRows = await db<(Audit & { member_id: string })[]>(
+    'balta_signal_audit?trade_date=eq.' + date + '&or=(' + filter + ')&order=minute.asc,code.asc&limit=500',
   );
   const codes = [...new Set(dueRows.map((x) => x.code).filter((code) => !known.has(code)))];
   const limit = Math.min(2, budget, codes.length);
