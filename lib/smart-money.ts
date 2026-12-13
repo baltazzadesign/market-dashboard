@@ -19,7 +19,7 @@ export const fields = {
 export type Field = keyof typeof fields;
 export type Rule = { field: Field; op: 'gte' | 'lte'; value: number };
 export type Screen = { market: 'all' | 'kospi' | 'kosdaq'; mode: 'AND' | 'OR'; rules: Rule[] };
-export type Saved = Screen & { name: string; alert: boolean };
+export type Saved = Screen & { name: string; alert: boolean; push?: boolean };
 export type Row = {
   code: string;
   name: string;
@@ -82,7 +82,7 @@ export function validScreens(value: unknown): value is Saved[] {
         s.name.length > 0 &&
         s.name.length <= 28 &&
         !value.slice(0, i).some((x) => x.name === s.name) &&
-        typeof s.alert === 'boolean' &&
+        typeof s.alert === 'boolean' && (s.push===undefined||s.push===false||(s.push===true&&s.alert)) &&
         ['all', 'kospi', 'kosdaq'].includes(s.market) &&
         ['AND', 'OR'].includes(s.mode) &&
         Array.isArray(s.rules) &&

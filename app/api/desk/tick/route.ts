@@ -1,3 +1,4 @@
+import {sendEntries} from '@/lib/screen-push';
 import { after } from 'next/server';
 import { settle, recordSignal } from '@/lib/desk-audit';
 import { measure } from '@/lib/measure';
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
       )
     ).filter((x) => validRules(x.payload) && x.payload.enabled);
     if (!accounts.length) return output({ ok: true });
+    if(minute>=545&&minute<=547)after(async()=>{try{await sendEntries(accounts,date,minute)}catch{await measure('server')}});
     const [day, sector] = await Promise.all([
       readMarketDay(date).catch(() => []),
       getSectors(date).catch(() => null),

@@ -25,7 +25,9 @@ export async function settle(
 ) {
   const { date, minute } = now;
   if (minute < 546) return;
-  const ranges = dueWindows(minute);
+  // Revisit older unresolved marks after the close. The provider only returns the 30 bars up to the requested time.
+  const recovery = budget > 0 && minute >= 935 && minute % 3 === 2;
+  const ranges = dueWindows(minute).map((r) => (recovery ? { ...r, from: 540 } : r));
   if (!ranges.length) return;
   const filter = ranges
     .map(({ h, from, to }) => `and(p${h}.is.null,minute.gte.${from},minute.lte.${to})`)
@@ -37,7 +39,15 @@ export async function settle(
   const limit = Math.min(2, budget, codes.length);
   for (let i = 0; i < limit; i++) {
     const code = codes[(minute + i) % codes.length];
-    const tape = await readTape(code).catch(() => null);
+    const targets = dueRows
+      .filter((x) => x.code === code)
+      .flatMap((x) =>
+        ranges.flatMap(({ h }) =>
+          x[`p${h}`] == null && x.minute + h <= 930 && x.minute + h < minute ? [x.minute + h] : [],
+        ),
+      );
+    const through = recovery && targets.length ? Math.min(930, Math.min(...targets) + 29) : 930;
+    const tape = await readTape(code, through).catch(() => null);
     if (tape?.date === date) known.set(code, tape);
   }
   if (kstParts().date !== date) return;

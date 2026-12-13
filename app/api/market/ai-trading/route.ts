@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       .then((j) => j.pulse)
       .catch(() => null),
   )
-  if(live&&res.ok){
+  if(live&&res.ok&&new URL(request.url).searchParams.get("view")!=="summary"){
     const snap=await res.clone().json()
     if(snap.live&&snap.candidate&&snap.reference)after(()=>recordSignal(id,code,date,now.minute-1,snap.reference))
   }

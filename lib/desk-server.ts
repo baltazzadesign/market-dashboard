@@ -33,10 +33,10 @@ export async function getSectors(date: string): Promise<PulseSectorSnapshot | nu
       }
     : null;
 }
-export async function readTape(code: string) {
+export async function readTape(code: string,through=930) {
   if (!/^\d{6}$/.test(code)) throw new MemberError('종목코드를 확인해 주세요.');
   const now = kstParts(),
-    end = Math.min(930, now.minute);
+    end = Math.min(930, now.minute,through);
   if (end <= 540) return { code, date: now.date, bars: [] };
   const result = await kisTerminal(
     '/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice',

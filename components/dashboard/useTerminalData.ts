@@ -59,13 +59,12 @@ export function useTerminalData<T>(url: string | null, interval = 60000) {
       }
     }
     const check = () => void load();
+    const conserve=()=>document.documentElement.dataset.economy==='true'||(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
+    const auto=()=>{if(!conserve()||!last||Date.now()-last>=interval*1.5)void load(true)};
     const refresh = () => void load(true);
     check();
     const timer = interval
-      ? window.setInterval(() => {
-          if (document.documentElement.dataset.economy === 'true' && Date.now() - last < interval * 1.5) return;
-          refresh();
-        }, interval)
+      ? window.setInterval(auto, interval)
       : null;
     document.addEventListener('visibilitychange', check);
     window.addEventListener('balta-refresh', refresh);

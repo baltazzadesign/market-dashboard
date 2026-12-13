@@ -1,4 +1,5 @@
 'use client';
+import {PriceScan} from '@/components/suite/PriceScan';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -56,7 +57,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
   const [saved, setSaved] = useState(initial),
     [draft, setDraft] = useState<Screen>(selected ?? presets[0]),
     [name, setName] = useState(selected?.name ?? ''),
-    [alert, setAlert] = useState(selected?.alert ?? false),
+    [push,setPush]=useState(selected?.push??false),[alert, setAlert] = useState(selected?.alert ?? false),
     [q, setQuery] = useState(code),
     [limit, setLimit] = useState(30),
     [sort, setSort] = useState<Field>('score'),
@@ -70,10 +71,10 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
     setConfirm('');
     setNotice('');
   }
-  function apply(s: Screen, title = '', notify = false) {
+  function apply(s: Screen, title = '', notify = false,send=false) {
     edit(s);
     setName(title);
-    setAlert(notify);
+    setAlert(notify);setPush(send);
     setQuery('');
     setSort('score');
   }
@@ -83,7 +84,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
   const invalid = draft.rules.some((r) => !Number.isFinite(r.value) || Math.abs(r.value) > 1e8);
   const existing = saved.find((x) => x.name === name.trim());
   async function persist(remove = false) {
-    const item = { ...draft, name: name.trim(), alert };
+    const item = { ...draft, name: name.trim(), alert,push:alert&&push };
     const rest = saved.filter((x) => x.name !== item.name);
     const next = remove ? rest : [...rest, item];
     if (!validScreens(next)) return setNotice('이름과 조건을 1개 이상 입력하세요. 최대 12개까지 저장됩니다.');
@@ -156,7 +157,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
           <div className="ds-options">
             <small>내 조건식</small>
             {saved.map((s) => (
-              <button key={s.name} onClick={() => apply(s, s.name, s.alert)}>
+              <button key={s.name} onClick={() => apply(s, s.name, s.alert,s.push)}>
                 {s.name}
                 {s.alert ? ' · 알림' : ''}
               </button>
@@ -260,12 +261,13 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
                     type="checkbox"
                     checked={alert}
                     onChange={(e) => {
-                      setAlert(e.target.checked);
+                      setAlert(e.target.checked);if(!e.target.checked)setPush(false);
                       setConfirm('');
                     }}
                   />{' '}
                   신규 편입 알림
                 </label>
+                {alert&&<label><input type="checkbox" checked={push} onChange={e=>{setPush(e.target.checked);setConfirm('')}}/>다음 거래일 09:05 기기 푸시</label>}
                 <button
                   disabled={busy || invalid || !draft.rules.length || !name.trim()}
                   onClick={() => persist()}
@@ -281,7 +283,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
               </div>
               <small role="status">
                 {notice ||
-                  '시장과 조건을 계정에 저장합니다. 신규 편입은 알림센터에서 전 거래일과 비교해 표시합니다.'}
+                  '기기 푸시는 알림센터의 기기 등록과 장중 알림 활성화가 필요합니다. 방해 금지와 목표가 전용 설정을 따릅니다.'}
               </small>
             </div>
           </>
@@ -316,6 +318,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
             </select>
           </div>
         </div>
+        <PriceScan rows={rows}/>
         <div className={css.table}>
           <div className={css.line}>
             <span>종목</span>

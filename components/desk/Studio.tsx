@@ -1,4 +1,5 @@
 'use client';
+import {trackApi} from '@/lib/usage';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {Recent} from './WorkTools'
@@ -226,6 +227,7 @@ function useMetrics(ready: boolean) {
               )
                 continue;
               request++;
+              trackApi(u.pathname,item.duration,(item as PerformanceResourceTiming).responseStatus);
               if ((item as PerformanceResourceTiming).responseStatus >= 500) http++;
             }
           });

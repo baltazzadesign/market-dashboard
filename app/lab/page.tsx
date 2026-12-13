@@ -9,6 +9,7 @@ import { useTerminalData } from '@/components/dashboard/useTerminalData';
 import { formatNumber as n } from '@/lib/balta-model';
 import { Export } from '@/components/desk/Export';
 import {Scan,Compare,AuditTable} from '@/components/desk/ScoreLab'
+import {Matrix} from '@/components/suite/Compare';
 import Loading from '../loading';
 const pct = (v: number | null) => (v == null ? '—' : n(v, 2, true) + '%');
 function Results({ data }: { data: AiResearchPayload }) {
@@ -61,6 +62,7 @@ function Results({ data }: { data: AiResearchPayload }) {
   const note = '신호일 시가부터 지정일 종가까지 · 종목별 단순 평균 · 수익률에서 왕복 비용을 한 번 차감';
   return (
     <>
+      <Matrix data={data} f={f}/>
       <section className="ds-card ds-stack ax-lead">
         <h2>전략 건강도 · {labels[f.strategy]}</h2>
         <p>
