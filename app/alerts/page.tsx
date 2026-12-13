@@ -174,6 +174,14 @@ export default function Alerts() {
                 정규장 중 1분 단위로 확인하고, 같은 조건이 유지될 때는 반복하지 않습니다. 종목이 많으면 순차
                 조회하며 0은 해당 조건을 끕니다.
               </small>
+              <label>푸시 중요도
+                <select value={r.priority??'all'} onChange={e=>set({...r,priority:e.target.value as Rules['priority']})}>
+                 <option value="all">전체 알림</option><option value="stock">종목 조건만</option><option value="price">목표가 도달만</option>
+                </select>
+              </label>
+              <label className="ds-check"><input type="checkbox" checked={!!r.quiet} onChange={e=>set({...r,quiet:e.target.checked?{start:'12:00',end:'13:00'}:undefined})}/>방해금지 시간 · 한국 시간</label>
+              {r.quiet&&<div className="ds-grid">{(['start','end'] as const).map(k=><label key={k}>{k==='start'?'시작':'종료'}<input type="time" required value={r.quiet![k]} onChange={e=>set({...r,quiet:{...r.quiet!,[k]:e.target.value}})}/></label>)}</div>}
+              <small>푸시를 제한해도 알림센터에는 기록됩니다. 시작과 종료가 같으면 하루 종일 푸시가 꺼집니다.</small>
               <label>
                 Market Pulse 이상
                 <input

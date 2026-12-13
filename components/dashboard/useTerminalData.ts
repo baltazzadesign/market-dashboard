@@ -1,27 +1,85 @@
-"use client";
-import { useEffect, useState } from 'react';
-export function useTerminalData<T>(url: string | null, interval = 60_000) {
-  const [state, setState] = useState<{ url: string | null; data: T | null; error: string; loading: boolean }>({ url, data: null, error: '', loading: !!url });
+'use client';
+import { useState, useEffect } from 'react';
+import { singleFlight, shareable } from '@/lib/terminal-cache';
+const join = singleFlight<unknown>();
+async function read(url: string, signal?: AbortSignal) {
+  const response = await fetch(url, {
+    cache: 'no-store',
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+  });
+  if (response.status === 401) {
+    window.location.assign('/login');
+    throw Error('로그인이 필요합니다.');
+  }
+  const body = await response.json();
+  if (!response.ok || body.ok === false) throw Error(body.error || '데이터를 불러오지 못했습니다.');
+  return body;
+}
+export function useTerminalData<T>(url: string | null, interval = 60000) {
+  const [state, setState] = useState<{ url: string | null; data: T | null; error: string; loading: boolean }>({
+    url,
+    data: null,
+    error: '',
+    loading: !!url,
+  });
   const [nonce, setNonce] = useState(0);
   useEffect(() => {
     if (!url) return;
-    const controller = new AbortController();
-    let busy = false;
-    setState(old => ({ url, data: old.url === url ? old.data : null, error: '', loading: true }));
-    const load = async () => {
-      if (busy) return; busy = true;
+    const ctrl = new AbortController();
+    let busy = false,
+      last = 0;
+    setState((old) => ({ url, data: old.url === url ? old.data : null, error: '', loading: true }));
+    async function load(force = false) {
+      if (
+        !url ||
+        document.hidden ||
+        busy ||
+        ctrl.signal.aborted ||
+        (!force &&
+          last &&
+          (!interval ||
+            Date.now() - last < interval * (document.documentElement.dataset.economy === 'true' ? 2 : 1) - 500))
+      )
+        return;
+      busy = true;
       try {
-        const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) });
-        if (response.status === 401) { window.location.assign('/login'); return; }
-        const body = await response.json();
-        if (!response.ok || body.ok === false) throw new Error(body.error || '데이터를 불러오지 못했습니다.');
-        if (!controller.signal.aborted) setState({ url, data: body as T, error: '', loading: false });
-      } catch (error) { if (!controller.signal.aborted) setState(old => ({ url, data: old.url === url ? old.data : null, error: error instanceof Error ? error.message : '조회 오류', loading: false })); }
-      finally { busy = false; }
+        const data = shareable(url) ? await join(url, () => read(url)) : await read(url, ctrl.signal);
+        if (!ctrl.signal.aborted) setState({ url, data: data as T, error: '', loading: false });
+      } catch (e) {
+        if (!ctrl.signal.aborted)
+          setState((old) => ({
+            url,
+            data: old.url === url ? old.data : null,
+            error: e instanceof Error ? e.message : '조회 오류',
+            loading: false,
+          }));
+      } finally {
+        busy = false;
+        last = Date.now();
+      }
+    }
+    const check = () => void load();
+    const refresh = () => void load(true);
+    check();
+    const timer = interval
+      ? window.setInterval(() => {
+          if (document.documentElement.dataset.economy === 'true' && Date.now() - last < interval * 1.5) return;
+          refresh();
+        }, interval)
+      : null;
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('balta-refresh', refresh);
+    return () => {
+      ctrl.abort();
+      if (timer) clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('balta-refresh', refresh);
     };
-    void load();
-    const timer = interval ? window.setInterval(() => { if (!document.hidden) void load(); }, interval) : null;
-    return () => { controller.abort(); if (timer) clearInterval(timer); };
   }, [url, interval, nonce]);
-  return { data: state.url === url ? state.data : null, error: state.url === url ? state.error : '', loading: !!url && (state.url !== url || state.loading), refresh: () => setNonce(v => v + 1) };
+  return {
+    data: state.url === url ? state.data : null,
+    error: state.url === url ? state.error : '',
+    loading: !!url && (state.url !== url || state.loading),
+    refresh: () => setNonce((v) => v + 1),
+  };
 }

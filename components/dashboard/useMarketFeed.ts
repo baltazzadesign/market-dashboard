@@ -148,7 +148,10 @@ export function useMarketFeed(date: string, collect: boolean, autoRefresh: boole
   }, [date, refresh]);
 
   useEffect(() => {
-    if (!autoRefresh || !date || date !== kstParts().date) return;
+    if(!date)return;
+    const manual=()=>{if(!document.hidden)void refresh(true)};
+    window.addEventListener('balta-refresh',manual);
+    if (!autoRefresh || date !== kstParts().date) return ()=>window.removeEventListener('balta-refresh',manual);
 
     const refreshIfActive = () => {
       const now = kstParts();
@@ -156,12 +159,15 @@ export function useMarketFeed(date: string, collect: boolean, autoRefresh: boole
       void refresh();
     };
 
-    const interval = window.setInterval(refreshIfActive, 60000);
+    let tick=0;
+    const interval = window.setInterval(()=>{if(document.documentElement.dataset.economy==='true'&&++tick%2===1)return;refreshIfActive()}, 60000);
     const visible = () => { if (!document.hidden) refreshIfActive(); };
     document.addEventListener("visibilitychange", visible);
+
     return () => {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", visible);
+      window.removeEventListener('balta-refresh',manual);
     };
   }, [autoRefresh, date, refresh]);
 

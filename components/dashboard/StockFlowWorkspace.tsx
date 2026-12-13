@@ -52,7 +52,7 @@ export default function StockFlowWorkspace({initialCode='',initialQuery='',initi
   useEffect(()=>{
     if(!code)return;
     const controller=new AbortController();let alive=true;setLoading(true);setData(null);setError('');setDay(null);
-    (async()=>{try{const r=await fetch('/api/market/stock-flow?'+new URLSearchParams({code,range}),{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(55000)])});const body=await r.json();if(!r.ok||!body.ok)throw new Error(r.status===401?'로그인이 필요합니다. 새로 로그인해 주세요.':body.error||'종목 데이터를 불러오지 못했습니다.');if(alive)setData(body);}catch(e){if(alive)setError(e instanceof Error&&e.name==='TimeoutError'?'조회 시간이 길어지고 있습니다. 다시 조회해 주세요.':e instanceof Error?e.message:'조회에 실패했습니다.');}finally{if(alive)setLoading(false);}})();
+    (async()=>{try{const r=await fetch('/api/market/stock-flow?'+new URLSearchParams({code,range}),{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(55000)])});const body=await r.json();if(!r.ok||!body.ok)throw new Error(r.status===401?'로그인이 필요합니다. 새로 로그인해 주세요.':body.error||'종목 데이터를 불러오지 못했습니다.');if(alive){setData(body);window.dispatchEvent(new CustomEvent('balta-visit',{detail:code}));}}catch(e){if(alive)setError(e instanceof Error&&e.name==='TimeoutError'?'조회 시간이 길어지고 있습니다. 다시 조회해 주세요.':e instanceof Error?e.message:'조회에 실패했습니다.');}finally{if(alive)setLoading(false);}})();
     return ()=>{alive=false;controller.abort();};
   },[code,range,refresh]);
   useEffect(()=>{function outside(e:PointerEvent){if(!searchBox.current?.contains(e.target as Node))setSearchOpen(false);}document.addEventListener('pointerdown',outside);return ()=>document.removeEventListener('pointerdown',outside);},[]);

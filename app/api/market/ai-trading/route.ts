@@ -1,3 +1,5 @@
+import {after} from 'next/server'
+import {recordSignal} from '@/lib/desk-audit'
 import { currentMember } from "@/lib/member-store";
 import {assessSymbol} from "@/lib/desk-assessment";
 import { kstParts } from "@/lib/balta-model";
@@ -43,7 +45,7 @@ export async function GET(request: Request) {
   if (hits.length >= 6)
     return response({ error: "조회가 많습니다. 1분 후 다시 시도하세요." }, 429);
   limits.set(id, [...hits, stamp]);
-  return assessSymbol(code,now,live,
+  const res=await assessSymbol(code,now,live,
     pulseRoute(
       new Request(new URL("/api/market/pulse?date=" + date, request.url), {
         headers: request.headers,
@@ -53,5 +55,10 @@ export async function GET(request: Request) {
       .then((r) => r.json())
       .then((j) => j.pulse)
       .catch(() => null),
-  );
+  )
+  if(live&&res.ok){
+    const snap=await res.clone().json()
+    if(snap.live&&snap.candidate&&snap.reference)after(()=>recordSignal(id,code,date,now.minute-1,snap.reference))
+  }
+  return res
 }

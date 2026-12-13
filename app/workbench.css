@@ -1,0 +1,426 @@
+/* Workspaces and market instruments */
+.dn-dna .ds-line > select {
+  width: auto;
+  max-width: 100%;
+}
+@media (min-width: 1051px) {
+  .terminal-dashboard .ds-board.terminal-board {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .terminal-dashboard .ds-board.terminal-board > .ds-slot:not([data-expanded='true']) {
+    grid-column: span var(--dn-cols, 12);
+  }
+}
+.ds-order select {
+  width: 76px;
+  padding-inline: 6px;
+}
+.ds .dn-wide {
+  width: 100%;
+  text-align: left;
+}
+html:not([data-private='false']) .dn-private {
+  visibility: hidden;
+}
+html[data-economy='true'] :is(*, *::before, *::after) {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+}
+.dn-hero,
+.dn-gauges,
+.dn-stats,
+.dn-panels,
+.dn-machine-grid,
+.dn-jump {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dn-hero {
+  align-items: center;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 36px;
+  padding-block: 12px;
+}
+.ds .dn-hero h2 {
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.055em;
+}
+.dn-gauge {
+  text-align: center;
+  max-width: 180px;
+  justify-self: center;
+  width: 100%;
+}
+.dn-gauge svg {
+  display: block;
+  width: 100%;
+}
+.dn-tag {
+  font-size: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+  padding: 4px 10px;
+  border-radius: 5px;
+}
+.dn-timeline {
+  height: 78px;
+  display: flex;
+  gap: clamp(2px, 0.44vw, 6px);
+  align-items: flex-end;
+  border-bottom: 1px solid var(--border);
+  padding: 0 3px 6px;
+}
+.ds .dn-timeline button {
+  min-height: 6px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  opacity: 0.64;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  box-shadow: none;
+}
+.ds .dn-timeline button:is(:hover, [aria-pressed='true'], :focus-visible) {
+  opacity: 1;
+  outline: 1px solid var(--foreground);
+  outline-offset: 2px;
+}
+.dn-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 12px;
+}
+.dn-stats > div {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--background) 52%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  align-content: start;
+}
+.dn-stats :is(b, strong),
+.dn-series strong {
+  font-size: clamp(16px, 1.6vw, 22px);
+  font-weight: 620;
+  line-height: 1.28;
+  letter-spacing: -0.04em;
+}
+.dn-machine {
+  margin-block: 18px;
+}
+.dn-machine-grid,
+.dn-jump {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dn-machine-grid > div {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.dn-machine-grid h3 {
+  margin-bottom: 8px;
+}
+.dn-bar {
+  position: relative;
+  isolation: isolate;
+}
+.dn-bar i {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  background: var(--accent);
+  opacity: 0.11;
+  pointer-events: none;
+  z-index: -1;
+}
+.dn-charts.ds-page {
+  width: min(var(--page-width), 1580px);
+}
+.dn-panels {
+  align-items: start;
+  gap: 14px;
+}
+.dn-panels > .dn-panel,
+.dn-series {
+  gap: 9px;
+}
+.dn-panels > .dn-panel {
+  padding: clamp(12px, 1.4vw, 22px);
+}
+.dn-symbol {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.5fr) minmax(86px, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.dn-symbol small {
+  color: var(--accent);
+  font-family: monospace;
+  letter-spacing: 0.1em;
+}
+.dn-panel :is(button, input, select),
+.dn-pin button {
+  padding: 7px 9px;
+  min-height: 34px;
+  font-size: 13px;
+}
+.dn-panel input[type='range'] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.dn-plot,
+.dn-spark {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  height: clamp(150px, 15vw, 225px);
+}
+.dn-plot {
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--background) 48%, transparent));
+  border-radius: 6px;
+}
+.dn-plot text {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 1px;
+}
+.dn-spark {
+  height: 58px;
+  color: var(--accent);
+}
+.dn-glance.ds-page {
+  max-width: 540px;
+}
+.dn-glance .dn-gauges h2 {
+  font-size: clamp(20px, 4vw, 26px);
+  margin-block: 6px;
+}
+.dn-glance .dn-stats {
+  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dn-glance .dn-stats > div {
+  padding: 8px;
+}
+.dn-glance .dn-stats strong {
+  font-size: clamp(13px, 3.2vw, 16px);
+}
+.dn-breadth {
+  display: flex;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border);
+}
+.dn-breadth i:first-child {
+  background: var(--up);
+}
+.dn-breadth i:last-child {
+  background: var(--down);
+}
+.dn-control > .ds-stack {
+  padding-block: 14px;
+  gap: 10px;
+}
+.dn-control .ds-line select {
+  width: 114px;
+}
+.dn-control label {
+  font-size: 13px;
+}
+.dn-pin,
+.dn-tip,
+.dn-hand,
+.dn-pull {
+  position: fixed;
+  z-index: 125;
+  box-shadow: 0 8px 32px #0007;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
+}
+.ds-card.dn-pin,
+.ds-card.dn-tip {
+  border-radius: 16px;
+  width: min(276px, 80vw);
+  padding: 13px;
+}
+.dn-pin {
+  right: 16px;
+  bottom: calc(65px + env(safe-area-inset-bottom));
+}
+.dn-pin:has([aria-label='차트 펼치기']) {
+  width: auto;
+  padding: 6px 10px;
+}
+.dn-pin button {
+  width: 34px;
+}
+.dn-pin > .dn-series {
+  margin-top: 6px;
+}
+.dn-tip {
+  pointer-events: none;
+  z-index: 202;
+}
+.dn-tip .dn-series,
+.dn-pin .dn-series {
+  gap: 4px;
+}
+.dn-hand {
+  display: none;
+}
+.dn-pull {
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border-radius: 30px;
+  font-size: 13px;
+  pointer-events: none;
+}
+body:has(dialog[open], input:focus, textarea:focus, .ds-screen, [data-expanded='true'].ds-slot)
+  :is(.dn-pin, .dn-tip, .dn-hand),
+html[data-focus='true'] :is(.dn-pin, .dn-hand) {
+  display: none;
+}
+.dn-jump a,
+.dn-glance .ds-options a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  border-radius: 9px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: center;
+}
+.dn-glance .ds-options a {
+  flex: auto;
+}
+@media (min-width: 1260px) {
+  .dn-panels[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dn-panels[data-count='6'] .dn-plot {
+    height: 170px;
+  }
+}
+@media (max-width: 960px) {
+  .dn-machine-grid {
+    grid-template-columns: 1fr;
+  }
+  .dn-hero {
+    gap: 20px;
+  }
+  .dn-pin {
+    bottom: calc(122px + env(safe-area-inset-bottom));
+    right: 12px;
+  }
+  .dn-hand {
+    display: block;
+    bottom: calc(122px + env(safe-area-inset-bottom));
+    left: 12px;
+    width: 50px;
+    height: 50px;
+    font-weight: 650;
+    font-size: 13px;
+    border-radius: 50%;
+  }
+  .dn-sheet.modal {
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(26px + env(safe-area-inset-bottom));
+  }
+  .dn-jump {
+    gap: 8px;
+  }
+  .dn-control .ds-line select {
+    font-size: 16px;
+    width: 130px;
+  }
+}
+@media (max-width: 760px) {
+  .dn-panels,
+  .dn-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dn-hero {
+    gap: 12px;
+  }
+  .dn-gauge {
+    max-width: 140px;
+  }
+  .dn-hero .ds-stack {
+    gap: 10px;
+  }
+  .dn-plot {
+    height: clamp(140px, 40vw, 212px);
+  }
+  .dn-panel :is(input, select) {
+    font-size: 16px;
+  }
+  .dn-stats {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dn-stats > div {
+    padding: 11px;
+  }
+  .dn-stats > div:nth-child(3):last-child {
+    grid-column: 1/-1;
+  }
+  .dn-glance .dn-stats > div:nth-child(3):last-child {
+    grid-column: auto;
+  }
+  .dn-panel button {
+    min-height: 40px;
+  }
+  .dn-panel .ds-options {
+    gap: 5px;
+  }
+  .dn-symbol {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 95px auto;
+  }
+  .dn-symbol > small {
+    display: none;
+  }
+  .dn-pin.ds-card {
+    max-width: calc(100vw - 90px);
+  }
+  .ds-order select {
+    max-width: 70px;
+  }
+}
+@media (max-width: 389px) {
+  .dn-plot {
+    height: 134px;
+  }
+  .dn-glance .dn-stats > div {
+    padding: 5px;
+  }
+  .dn-panel button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .ds-order {
+    gap: 4px;
+  }
+  .dn-jump {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

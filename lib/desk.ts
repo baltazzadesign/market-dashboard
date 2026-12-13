@@ -15,7 +15,7 @@ export type Panel = keyof typeof panels;
 export const modes = ['기본', '트레이딩', '집중', '브리핑', '멀티 모니터', '간편'] as const;
 export type Mode = (typeof modes)[number];
 export const dockDefaults = ['/', '/flow', '/ai-trading', '/stock-flow', '/pulse'];
-export type Layout = { mode: Mode; order: Panel[]; hidden: Panel[]; half: Panel[]; dock: string[] };
+export type Layout = { mode: Mode; order: Panel[]; hidden: Panel[]; half: Panel[]; widths?:Partial<Record<Panel,number>>; dock: string[] };
 export const preset = (mode: Mode): Layout => {
   const list: Record<Mode, Panel[]> = {
     기본: Object.keys(panels) as Panel[],
@@ -51,7 +51,7 @@ export function layoutOf(x?: Partial<Layout>): Layout {
               '/ai-trading',
               '/stock-flow',
               '/pulse',
-              '/monitor','/lab','/compare','/atlas','/practice','/close',
+              '/monitor','/lab','/compare','/atlas','/practice','/close','/dna','/charts','/glance',
               '/journal',
               '/alerts',
               '/replay',
@@ -70,6 +70,7 @@ export function layoutOf(x?: Partial<Layout>): Layout {
     order: unique([...keys(x?.order, []), ...base.order]),
     hidden: keys(x?.hidden, base.hidden).slice(0, base.order.length - 1),
     half: keys(x?.half, base.half),
+    ...(x?.widths&&typeof x.widths==='object'?{widths:Object.fromEntries(Object.entries(x.widths).filter(([k,w])=>Object.hasOwn(panels,k)&&[4,6,8,12].includes(w)))}:{}),
     dock: dock.length === 5 ? dock : base.dock,
   };
 }
@@ -98,6 +99,8 @@ export type SignalRule = {
   ai: boolean;
 };
 export type Rules = {
+  quiet?:{start:string;end:string}
+  priority?:'all'|'stock'|'price'
   enabled: boolean;
   flow: boolean;
   delay: boolean;
@@ -109,6 +112,8 @@ export const defaultRules: Rules = { enabled: false, flow: true, delay: true, pu
 export function validRules(r: Rules): r is Rules {
   return (
     r &&
+    (r.priority===undefined||['all','stock','price'].includes(r.priority))&&
+    (r.quiet===undefined||!!r.quiet&&[r.quiet.start,r.quiet.end].every(v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)))&&
     [r.enabled, r.flow, r.delay].every((t) => typeof t === 'boolean') &&
     Number.isInteger(r.pulse) &&
     r.pulse >= 0 &&

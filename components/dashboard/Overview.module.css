@@ -60,6 +60,9 @@
   .spark { width:34%; height:44px; }
   .change { flex-direction:column; align-items:flex-start; gap:4px; }
 }
+@container (max-width:165px) {
+  .spark { width:28%; height:32px; right:10px; bottom:14px; }
+}
 @media (min-width:621px) and (max-width:1050px) {
   .index { min-height:143px; padding:14px; }
 }
@@ -82,4 +85,20 @@
 @media(max-width:374px) {
   .index { padding:10px 6px; }
   .change { flex-direction:column; align-items:flex-start; }
+}
+@container desk (max-width:545px) {
+  .index { padding:12px; min-height:108px; }
+  .index>strong { font-size:clamp(18px,14cqi,24px); margin:8px 0 6px; }
+  .future {
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    gap:6px 12px;
+    min-height:0;
+  }
+  .future .label { grid-column:1/-1; min-width:0; }
+  .future>strong { margin:0; font-size:clamp(19px,6cqi,24px); }
+  .future .change { justify-self:end; flex-flow:row wrap; justify-content:flex-end; align-items:center; }
+  .future .volume { grid-column:1/-1; padding-top:0; }
 }

@@ -113,6 +113,7 @@ function Sheet({ code }: { code: string }) {
     <div className="ds ds-stack br-sheet">
       <div className="ds-line">
         <h2>{data?.name || code}</h2>
+        <button onClick={e=>{window.dispatchEvent(new CustomEvent('balta-pin',{detail:code}));e.currentTarget.closest('dialog')?.close()}}>미니차트 고정</button>
         <small>
           {data?.market} {code}
         </small>

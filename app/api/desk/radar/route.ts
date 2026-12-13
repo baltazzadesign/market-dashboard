@@ -5,7 +5,9 @@ import { getSectors } from '@/lib/desk-server';
 import { rankingFeed } from '@/lib/ranking-feed';
 import { kisTerminal, outputRows } from '@/lib/kis-terminal';
 import { numberOf } from '@/lib/intraday';
-import { readMarketDay } from '@/lib/balta-data';
+import {readRawMarketDay} from '@/lib/balta-data'
+import {unstable_cache} from 'next/cache'
+import {normalizeRows} from '@/lib/balta-model'
 import { kstParts, isValidDate } from '@/lib/balta-model';
 import { parseAdditionalHolidays, marketClosedReason } from '@/lib/market-calendar';
 import type { Frame } from '@/lib/radar';
@@ -90,6 +92,17 @@ export async function POST(request: Request) {
     return failure(e);
   }
 }
+// The cache contains only market snapshots. Authentication always runs outside it.
+async function market(date:string){
+ const [raw,sector,frames]=await Promise.all([readRawMarketDay(date),getSectors(date).catch(()=>null),db<Frame[]>('balta_radar?select=minute,stocks&trade_date=eq.'+date+'&order=minute.asc').catch(()=>null)])
+ const day=normalizeRows(raw,date).filter(r=>r.session==='REGULAR').map(r=>({...r,investorFlows:undefined}))
+ const at=day.find(r=>r.minute===frames?.at(-1)?.minute)
+ const value=at&&raw.find(x=>(x as {id:number}).id===at.id) as {market_data?:Record<string,{turnover?:number}>}|undefined
+ const a=value?.market_data?.kospi?.turnover,b=value?.market_data?.kosdaq?.turnover
+ return {day,sector,frames,marketEok:a&&b&&a>0&&b>0?a+b:null}
+}
+const latest=unstable_cache(market,['desk-regular'],{revalidate:30})
+const archive=unstable_cache(market,['desk-history'],{revalidate:1800})
 export async function GET(request: Request) {
   try {
     await requireMember(request);
@@ -105,13 +118,7 @@ export async function GET(request: Request) {
       );
       if (recent) date = recent.createdat;
     }
-    const [day, sector, frames] = await Promise.all([
-      readMarketDay(date, request.signal),
-      getSectors(date).catch(() => null),
-      db<Frame[]>('balta_radar?select=minute,stocks&trade_date=eq.' + date + '&order=minute.asc').catch(
-        () => null,
-      ),
-    ]);
+    const {day,sector,frames,marketEok}=await (date===now.date?latest:archive)(date);
     const rows = day
       .filter((r) => r.session === 'REGULAR' && (date !== now.date || r.minute <= now.minute))
       .map((r) => ({ ...r, investorFlows: undefined }));
@@ -119,6 +126,7 @@ export async function GET(request: Request) {
       date,
       rows,
       sector,
+      marketEok,
       frames: frames ?? [],
       warning: frames === null ? '거래대금 기록에 연결할 수 없습니다.' : '',
       phase: selected

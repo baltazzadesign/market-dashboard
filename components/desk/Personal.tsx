@@ -3,6 +3,7 @@ import { createContext, useEffect, useState, useContext, useRef, useCallback, ty
 import { usePathname } from 'next/navigation';
 import { defaults, seasonOn, validOptions, type Options } from '@/lib/desk-options';
 import { useMarketClock } from '../dashboard/LiveInterface';
+import { singleFlight } from '@/lib/terminal-cache';
 import { kstParts } from '@/lib/balta-model';
 import { layoutOf, type Layout } from '@/lib/desk';
 
@@ -107,16 +108,21 @@ export default function PersonalProvider({ children }: { children: ReactNode }) 
   );
 }
 export type Stock = { code: string; name: string };
+// A single browser tab can show the same watchlist in the dock, drawer and charts.
+const watchRead = singleFlight<{ rows: Stock[] }>();
 export function useWatch(open = true) {
+  const {owner}=useDesk();
   const [rows, set] = useState<Stock[]>([]),
     [error, fail] = useState('');
   useEffect(() => {
-    if (!open) return;
+    if (!open||!owner) return;
     let dead = false;
+    let version=0;
     function refresh() {
-      request<{ rows: Stock[] }>('/api/watchlist')
+      const current=++version
+      watchRead(owner+':'+current,()=>request<{ rows: Stock[] }>('/api/watchlist'))
         .then((j) => {
-          if (!dead) {
+          if (!dead&&current===version) {
             set(j.rows);
             fail('');
           }
@@ -131,8 +137,8 @@ export function useWatch(open = true) {
       dead = true;
       window.removeEventListener('balta:watchlist-updated', refresh);
     };
-  }, [open]);
-  return { rows, error };
+  }, [open,owner]);
+  return { rows:owner?rows:[], error };
 }
 
 function Appearance({ options }: { options: Options }) {

@@ -58,7 +58,7 @@ function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boo
     let droplets: Particle[] = [];
     const clear = () => context.clearRect(0,0,width,height);
     const stop = () => {cancelAnimationFrame(frame);frame=0;previous=0;clear();canvas.dataset.running='false';};
-    const allowed = () => !document.hidden && !motion.matches && !printing && isWeatherFresh(observation);
+    const allowed = () => !document.hidden && document.documentElement.dataset.economy!=='true' && !motion.matches && !printing && isWeatherFresh(observation);
     const draw = (time: number) => {
       if (!allowed()) {stop();return;}
       frame=requestAnimationFrame(draw);
@@ -96,10 +96,11 @@ function WeatherCanvas({observation,low}:{observation:WeatherObservation;low:boo
     };
     const beforePrint=()=>{printing=true;stop();},afterPrint=()=>{printing=false;start();};
     resize();
+    const power=new MutationObserver(start);power.observe(document.documentElement,{attributes:true,attributeFilter:['data-economy']});
     const expiry=setTimeout(stop,Math.max(0,Date.parse(observation.validUntil)-Date.now()));
     document.addEventListener('visibilitychange',start);motion.addEventListener('change',start);window.addEventListener('resize',resize);
     window.addEventListener('beforeprint',beforePrint);window.addEventListener('afterprint',afterPrint);
-    return ()=>{stop();clearTimeout(expiry);document.removeEventListener('visibilitychange',start);motion.removeEventListener('change',start);window.removeEventListener('resize',resize);window.removeEventListener('beforeprint',beforePrint);window.removeEventListener('afterprint',afterPrint);};
+    return ()=>{power.disconnect();stop();clearTimeout(expiry);document.removeEventListener('visibilitychange',start);motion.removeEventListener('change',start);window.removeEventListener('resize',resize);window.removeEventListener('beforeprint',beforePrint);window.removeEventListener('afterprint',afterPrint);};
   },[observation,low]);
   return createPortal(<canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" data-weather-overlay="true" data-html2canvas-ignore="true" data-export-ignore="true"/>,document.body);
 }

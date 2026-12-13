@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import {Recent} from './WorkTools'
 import { usePathname } from 'next/navigation';
 import { useDesk, useWatch } from './Personal';
 import { Modal } from '../dashboard/Modal';
@@ -174,6 +175,7 @@ function Mini({ open, close }: { open: boolean; close: () => void }) {
             </Link>
           ))}
         </div>
+        {open&&<Recent close={close}/>}
         {options.groups.length > 0 && (
           <select value={group} onChange={(e) => select(e.target.value)} aria-label="관심 폴더">
             <option value="">전체 관심종목</option>
@@ -337,7 +339,7 @@ export function Studio() {
   }, []);
   return (
     <>
-      {!focus && prefs.ticker && ready && <Strip open={() => show(true)} />}
+      {!focus && path!=='/replay' && prefs.ticker && ready && <Strip open={() => show(true)} />}
       <div className="ax-float ds">
         {focus ? (
           <button onClick={() => set(false)}>집중 종료</button>

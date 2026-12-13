@@ -404,7 +404,7 @@
 .ds-slot {
   min-width: 0;
   grid-column: 1/-1;
-  container-type: inline-size;
+  container: desk / inline-size;
 }
 .ds-slot > .balta-capital {
   margin: 0;
@@ -559,20 +559,27 @@ html[data-desk='트레이딩'] .terminal-dashboard {
     opacity: 0.2;
   }
 }
-@container (max-width:850px) {
-  .ds-half .terminal-chart-row,
-  .ds-half .terminal-summary-row {
+@container (max-width:920px) {
+  .ds-slot .terminal-chart-row,
+  .ds-slot .terminal-summary-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ds-half .terminal-stats-row {
+  .ds-slot .terminal-stats-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .ds-half .terminal-pulse {
+  .ds-slot .terminal-pulse {
     grid-column: 1/-1;
   }
-  .ds-half .terminal-shortcuts {
+  .ds-slot .terminal-shortcuts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+@container desk (max-width: 545px) {
+  .ds-slot .terminal-stats-row { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
+  .ds-slot .terminal-panel.terminal-pulse { grid-column:1/-1;gap:8px;padding:12px }
+  .ds-slot .terminal-dial h2 small { display:block;margin-top:3px }
+  .ds-slot .terminal-chart-row .terminal-price-tabs { overflow-x:auto }
+  .ds-slot .ds-grid,.ds-slot .ds-columns { grid-template-columns:minmax(0,1fr) }
 }
 @media (max-width: 1050px) {
   .ds-columns,
