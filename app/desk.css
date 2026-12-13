@@ -404,7 +404,7 @@
 .ds-slot {
   min-width: 0;
   grid-column: 1/-1;
-  container-type: inline-size;
+  container: desk / inline-size;
 }
 .ds-slot > .balta-capital {
   margin: 0;
@@ -574,12 +574,10 @@ html[data-desk='트레이딩'] .terminal-dashboard {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container (max-width: 545px) {
+@container desk (max-width: 545px) {
   .ds-slot .terminal-stats-row { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
-  .ds-slot .terminal-index { min-height:116px;padding:12px }
-  .ds-slot .terminal-index > strong { font-size:clamp(18px,5cqi,23px) }
-  .ds-slot .terminal-index:nth-child(3),.ds-slot .terminal-pulse { grid-column:1/-1 }
-  .ds-slot .terminal-panel.terminal-pulse { gap:8px;padding:12px }
+  .ds-slot .terminal-panel.terminal-pulse { grid-column:1/-1;gap:8px;padding:12px }
+  .ds-slot .terminal-dial h2 small { display:block;margin-top:3px }
   .ds-slot .terminal-chart-row .terminal-price-tabs { overflow-x:auto }
   .ds-slot .ds-grid,.ds-slot .ds-columns { grid-template-columns:minmax(0,1fr) }
 }

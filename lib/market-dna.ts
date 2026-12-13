@@ -102,18 +102,21 @@ export function stockStudy(days: Session[], obs: Observation[]) {
     const move = last.connected && prev ? rate(newest[4], prev[4]) : null;
     const rs = known(move) && prior ? move - rate(last[index], prior[index]) : null;
     const rs5 = full && base ? rate(newest[4], base[4]) - rate(last[index], start[index]) : null;
-    const five = window.slice(-5).map((d) => map.get(d.d));
+    const recent = window.slice(-5);
+    const consecutive = recent.length === 5 && recent.slice(1).every((d) => d.connected);
+    const five = recent.map((d) => map.get(d.d));
     const net = five.flatMap((o) => (o && known(o[5]) && known(o[6]) ? [o[5] + o[6]] : []));
     const prices = five.flatMap((o) => (o ? [o[4]] : []));
     const buying = net.reduce((a, b) => a + b, 0);
     const accumulation =
-      full &&
+      consecutive &&
       net.length === 5 &&
       prices.length === 5 &&
       buying > 0 &&
       net.filter((n) => n > 0).length >= 4 &&
       Math.max(...prices) / Math.min(...prices) <= 1.05;
-    const downturns = days.slice(-30).flatMap((d, i, arr) => {
+    // Thirty daily changes need the close before the first day as well.
+    const downturns = days.slice(-31).flatMap((d, i, arr) => {
       const a = arr[i - 1];
       if (!a || !d.connected) return [];
       const from = map.get(a.d),
@@ -131,7 +134,7 @@ export function stockStudy(days: Session[], obs: Observation[]) {
         rs5,
         move,
         accumulation,
-        buying: full && net.length === 5 ? buying : null,
+        buying: consecutive && net.length === 5 ? buying : null,
         defense: mean(downturns),
         sample: downturns.length,
       },

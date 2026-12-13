@@ -64,6 +64,23 @@ test('strength and accumulation require the correct prices and complete flow cov
   assert.equal(stockStudy(history, bars.slice(0, -1)).length, 0);
   assert.equal(stockStudy(history.slice(0, 3), bars)[0].price, 102);
 });
+test('five days of flows need five sessions, while five returns still need a prior close', () => {
+  const five = stockStudy(sessions(days.slice(1)), bars.slice(1))[0];
+  assert.equal(five.buying, 20);
+  assert.equal(five.accumulation, true);
+  assert.equal(five.rs5, null);
+  const gap = stockStudy(sessions(days.filter((_, i) => i !== 2)), bars)[0];
+  assert.equal(gap.buying, null);
+  assert.equal(gap.accumulation, false);
+});
+test('the oldest day in the 30-session defense window counts only with its previous close', () => {
+  const sample = Array.from({ length: 32 }, (_, i) => ({
+    ...history[0], d: String(i), k: 200 - 3 * i, connected: i > 0,
+  }));
+  const prices: Observation[] = sample.map((d) => [d.d, '005930', '삼성전자', 'kospi', 100, 0, 0]);
+  assert.equal(stockStudy(sample, prices)[0].sample, 30);
+  assert.equal(stockStudy(sample, prices.slice(2))[0].sample, 29);
+});
 test('rank changes require contiguous five-minute frames and matching turnover units', () => {
   const frame = (minute: number, start: number) => ({
     minute,

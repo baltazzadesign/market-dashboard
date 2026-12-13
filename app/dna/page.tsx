@@ -195,7 +195,9 @@ function Regime({ days, bars }: { days: Session[]; bars: Observation[] }) {
               : '종목 등락률에서 같은 기간 소속 시장 지수 등락률을 뺀 값입니다.'}{' '}
           연구용 보관 종목에 한정하며 기업행동은 보정하지 않습니다.
         </small>
-        {!ranked.length ? (
+        {!stocks.length ? (
+          <p>이날의 종가와 소속 시장을 함께 확인할 수 있는 종목이 없습니다.</p>
+        ) : !ranked.length ? (
           <p>해당 일자에 조건을 충족하는 관측 종목이 없습니다.</p>
         ) : (
           <div className="ax-scroll">
@@ -230,11 +232,16 @@ function Regime({ days, bars }: { days: Session[]; bars: Observation[] }) {
           </div>
         )}
       </section>
+      <Leaders key={current.d} date={current.d} />
     </>
   );
 }
-function Leaders() {
-  const { data, error } = useTerminalData<Radar>('/api/desk/radar', 180000);
+function Leaders({ date }: { date: string }) {
+  const [latest, setLatest] = useState(false);
+  const { data, error, loading } = useTerminalData<Radar>(
+    latest ? '/api/desk/radar' : '/api/desk/radar?date=' + date,
+    latest ? 180000 : 0,
+  );
   const leaders = dominance(data?.frames || [], data?.marketEok ?? null),
     changes = rotations(data?.frames || []).reverse();
   return (
@@ -243,11 +250,19 @@ function Leaders() {
         <h2>거래대금 쏠림 · 주도주 교체</h2>
         <Link href="/atlas">지도 ↗</Link>
       </div>
+      <div className="ds-options">
+        <button aria-pressed={!latest} onClick={() => setLatest(false)}>분석 기준일</button>
+        <button aria-pressed={latest} onClick={() => setLatest(true)}>최근 순위</button>
+      </div>
       <small>
-        {data?.date} {data?.frames.length ? minuteLabel(data.frames.at(-1)!.minute) : ''} · 최근 순위와 같은
+        {data?.date || (latest ? '' : date)} {data?.frames.length ? minuteLabel(data.frames.at(-1)!.minute) : ''} · 순위 집계 시각과 같은
         분의 양 시장 합산 거래대금 대비 비율입니다. 분모가 확인되지 않으면 순위 내 비중만 표시합니다.
       </small>
-      {!leaders.length && <p>{error || '첫 5분 순위 기록 대기'}</p>}
+      {!leaders.length && (
+        <p role="status">
+          {error || data?.warning || (loading ? '순위 조회 중…' : '해당 거래일에 저장된 5분 순위가 없습니다.')}
+        </p>
+      )}
       {leaders.slice(0, 5).map((x) => (
         <div className="ds-row" key={x.code}>
           <a data-stock-code={x.code} href={'/stock-flow?code=' + x.code}>
@@ -283,7 +298,6 @@ export default function DNA() {
       ) : (
         <Loading />
       )}
-      <Leaders />
     </main>
   );
 }
