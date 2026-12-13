@@ -278,7 +278,7 @@ function Flows() {
   return (
     <section className="ds-card ds-stack">
       <div className="ds-line">
-        <h2>스마트머니</h2>
+        <h2>스마트머니</h2><Link href="/smart-money">5일 순위 · 조건검색 ↗</Link>
         <small>{data?.date} · 순매수 억원</small>
       </div>
       <div className="ds-options">

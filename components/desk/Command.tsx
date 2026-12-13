@@ -11,7 +11,7 @@ export const mobileLinks: [string, string, IconName][] = [
   ['/ai-trading', 'AI 매매', 'activity'],
   ['/stock-flow', '종목', 'search'],
   ['/pulse', 'Pulse', 'layers'],
-  ['/dna','DNA','activity'],['/charts','차트','chart'],['/glance','요약','grid'],
+  ['/smart-money','조건검색','search'],['/dna','DNA','activity'],['/charts','차트','chart'],['/glance','요약','grid'],
   ['/atlas','지도','layers'],['/practice','모의','chart'],['/close','결산','book'],
   ['/monitor','관제','activity'],['/lab','실험실','chart'],['/compare','비교','layers'],
   ['/journal', '일지', 'book'],
@@ -199,6 +199,11 @@ export function Command({
           ),
         );
       } catch {}
+    const stockMatch = x.href.match(/^\/stock-flow\?code=(\d{6})(?:&q=|$)/);
+    if (stockMatch) {
+      window.dispatchEvent(new CustomEvent('balta-stock', { detail: stockMatch[1] }));
+      return;
+    }
     if (x.href.endsWith('.html')) location.assign(x.href);
     else if (location.pathname === x.href.split('?')[0] && x.href.includes('?')) location.assign(x.href);
     else router.push(x.href);

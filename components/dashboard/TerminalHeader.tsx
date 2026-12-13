@@ -47,6 +47,7 @@ const groups: NavigationGroup[] = [
   {id:'flow',label:'수급 분석',sections:[{links:[
     {href:'/flow',label:'시장 수급',icon:'activity'},
     {href:'/stock-flow',label:'종목 수급 분석',icon:'chart'},
+    {href:'/smart-money',label:'스마트머니 · 조건검색',icon:'search'},
     {href:'/investor-ranking',label:'투자자 매매 순위',icon:'table'},
   ]}]},
   {id:'stock',label:'종목 분석',sections:[

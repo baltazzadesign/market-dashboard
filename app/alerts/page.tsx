@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import {MoneyAlerts} from '@/components/desk/MoneyDetail';
 import Link from 'next/link';
 import { defaultRules, type Rules, type Notice, type SignalRule } from '@/lib/desk';
 import { useWatch, store, request } from '@/components/desk/Personal';
@@ -136,6 +137,7 @@ export default function Alerts() {
         <h1>알림센터</h1>
         <Link href="/mypage#watchlist">관심 종목 관리 ↗</Link>
       </div>
+      <MoneyAlerts/>
       <div className="ds-columns">
         <div className="ds-stack">
           <form
