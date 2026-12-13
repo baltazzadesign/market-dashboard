@@ -1,4 +1,5 @@
 'use client';
+import {MoneyDetail} from './MoneyDetail';
 import Link from 'next/link';
 import {useWatch} from './Personal'
 import { useEffect, useRef, useState } from 'react';
@@ -118,6 +119,7 @@ function Sheet({ code }: { code: string }) {
           {data?.market} {code}
         </small>
       </div>
+      <MoneyDetail code={code} bars={data?.rows ?? []}/>
       {loading ? (
         <div className="br-skeleton" role="status">
           주가와 수급 조회 중
@@ -210,8 +212,8 @@ export function StockDrawer() {
   const index=rows.findIndex(x=>x.code===code)
   function shift(d:number){if(rows.length)set(rows[(Math.max(0,index)+d+rows.length)%rows.length].code)}
   return (
-    <Modal title="종목 상세" open={!!code} onClose={() => set('')} className="br-drawer ds-sheet">
-      {code && <div onTouchStart={e=>{start.current=[e.touches[0].clientX,e.touches[0].clientY]}} onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current[0],dy=e.changedTouches[0].clientY-start.current[1];if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy)&&index>=0&&rows.length>1)shift(dx<0?1:-1)}}>
+    <Modal title="종목 퀵뷰" open={!!code} onClose={() => set('')} className="br-drawer ds-sheet">
+      {code && <div className="ds-stack" onClick={e=>{if(e.target instanceof Element&&e.target.closest('a[href^="/"]')&&!e.ctrlKey&&!e.metaKey)set('')}} onTouchStart={e=>{start.current=[e.touches[0].clientX,e.touches[0].clientY]}} onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current[0],dy=e.changedTouches[0].clientY-start.current[1];if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy)&&index>=0&&rows.length>1)shift(dx<0?1:-1)}}>
       {index>=0&&rows.length>1&&<div className="ds ds-line"><button onClick={()=>shift(-1)}>‹ 이전</button><small>관심종목 {index+1} / {rows.length}</small><button onClick={()=>shift(1)}>다음 ›</button></div>}
       <Sheet key={code} code={code} /></div>}
     </Modal>

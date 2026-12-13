@@ -236,7 +236,7 @@ export function Watch() {
             const bars = feed.data?.items.find((t) => t.code === s.code)?.bars ?? [],
               b = bars.at(-1);
             return (
-              <Link href={'/stock-flow?code=' + s.code} key={s.code} className="ds-row">
+              <Link data-stock-code={s.code} href={'/stock-flow?code=' + s.code} key={s.code} className="ds-row">
                 <strong>
                   {s.name} <small>{s.code}</small>
                 </strong>
