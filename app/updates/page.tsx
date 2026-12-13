@@ -1,6 +1,12 @@
+import { Releases } from '@/components/suite/Releases';
 import Link from 'next/link';
 import { Icon, type IconName } from '@/components/dashboard/Icon';
 const features: [IconName, string, string, string][] = [
+  ['activity','시장 관제실','시장 위험도와 당일 유사 구간 해설, 선물 비교, 업종 재생, 블랙박스를 한곳에서 봅니다.','/command'],
+  ['chart','종목 종합 분석','수급·재무·공매도·대차잔고와 주체별 추정 단가를 확인하세요.','/equity'],
+  ['calendar','경제 이벤트','2027년 금리 회의와 CPI, 만기 예상일, 내가 등록한 실적 일정을 모아 봅니다.','/events'],
+  ['search','조건검색 확장','수급 결과에 가격·거래량 조건을 더하고 수급 신규 편입 기기 푸시를 설정할 수 있습니다.','/smart-money'],
+  ['lab','5개 전략 자동 비교','같은 필터의 전략별 성과와 기간별 결과, 손실 패턴을 비교합니다.','/lab'],
   ['activity','시장 DNA','대형·중형·소형주 등락을 비교하고, 같은 장세 이후 양 지수의 1~5거래일 수익률과 종목별 수급 근거를 확인하세요.','/dna'],
   ['settings','대시보드 직접 배치','대시보드 편집에서 화면 배치를 열고, 이동 손잡이와 너비 조절로 카드를 정리하세요.','/'],
   ['chart','멀티차트','종목명으로 검색하고 2·4·6분할 구성을 장전·장중·장마감별로 저장하세요.','/charts'],
@@ -36,13 +42,15 @@ const features: [IconName, string, string, string][] = [
     '/alerts',
   ],
 ];
+const release=process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,8);
 export default function Updates() {
   return (
     <main className="ds ds-page">
       <div>
-        <small>2026.12.13　/　BALTATOOL</small>
+        <small>BALTATOOL　/　{release?'배포 '+release:'개발 버전'}</small>
         <h1>업데이트 내역</h1>
       </div>
+      <Releases />
       <div className="ds-grid">
         {features.map(([icon, title, detail, url]) => (
           <Link className="ds-card ds-stack br-feature" href={url} key={title}>

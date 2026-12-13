@@ -395,7 +395,7 @@ export default function Monitor() {
     date ? 0 : 60000,
   );
   return (
-    <main className="ds ds-page">
+    <main className="ds ds-page"><Link href="/command">위험도 · 동기화 차트 · 블랙박스 ↗</Link>
       <div className="ds-line">
         <div>
           <small>MARKET MONITOR</small>

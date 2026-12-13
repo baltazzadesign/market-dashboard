@@ -29,6 +29,7 @@ const groups: NavigationGroup[] = [
   { id: 'market', label: '시장 분석', sections: [
     {title:'시장 흐름',links:[
       {href:'/glance',label:'한눈에 보기',icon:'grid'},
+      {href:'/command',label:'시장 관제실 · 위험도',icon:'activity'},
       {href:'/monitor',label:'시장 관제',icon:'radar'},
       {href:'/dna',label:'시장 DNA',icon:'activity'},
       {href:'/atlas',label:'시장 지도 · 스마트머니',icon:'layers'},
@@ -36,6 +37,7 @@ const groups: NavigationGroup[] = [
       {href:'/pulse',label:'Market Pulse',icon:'activity'},
     ]},
     {title:'장전부터 복기까지',links:[
+      {href:'/events',label:'경제 이벤트',icon:'calendar'},
       {href:'/premarket',label:'장전 체크',icon:'check'},
       {href:'/briefing',label:'시장 브리핑',icon:'book'},
       {href:'/close',label:'BALTA DAILY',icon:'book'},
@@ -52,6 +54,7 @@ const groups: NavigationGroup[] = [
   ]}]},
   {id:'stock',label:'종목 분석',sections:[
     {title:'차트 · 기업',links:[
+      {href:'/equity',label:'종목 종합 분석',icon:'search'},
       {href:'/charts',label:'멀티차트',icon:'chart'},
       {href:'/compare',label:'종목 비교',icon:'compare'},
       {href:'/cash-flow',label:'기업 현금흐름',icon:'chart'},

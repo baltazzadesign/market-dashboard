@@ -1,4 +1,5 @@
 'use client';
+import {Usage} from '@/components/suite/Usage';
 import { useState, useEffect } from 'react';
 import { formatNumber as n, minuteLabel } from '@/lib/balta-model';
 import { useTerminalData } from '@/components/dashboard/useTerminalData';
@@ -44,6 +45,7 @@ export default function System() {
         </div>
         <button onClick={refresh}>다시 확인</button>
       </div>
+      <Usage samples={data.capacity}/>
       {latest && (
         <section className="ds-card ds-stack">
           <div className="ds-line">

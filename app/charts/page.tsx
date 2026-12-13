@@ -135,7 +135,7 @@ export default function Charts() {
     if (location.search) window.history.replaceState(null, '', '/charts');
   }
   return (
-    <main className="ds ds-page ds-stack dn-charts">
+    <main className="ds ds-page ds-stack dn-charts"><div className="ds-options"><a href="/command?view=chart">선물·지수 동기화와 드로잉 ↗</a><button onClick={()=>window.open(location.href,'_blank','popup,width=1240,height=880,noopener')}>멀티차트 새 창 ↗</button></div>
       <div className="ds-line">
         <div>
           <small>BALTA　/　CHARTS</small>

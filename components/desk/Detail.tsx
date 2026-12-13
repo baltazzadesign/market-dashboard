@@ -1,4 +1,5 @@
 'use client';
+import {LiveMoney} from '../suite/LiveMoney';
 import {MoneyDetail} from './MoneyDetail';
 import Link from 'next/link';
 import {useWatch} from './Personal'
@@ -119,6 +120,8 @@ function Sheet({ code }: { code: string }) {
           {data?.market} {code}
         </small>
       </div>
+      <div className="ds-line"><Link href={'/equity?code='+code}>종목 종합 분석 · 공매도 · 대차 ↗</Link></div>
+      <LiveMoney code={code}/>
       <MoneyDetail code={code} bars={data?.rows ?? []}/>
       {loading ? (
         <div className="br-skeleton" role="status">

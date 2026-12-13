@@ -80,6 +80,8 @@ export async function assessSymbol(
     fresh: pulse?.date === date && fresh(pulse.time) && timeToMinute(pulse.time) >= 540,
   };
   const result = assess(bars, f, market, now.minute);
+  const contiguous=bars.length>=5&&bars.slice(-5).every((b,i)=>b.minute===now.minute-5+i);
+  const paused=live&&(!contiguous||!market.fresh||!fresh(ticks[0]?.stck_cntg_hour)||!fresh(book[0]?.aspr_acpt_hour));
   const current = kstParts();
   const active = live && current.date === date && current.minute === now.minute;
   return response({
@@ -92,6 +94,7 @@ export async function assessSymbol(
     estimated: !!estimate,
     market,
     ...result,
+    ...(paused?{candidate:false,reference:null,blocked:"시장·분봉·체결·호가 지연 또는 누락"}:{}),
     ...(!active
       ? {
           candidate: false,
