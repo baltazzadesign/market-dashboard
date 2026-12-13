@@ -104,6 +104,7 @@ export function evaluate(
   };
 }
 export function pushNow(r:Rules,notice:Notice,minute:number){
+ if(!r.enabled)return false
  const at=minuteLabel(minute),q=r.quiet
  if(q&&(q.start===q.end||(q.start<q.end?at>=q.start&&at<q.end:at>=q.start||at<q.end)))return false
  if(r.priority==='price')return /-\d{6}(above|below)\d+$/.test(notice.id)

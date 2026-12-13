@@ -75,7 +75,10 @@ test('five days of flows need five sessions, while five returns still need a pri
 });
 test('the oldest day in the 30-session defense window counts only with its previous close', () => {
   const sample = Array.from({ length: 32 }, (_, i) => ({
-    ...history[0], d: String(i), k: 200 - 3 * i, connected: i > 0,
+    ...history[0],
+    d: String(i),
+    k: 200 - 3 * i,
+    connected: i > 0,
   }));
   const prices: Observation[] = sample.map((d) => [d.d, '005930', '삼성전자', 'kospi', 100, 0, 0]);
   assert.equal(stockStudy(sample, prices)[0].sample, 30);
@@ -143,12 +146,23 @@ test('journal counts closed trades only and does not assume a missing future clo
   assert.equal(journalStudy([{ ...t, closed: dates[5] }], bars, history).trades[0].early, null);
 });
 test('priority and overnight quiet hours filter only eligible outbound notifications', () => {
-  const r = { ...defaultRules, priority: 'price' as const, quiet: { start: '22:00', end: '09:30' } };
-  const item = { id: '2026-12-11-560-005930above90000', stamp: '', title: '', href: '/stock-flow?code=005930' };
+  const r = {
+    ...defaultRules,
+    enabled: true,
+    priority: 'price' as const,
+    quiet: { start: '22:00', end: '09:30' },
+  };
+  const item = {
+    id: '2026-12-11-560-005930above90000',
+    stamp: '',
+    title: '',
+    href: '/stock-flow?code=005930',
+  };
   assert.ok(validRules(r));
   assert.equal(validRules({ ...r, quiet: { ...r.quiet, start: '25:00' } }), false);
   assert.equal(pushNow(r, item, 560), false);
   assert.equal(pushNow(r, item, 570), true);
+  assert.equal(pushNow({ ...r, enabled: false }, item, 570), false);
   assert.equal(pushNow(r, item, 1330), false);
   assert.equal(pushNow(r, { ...item, id: 'other' }, 600), false);
 });
@@ -189,4 +203,199 @@ test('saved screens apply each lower bound to frozen inputs, including zero and 
   const f = { ...baseFilter, foreign: 1, institution: 1, pension: 0, score: 8 };
   assert.equal(evaluateFilter(data, f).picks.length, 1);
   assert.equal(evaluateFilter(data, { ...f, score: 9 }).picks.length, 0);
+});
+
+import {
+  capGroups,
+  breadthShift,
+  regimePath,
+  signalStats,
+  signalAsOf,
+  lossProfile,
+} from '../lib/desk-insights';
+import { columns, resizeCard, moveCard } from '../lib/desk-layout';
+import { dueWindows } from '../lib/market-dna';
+
+test('capitalization groups distinguish a narrow gain from high turnover', () => {
+  const groups = [0.8, 2, -1, 0].map((change, i) => ({
+    code: '000' + (i + 1),
+    change,
+    turnoverRaw: [100, 75, 15, 8][i],
+  }));
+  assert.deepEqual(capGroups(groups.reverse()), {
+    large: 2,
+    mid: -1,
+    small: 0,
+    gap: 2.5,
+    narrow: true,
+    share: 75,
+  });
+  assert.equal(capGroups(groups.slice(1)), null);
+  assert.equal(capGroups(groups.map((x) => ({ ...x, change: 1 })))?.narrow, false);
+  assert.equal(capGroups(groups.map((x) => ({ ...x, turnoverRaw: 0 })))?.share, null);
+});
+test('deterioration only compares verified and consecutive observations', () => {
+  const before = history[0],
+    now = { ...history[1], share: 10, flow: -10, change: 1 };
+  assert.deepEqual(breadthShift(now, before), { share: -10, flow: -9, fading: true });
+  assert.equal(breadthShift({ ...now, connected: false }, before).fading, false);
+  assert.equal(breadthShift(now, { ...before, flow: null }).fading, false);
+});
+test('history path censors outcomes after selection and stops across a gap', () => {
+  const full = regimePath(history, 5, 'k');
+  assert.deepEqual(
+    full.points.map((p) => p.count),
+    [5, 4, 3, 2, 1],
+  );
+  assert.equal(full.points[4].avg, history[0].week);
+  assert.equal(regimePath(history, 5, 'q').points[4].avg, 0);
+  assert.deepEqual(
+    regimePath(history, 2, 'k').points.map((p) => p.count),
+    [2, 1, 0, 0, 0],
+  );
+  assert.equal(
+    regimePath(
+      history.map((x, i) => (i === 3 ? { ...x, connected: false } : x)),
+      5,
+      'k',
+    ).points[4].avg,
+    null,
+  );
+  assert.equal(regimePath(history, 0, 'k').points[0].up, null);
+});
+test('stock evidence stops at selected date and distinguishes zero and missing observations', () => {
+  const sheet = stockStudy(history.slice(0, 5), bars)[0];
+  assert.equal(sheet.series.at(-1)?.date, dates[4]);
+  assert.equal(sheet.buyDays, 5);
+  const clipped = stockStudy(
+    history,
+    bars.filter((o) => o[0] !== dates[3]),
+  )[0];
+  assert.equal(clipped.series[2].price, null);
+  assert.equal(clipped.buyDays, null);
+});
+test('audit denominators, minute boundary, and the final eligible close', () => {
+  const a = {
+    code: '005930',
+    trade_date: dates[0],
+    minute: 925,
+    price: 100,
+    p5: 101,
+    p15: null,
+    p30: null,
+    p60: null,
+  };
+  const result = signalStats([a, { ...a, minute: 926, p5: null }, { ...a, minute: 600, p5: null }]);
+  assert.deepEqual(
+    result.map((x) => x.eligible),
+    [2, 1, 1, 1],
+  );
+  assert.equal(result[0].win, 100);
+  assert.equal(result[0].count, 1);
+  assert.equal(result[1].win, null);
+  assert.equal(signalAsOf(a, 5, 929), null);
+  assert.equal(signalAsOf(a, 5, 930), result[0].avg);
+  assert.equal(signalAsOf({ ...a, minute: 926 }, 5, 931), null);
+});
+test('job queries and retry window match for every regular session minute', () => {
+  for (let time = 540; time <= 960; time++) {
+    const windows = dueWindows(time);
+    for (const h of [5, 15, 30, 60]) {
+      const range = windows.find((w) => w.h === h);
+      for (let start = 540; start < 930; start++) {
+        const age = time - start - h;
+        assert.equal(
+          !!range && start >= range.from && start <= range.to,
+          start + h <= 930 && age >= 1 && age <= 29,
+        );
+      }
+    }
+  }
+});
+test('loss comparison excludes unknown features and outstanding outcomes', () => {
+  const groups = lossProfile([
+    { rate: -3, flags: [true] },
+    { rate: -2, flags: [null] },
+    { rate: null, flags: [true] },
+    { rate: 2, flags: [false] },
+  ]);
+  assert.equal(groups[0].gap, 100);
+  assert.equal(groups[0].yes.n, 1);
+  assert.equal(groups[0].no.n, 1);
+  assert.equal(lossProfile([{ rate: 3, flags: [true] }])[0].gap, null);
+});
+test('inline edit changes a draft only and survives layout normalization', () => {
+  const original = layoutOf();
+  const result = layoutOf(resizeCard(moveCard(original, 'stats', 'charts'), 'stats', 6));
+  assert.deepEqual(result.order.slice(0, 2), ['charts', 'stats']);
+  assert.equal(columns(original, 'stats'), 12);
+  assert.equal(columns(result, 'stats'), 6);
+  assert.ok(result.half.includes('stats'));
+  assert.equal(resizeCard(result, 'stats', 3), result);
+  assert.ok(!resizeCard(result, 'stats', 8).half.includes('stats'));
+});
+
+import { leaderSummary } from '../lib/market-dna';
+import { settle } from '../lib/desk-audit';
+import { kstParts } from '../lib/balta-model';
+test('DNA transfer includes the latest five and five changes without complete intraday tapes', () => {
+  const frames = Array.from({ length: 78 }, (_, i) => ({
+    minute: 545 + 5 * i,
+    stocks: Array.from({ length: 30 }, (_, k) => ({
+      name: 'stock ' + (i + k),
+      code: String(100000 + i + k),
+      rate: 1,
+      volume: 1000,
+      turnover: 1e8,
+      strength: 100,
+    })),
+  }));
+  const summary = leaderSummary(dates[0], frames, 100);
+  assert.equal(summary.minute, 930);
+  assert.equal(summary.top.length, 5);
+  assert.equal(summary.share, 5);
+  assert.equal(summary.changes.length, 5);
+  assert.equal(summary.changes[0].enter[0], 'stock 81');
+  assert.ok(JSON.stringify(summary).length < JSON.stringify(frames).length / 50);
+  assert.equal(leaderSummary(dates[0], frames, null).share, null);
+  assert.equal(leaderSummary(dates[0], [], null).minute, null);
+});
+
+test('screen-only close settlement reuses the observed tape and updates the correct owner', async (t) => {
+  const before = process.env;
+  process.env = { ...before, SUPABASE_URL: 'http://localhost:1', SUPABASE_SERVICE_ROLE_KEY: 'stub' };
+  t.after(() => {
+    process.env = before;
+  });
+  const date = kstParts().date;
+  const requests: { path: string; method: string; body: unknown }[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    requests.push({
+      path: url,
+      method: init.method!,
+      body: init.body ? JSON.parse(String(init.body)) : null,
+    });
+    return Response.json([
+      {
+        member_id: 'test-owner',
+        code: '005930',
+        minute: 925,
+        trade_date: date,
+        price: 90,
+        p5: null,
+        p15: null,
+        p30: null,
+        p60: null,
+      },
+    ]);
+  });
+  const tape = {
+    bars: [{ minute: 930, open: 98, close: 100, high: 102, low: 96, volume: 1000, amount: null }],
+  };
+  await settle({ date, minute: 932 }, new Map([['005930', tape]]), 0);
+  assert.equal(requests.length, 2);
+  assert.ok(requests[0].path.includes('and(p5.is.null,minute.gte.898,minute.lte.925)'));
+  assert.equal(requests[1].method, 'PATCH');
+  assert.ok(requests[1].path.endsWith('member_id=eq.test-owner&minute=eq.925&code=eq.005930'));
+  assert.deepEqual(requests[1].body, { p5: 100 });
 });

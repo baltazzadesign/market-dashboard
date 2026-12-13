@@ -134,6 +134,19 @@ export function stockStudy(days: Session[], obs: Observation[]) {
         rs5,
         move,
         accumulation,
+        series: consecutive
+          ? recent.map((d, idx) => {
+              const o = five[idx];
+              return {
+                date: d.d,
+                price: o?.[4] ?? null,
+                foreign: o?.[5] ?? null,
+                institution: o?.[6] ?? null,
+              };
+            })
+          : [],
+        buyDays: consecutive && net.length === 5 ? net.filter((x) => x > 0).length : null,
+        range: consecutive && prices.length === 5 ? rate(Math.max(...prices), Math.min(...prices)) : null,
         buying: consecutive && net.length === 5 ? buying : null,
         defense: mean(downturns),
         sample: downturns.length,
@@ -165,6 +178,20 @@ export function rotations(frames: Frame[]) {
     return enter.length ? [{ minute: b.minute, enter, leave }] : [];
   });
 }
+export function leaderSummary(date: string, frames: Frame[], total: number | null) {
+  const top = dominance(frames, total).slice(0, 5);
+  const share =
+    top.length === 5 && top.every((x) => known(x.market)) ? top.reduce((sum, x) => sum + x.market!, 0) : null;
+  const changes = rotations(frames)
+    .slice(-5)
+    .reverse()
+    .map((x) => ({
+      minute: x.minute,
+      enter: x.enter.map((s) => s.name),
+      leave: x.leave.map((s) => s.name),
+    }));
+  return { date, minute: frames.at(-1)?.minute ?? null, top, share, changes };
+}
 export const horizons = [5, 15, 30, 60] as const;
 export type Audit = {
   trade_date: string;
@@ -176,6 +203,14 @@ export type Audit = {
   p30: number | null;
   p60: number | null;
 };
+// The latest tape contains up to 30 bars, including the forming minute.
+export function dueWindows(minute: number) {
+  return horizons.flatMap((h) => {
+    const from = Math.max(540, minute - h - 29),
+      to = Math.min(930 - h, minute - h - 1);
+    return from <= to ? [{ h, from, to }] : [];
+  });
+}
 export function auditPatch(a: Audit, bars: { minute: number; close: number }[], now: number) {
   const update: Partial<Record<'p5' | 'p15' | 'p30' | 'p60', number>> = {};
   for (const h of horizons) {
@@ -206,7 +241,8 @@ export function journalStudy(tickets: Ticket[], bars: Observation[], days: Sessi
       exit >= 0 && days[exit + 3] && days.slice(exit + 1, exit + 4).every((x) => x.connected)
         ? prices.get(t.code + days[exit + 3].d)
         : null;
-    const duration = (Date.parse(t.closed) - Date.parse(t.date)) / 86400000 + (t.closeMinute - t.minute) / 1440;
+    const duration =
+      (Date.parse(t.closed) - Date.parse(t.date)) / 86400000 + (t.closeMinute - t.minute) / 1440;
     return {
       pnl: (t.exit! - t.entry) * t.quantity,
       days: duration,

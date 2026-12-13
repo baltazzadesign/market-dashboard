@@ -1,7 +1,7 @@
-import {after} from 'next/server'
-import {settle,recordSignal} from '@/lib/desk-audit'
-import {measure} from '@/lib/measure'
-import {pushNow} from '@/lib/desk-signals'
+import { after } from 'next/server';
+import { settle, recordSignal } from '@/lib/desk-audit';
+import { measure } from '@/lib/measure';
+import { pushNow } from '@/lib/desk-signals';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db, output, failure } from '@/lib/member-store';
 import { readMarketDay } from '@/lib/balta-data';
@@ -18,39 +18,41 @@ export async function POST(request: Request) {
   const deny = () => output({ ok: false }, 403);
   const at = request.headers.get('x-balta-at') ?? '',
     proof = request.headers.get('x-balta-proof') ?? '';
-  if (
-    !/^\d{10}$/.test(at) ||
-    Math.abs(Date.now() / 1000 - Number(at)) > 55 ||
-    !/^[a-f0-9]{64}$/.test(proof)
-  )
+  if (!/^\d{10}$/.test(at) || Math.abs(Date.now() / 1000 - Number(at)) > 55 || !/^[a-f0-9]{64}$/.test(proof))
     return deny();
   try {
     const [{ config }] = await db<{ config: { secret: string } }[]>(
       'balta_dispatch?select=config&id=eq.scheduler',
     );
-    if (
-      !timingSafeEqual(createHmac('sha256', config.secret).update(at).digest(), Buffer.from(proof, 'hex'))
-    )
+    if (!timingSafeEqual(createHmac('sha256', config.secret).update(at).digest(), Buffer.from(proof, 'hex')))
       return deny();
     const now = kstParts(),
       { date, minute } = now;
     if (
       minute < 540 ||
-      minute > 931 ||
+      minute > 959 ||
       marketClosedReason(date, parseAdditionalHolidays(process.env.MARKET_HOLIDAYS))
     )
       return output({ ok: true });
     const lock = 'tick-' + date + '-' + minute;
     if (!(await db<unknown[]>('balta_dispatch', 'POST', { id: lock, config: {} }, 'ignore')).length)
       return output({ ok: true });
+    const tapes = new Map<string, Tape>();
+    let budget = 32;
+    after(async () => {
+      try {
+        await settle(now, tapes, budget);
+      } catch {
+        await measure('server');
+      }
+    });
+    // Post-close retries only settle missing marks. Do not evaluate or deliver alerts.
+    if (minute > 931) return output({ ok: true });
     const accounts = (
       await db<Item<Rules>[]>(
         'balta_desk?slot=eq.alerts&payload->>enabled=eq.true&select=member_id,payload,balta_members!inner(status)&balta_members.status=eq.active',
       )
-    ).filter((x) => validRules(x.payload));
-    const tapes = new Map<string,Tape>()
-    let budget=32
-    after(async()=>{try{await settle(now,tapes,budget)}catch{await measure('server')}})
+    ).filter((x) => validRules(x.payload) && x.payload.enabled);
     if (!accounts.length) return output({ ok: true });
     const [day, sector] = await Promise.all([
       readMarketDay(date).catch(() => []),
@@ -91,12 +93,19 @@ export async function POST(request: Request) {
           if (!fresh.length && old?.date === date && String(inbox.active) === String(old.active)) return;
           await save(id, 'inbox', inbox);
           updated++;
-          for(const item of rules.stocks){
-            const tape=tapes.get(item.code),latest=tape?.bars.at(-1)
-            if(item.ai&&tape?.candidate&&latest?.minute===minute-1&&fresh.some(n=>n.id.endsWith('-ai'+item.code)))await recordSignal(id,item.code,date,latest.minute,latest.close)
+          for (const item of rules.stocks) {
+            const tape = tapes.get(item.code),
+              latest = tape?.bars.at(-1);
+            if (
+              item.ai &&
+              tape?.candidate &&
+              latest?.minute === minute - 1 &&
+              fresh.some((n) => n.id.endsWith('-ai' + item.code))
+            )
+              await recordSignal(id, item.code, date, latest.minute, latest.close);
           }
-          const planned=fresh.filter(n=>pushNow(rules,n,minute))
-          if(planned.length)await deliver(id,planned.length);
+          const planned = fresh.filter((n) => pushNow(rules, n, minute));
+          if (planned.length) await deliver(id, planned.length);
         }),
       ).then((results) => {
         failed += results.filter((x) => x.status === 'rejected').length;

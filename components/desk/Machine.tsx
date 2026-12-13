@@ -1,12 +1,105 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useTerminalData } from '../dashboard/useTerminalData';
 import { rotation, type SectorFrame } from '@/lib/atlas';
 import { radarEvents, type Frame } from '@/lib/radar';
-import { indexReview, horizons } from '@/lib/market-dna';
+import { signalAsOf } from '@/lib/desk-insights';
+import { indexReview, horizons, type Audit } from '@/lib/market-dna';
 import { formatNumber as n, minuteLabel, timeToMinute, type MarketRow } from '@/lib/balta-model';
 
-export function Machine({ date, minute, rows }: { date: string; minute: number; rows: MarketRow[] }) {
+function PersonalSignals({
+  date,
+  minute,
+  jump,
+}: {
+  date: string;
+  minute: number;
+  jump: (m: number) => void;
+}) {
+  const [open, set] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('audit') === '1') set(true);
+  }, []);
+  const { data, loading, error } = useTerminalData<{ items: Audit[] }>(
+    open ? '/api/desk/dna?view=signals&date=' + date : null,
+    0,
+  );
+  const rows = data?.items.filter((x) => x.trade_date === date && x.minute <= minute) ?? [];
+  return (
+    <div className="ds-stack dn-private">
+      <div className="ds-line">
+        <h3>내 AI 매매 신호</h3>
+        <button aria-expanded={open} onClick={() => set(!open)}>
+          {open ? '접기' : '신호 불러오기'}
+        </button>
+      </div>
+      {open &&
+        (error ? (
+          <p role="alert">{error}</p>
+        ) : loading ? (
+          <small>확인 중…</small>
+        ) : !rows.length ? (
+          <small>선택 시각까지 내 신호가 없습니다.</small>
+        ) : (
+          <>
+            <small>
+              신호 시각을 누르면 해당 분으로 돌아갑니다. 이후 수익률은 재생 시각에 맞춰 공개됩니다.
+            </small>
+            <div className="ax-scroll">
+              <table className="ax-flows">
+                <thead>
+                  <tr>
+                    <th>시각 · 종목</th>
+                    <th>기준가</th>
+                    {horizons.map((h) => (
+                      <th key={h}>+{h}분</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.minute + row.code}>
+                      <th>
+                        <button onClick={() => jump(row.minute)}>
+                          {minuteLabel(row.minute)}　{row.code}
+                        </button>
+                      </th>
+                      <td>{n(row.price)}원</td>
+                      {horizons.map((h) => {
+                        const mark = signalAsOf(row, h, minute);
+                        return (
+                          <td key={h}>
+                            {mark !== null
+                              ? n(mark, 2, true) + '%'
+                              : row.minute + h > 930
+                                ? '장 종료'
+                                : minute < row.minute + h
+                                  ? '대기'
+                                  : '—'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ))}
+    </div>
+  );
+}
+export function Machine({
+  date,
+  minute,
+  rows,
+  jump,
+}: {
+  date: string;
+  minute: number;
+  rows: MarketRow[];
+  jump: (m: number) => void;
+}) {
   const { data, error, loading } = useTerminalData<{ frames: SectorFrame[]; ranks: Frame[] }>(
     '/api/desk/atlas?replay=1&date=' + date,
     0,
@@ -36,20 +129,23 @@ export function Machine({ date, minute, rows }: { date: string; minute: number; 
           {[
             ['코스피', last.kospi],
             ['코스닥', last.kosdaq],
-            ['외국인', last.foreignFlow],
-            ['기관', last.instFlow],
-            ['개인', last.indivFlow],
-            ['상승 − 하락', last.diff],
+            ['외국인', last.flowSource === 'LIVE' ? last.foreignFlow : null],
+            ['기관', last.flowSource === 'LIVE' ? last.instFlow : null],
+            ['개인', last.flowSource === 'LIVE' ? last.indivFlow : null],
+            ['상승 − 하락', last.breadthSource === 'LIVE' ? last.diff : null],
           ].map(([label, v], i) => (
             <div key={label}>
               <small>
                 {label} · {last.time}
               </small>
-              <strong>{v == null ? '—' : n(+v, i < 2 ? 2 : 0, i >= 2) + (i >= 2 && i <= 4 ? '억' : '')}</strong>
+              <strong>
+                {v == null ? '—' : n(+v, i < 2 ? 2 : 0, i >= 2) + (i >= 2 && i <= 4 ? '억' : '')}
+              </strong>
             </div>
           ))}
         </div>
       )}
+      <PersonalSignals key={date} date={date} minute={minute} jump={jump} />
       <div className="dn-machine-grid">
         <div>
           <h3>거래대금　{rank ? minuteLabel(rank.minute) : ''}</h3>
@@ -97,9 +193,9 @@ export function Machine({ date, minute, rows }: { date: string; minute: number; 
       {available.length ? (
         available.map((x) => (
           <div className="ds-line" key={x.id}>
-            <span>
+            <button onClick={() => jump(x.minute)}>
               {x.time}　{x.label} · {x.message}
-            </span>
+            </button>
             <small>
               {indexReview(observed, x.minute)
                 .map((p) => (p == null ? '—' : n(p, 2, true) + '%'))
