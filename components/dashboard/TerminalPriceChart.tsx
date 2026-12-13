@@ -185,7 +185,7 @@ export default function TerminalPriceChart(props: {
       {market === 'kospi' || market === 'kosdaq' ? (
         <SpotPriceChart {...props} market={market} />
       ) : (
-        <FuturesPriceChart key={market} product={market} />
+        <FuturesPriceChart product={market} />
       )}
     </section>
   );
