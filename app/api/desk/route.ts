@@ -63,6 +63,8 @@ export async function POST(request: Request) {
     else if (kind === 'alerts' && validRules(value)) {
       const rules = {
         enabled: value.enabled,
+        priority:value.priority??'all',
+        quiet:value.quiet?{start:value.quiet.start,end:value.quiet.end}:undefined,
         flow: value.flow,
         delay: value.delay,
         pulse: value.pulse,

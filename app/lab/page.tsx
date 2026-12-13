@@ -8,6 +8,7 @@ import { regimeLabels } from '@/lib/balta-ai-regime';
 import { useTerminalData } from '@/components/dashboard/useTerminalData';
 import { formatNumber as n } from '@/lib/balta-model';
 import { Export } from '@/components/desk/Export';
+import {Scan,Compare,AuditTable} from '@/components/desk/ScoreLab'
 import Loading from '../loading';
 const pct = (v: number | null) => (v == null ? '—' : n(v, 2, true) + '%');
 function Results({ data }: { data: AiResearchPayload }) {
@@ -41,6 +42,7 @@ function Results({ data }: { data: AiResearchPayload }) {
     ' · ' +
     (f.dual ? '동반 순매수 · ' : '') +
     (f.minimum == null ? '' : '합산 ' + f.minimum + '억 이상 · ') +
+    (['foreign','institution','pension','score'] as const).map((key,i)=>f[key]!=null?['외인','기관','연기금','점수'][i]+' ≥ '+f[key]+' · ':'').join('')+
     '일 최대 ' +
     f.limit +
     '개 · 비용 ' +
@@ -105,6 +107,7 @@ function Results({ data }: { data: AiResearchPayload }) {
             </button>
           ))}
         </div>
+        <Scan value={f} edit={edit}/>
         <div className="br-filter">
           <label>
             평가 시점
@@ -242,6 +245,7 @@ function Results({ data }: { data: AiResearchPayload }) {
           확인된 {report.coverage}건을 사용하며 장중 저가와 비용은 반영하지 않습니다.
         </small>
       </section>
+      <Compare data={data} f={f} edit={edit}/>
       <section className="ds-card ds-stack">
         <div className="ds-line">
           <h2>개별 신호</h2>
@@ -315,6 +319,7 @@ export default function Lab() {
           {error} <button onClick={refresh}>다시 조회</button>
         </p>
       )}
+      <AuditTable/>
       {data && <Results data={data} />}
     </main>
   );

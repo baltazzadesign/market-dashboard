@@ -7,6 +7,7 @@ type Health = {
   day: string;
   now: string;
   release: string;
+  capacity:{day:string;db_bytes:number;logs_bytes:number}[]
   checks: { title: string; latest?: number; missing: number[]; received: number }[];
   edition?: string;
   industry?: string;
@@ -30,6 +31,8 @@ export default function System() {
       .reduce((s, x) => s + x.hits, 0);
   const count = sum('request'),
     cost = Number(budget[0]) + (count * Number(budget[1])) / 10000;
+  const latest=data.capacity?.[0],baseline=data.capacity?.at(-1)
+  const mb=latest?latest.db_bytes/1e6:0
   const errors = sum('server', data.release) + sum('browser', data.release) + sum('http', data.release);
   return (
     <main className="ds ds-page">
@@ -40,6 +43,14 @@ export default function System() {
         </div>
         <button onClick={refresh}>다시 확인</button>
       </div>
+      {latest&&<section className="ds-card ds-stack">
+       <div className="ds-line"><h2>DB 사용량</h2><small>{latest.day} · 일별 관측</small></div>
+       <strong>{n(mb,1)} MB / 500 MB　{n(mb/5,1)}%</strong>
+       <progress max="500" value={mb} aria-label="DB 사용량" style={{width:'100%',accentColor:mb>=400?'var(--up)':'var(--accent)'}}/>
+       {mb>=400&&<p role="alert">저장 용량이 무료 기준의 80%에 도달했습니다. 다음 수집 전에 사용량을 확인하세요.</p>}
+       <small>시장 기록 테이블 {n(latest.logs_bytes/1e6,1)} MB · {baseline&&baseline.day!==latest.day?baseline.day+' 이후 '+n((latest.db_bytes-baseline.db_bytes)/1e6,2,true)+' MB':'두 번째 기록부터 증감 표시'} · DB 크기 기준이며 파일 저장소와 전송량은 별도입니다.</small>
+       <details><summary>최근 30일 내역</summary>{data.capacity.map(x=><div className="ds-row" key={x.day}>{x.day}<b>{n(x.db_bytes/1e6,2)} MB</b></div>)}</details>
+      </section>}
       {error && <p role="alert">갱신 실패 · 직전 확인 결과입니다.</p>}
       <section className="ds-card ds-stack">
         <h2>수집 상태 · {data.day}</h2>

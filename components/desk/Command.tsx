@@ -11,6 +11,7 @@ export const mobileLinks: [string, string, IconName][] = [
   ['/ai-trading', 'AI 매매', 'activity'],
   ['/stock-flow', '종목', 'search'],
   ['/pulse', 'Pulse', 'layers'],
+  ['/dna','DNA','activity'],['/charts','차트','chart'],['/glance','요약','grid'],
   ['/atlas','지도','layers'],['/practice','모의','chart'],['/close','결산','book'],
   ['/monitor','관제','activity'],['/lab','실험실','chart'],['/compare','비교','layers'],
   ['/journal', '일지', 'book'],

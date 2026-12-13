@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     let day = now.minute < 540 ? moveDate(now.date, -1) : now.date;
     while (marketClosedReason(day, holidays)) day = moveDate(day, -1);
     const end = day === now.date ? Math.min(930, now.minute - 2) : 930;
-    const [minute, radar, industry, edition, metrics] = await Promise.all([
+    const [minute, radar, industry, edition, metrics,capacity] = await Promise.all([
       db<{ time: string }[]>(
         'logs?createdat=eq.' + day + '&time=gte.09:00&time=lte.15:30&select=time&order=time.asc',
       ),
@@ -39,6 +39,7 @@ export async function GET(req: Request) {
           now.date.slice(0, 8) +
           '01&order=day.desc&limit=1000',
       ),
+    db<{day:string;db_bytes:number;logs_bytes:number}[]>('balta_capacity?select=day,db_bytes,logs_bytes&order=day.desc&limit=30').catch(()=>[]),
     ]);
     function check(title: string, values: number[], start: number, step: number) {
       const observed = new Set(values),
@@ -67,7 +68,7 @@ export async function GET(req: Request) {
       day,
       release,
       checks,
-      metrics,
+      metrics,capacity,
       industry: industry[0]?.time,
       edition: edition[0]?.trade_date,
       now: now.clock,

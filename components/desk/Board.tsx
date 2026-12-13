@@ -1,12 +1,33 @@
 'use client';
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { useEffect, useState, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useDesk } from './Personal';
-import { panels, modes, preset, type Panel, type Layout } from '@/lib/desk';
+import { panels, modes, preset, layoutOf, type Panel, type Layout } from '@/lib/desk';
 import { mobileLinks } from './Command';
 import { Modal } from '../dashboard/Modal';
 import { Icon } from '../dashboard/Icon';
 export function LayoutButton() {
-  const { layout, save, ready, error } = useDesk();
+  const { layout, save, ready, error, owner } = useDesk();
+  const [slot, select] = useState('장전');
+  function workspace(write: boolean) {
+    if (!owner || !draft) return;
+    try {
+      const key = 'balta.layout.' + owner + '.' + slot;
+      if (write) {
+        localStorage.setItem(key, JSON.stringify(draft));
+        tell(slot + ' 배치를 이 기기에 저장했습니다.');
+        return;
+      }
+      const raw = localStorage.getItem(key);
+      if (!raw) {
+        tell('먼저 ' + slot + ' 배치를 기기에 저장하세요.');
+        return;
+      }
+      change(layoutOf(JSON.parse(raw)));
+      tell(slot + ' 배치를 불러왔습니다. 배치 저장을 눌러 적용하세요.');
+    } catch {
+      tell('이 기기의 저장 공간을 확인하세요.');
+    }
+  }
   const [draft, change] = useState<Layout | null>(null),
     [message, tell] = useState(''),
     [saving, busy] = useState(false);
@@ -56,6 +77,28 @@ export function LayoutButton() {
                 </button>
               ))}
             </div>
+            <h3>즐겨찾는 작업 화면</h3>
+            <div className="ds-options">
+              <select
+                aria-label="작업 시간대"
+                value={slot}
+                onChange={(e) => {
+                  select(e.target.value);
+                  tell('');
+                }}
+              >
+                {['장전', '장중', '장마감'].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+              <button disabled={!owner} onClick={() => workspace(true)}>
+                기기에 저장
+              </button>
+              <button disabled={!owner} onClick={() => workspace(false)}>
+                불러오기
+              </button>
+            </div>
+            {message && <small role="status">{message}</small>}
             <h3>카드 순서와 너비</h3>
             <small>끌어 놓거나 화살표로 이동하세요. 좁은 화면은 한 열로 표시됩니다.</small>
             <div>
@@ -83,9 +126,23 @@ export function LayoutButton() {
                     />
                     {panels[k]}
                   </label>
-                  <button onClick={() => toggle(k, 'half')} aria-pressed={draft.half.includes(k)}>
-                    {draft.half.includes(k) ? '반폭' : '전체'}
-                  </button>
+                  <select
+                    aria-label={panels[k] + ' 너비'}
+                    value={draft.widths?.[k] ?? (draft.half.includes(k) ? 6 : 12)}
+                    onChange={(e) => {
+                      const w = Number(e.target.value);
+                      change({
+                        ...draft,
+                        half: [...draft.half.filter((a) => a !== k), ...(w === 6 ? [k] : [])],
+                        widths: { ...draft.widths, [k]: w },
+                      });
+                    }}
+                  >
+                    <option value={4}>1/3</option>
+                    <option value={6}>반폭</option>
+                    <option value={8}>2/3</option>
+                    <option value={12}>전체</option>
+                  </select>
                   <button aria-label={panels[k] + ' 위로'} disabled={!i} onClick={() => move(k, i - 1)}>
                     ↑
                   </button>
@@ -122,7 +179,7 @@ export function LayoutButton() {
                 </select>
               ))}
             </div>
-            {(error || message) && <p role="alert">{error || message}</p>}
+            {error && <p role="alert">{error}</p>}
             <div className="ds-line ds-sticky">
               <button onClick={() => change(preset('기본'))}>초기화</button>
               <button
@@ -195,6 +252,7 @@ export function Board({ cards }: { cards: Record<Panel, ReactNode> }) {
             <section
               key={k}
               aria-label={panels[k]}
+              style={{ '--dn-cols': layout.widths?.[k] ?? (layout.half.includes(k) ? 6 : 12) } as CSSProperties}
               data-expanded={focus === k}
               className={'ds-slot ' + (layout.half.includes(k) ? 'ds-half' : '')}
             >

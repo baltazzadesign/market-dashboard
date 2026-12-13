@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { kstParts, formatNumber as n, minuteLabel, timeToMinute, moveDate } from '@/lib/balta-model';
 import { stats, type Ticket, unique } from '@/lib/desk';
+import {Habit} from '@/components/desk/ScoreLab'
 import {AfterTrade} from '@/components/desk/AfterTrade'
 import {Review} from '@/components/desk/Review'
 import { Modal } from '@/components/dashboard/Modal';
@@ -171,7 +172,7 @@ export default function Journal() {
           {all ? '월별로 보기' : '전체 기간'}
         </button>
       </div>
-      <Summary data={shown} />
+      <Summary data={shown} /><Habit tickets={shown}/>
       {!all&&!day&&<Review tickets={data} month={month}/>}
       <div className="ds-columns">
         <section className="ds-card ds-stack">

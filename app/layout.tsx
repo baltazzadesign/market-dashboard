@@ -6,6 +6,7 @@ import "./premium.css";
 import "./desk.css";
 import "./observatory.css";
 import "./atlas.css";
+import "./workbench.css";
 import PersonalProvider from "@/components/desk/Personal";
 import LiveInterface from '@/components/dashboard/LiveInterface';
 import { parseAdditionalHolidays } from '@/lib/market-calendar';

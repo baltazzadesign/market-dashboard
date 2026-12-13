@@ -13,6 +13,7 @@ export type Radar = {
   date: string;
   rows: MarketRow[];
   frames: Frame[];
+  marketEok?:number|null;
   sector: PulseSectorSnapshot | null;
   warning: string;
   phase: string;

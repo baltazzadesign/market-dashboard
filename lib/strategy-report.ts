@@ -19,6 +19,7 @@ export type Filter = {
   minimum: number | null;
   limit: number;
   fee: number;
+  foreign?:number|null; institution?:number|null; pension?:number|null; score?:number|null;
 };
 export const baseFilter: Filter = {
   strategy: 'FLOW_V1',
@@ -28,7 +29,7 @@ export const baseFilter: Filter = {
   dual: false,
   minimum: null,
   limit: 10,
-  fee: 0,
+  fee: 0,foreign:null,institution:null,pension:null,score:null,
 };
 export const labels: Record<AiStrategy, string> = {
   FLOW_V1: '기본 수급',
@@ -66,6 +67,7 @@ export function evaluateFilter(data: AiResearchPayload, f: Filter) {
         .filter(
           (p) =>
             (f.market === 'all' || p.market.toLowerCase() === f.market) &&
+            (['foreign','institution','pension','score'] as const).every(k=>f[k]==null||Number.isFinite(p[k])&&p[k]>=f[k]!)&&
             (!f.dual || (p.foreign > 0 && p.institution > 0)) &&
             (f.minimum === null ||
               (Number.isFinite(p.foreign) &&
@@ -100,6 +102,8 @@ export function evaluateFilter(data: AiResearchPayload, f: Filter) {
           return [
             {
               key,
+              flags:[Number.isFinite(p.foreign)&&Number.isFinite(p.institution)?p.foreign>0&&p.institution>0:null,Number.isFinite(p.pension)?p.pension<0:null,
+              [p.prior_foreign,p.prior_institution,p.foreign,p.institution].every(Number.isFinite)?p.foreign+p.institution<p.prior_foreign!+p.prior_institution!:null,p.market.toLowerCase()==='kosdaq'],
               date: s.trade_date,
               name: p.name,
               code: p.code,

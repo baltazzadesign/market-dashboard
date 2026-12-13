@@ -1,3 +1,7 @@
+import {after} from 'next/server'
+import {settle,recordSignal} from '@/lib/desk-audit'
+import {measure} from '@/lib/measure'
+import {pushNow} from '@/lib/desk-signals'
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db, output, failure } from '@/lib/member-store';
 import { readMarketDay } from '@/lib/balta-data';
@@ -44,6 +48,9 @@ export async function POST(request: Request) {
         'balta_desk?slot=eq.alerts&payload->>enabled=eq.true&select=member_id,payload,balta_members!inner(status)&balta_members.status=eq.active',
       )
     ).filter((x) => validRules(x.payload));
+    const tapes = new Map<string,Tape>()
+    let budget=32
+    after(async()=>{try{await settle(now,tapes,budget)}catch{await measure('server')}})
     if (!accounts.length) return output({ ok: true });
     const [day, sector] = await Promise.all([
       readMarketDay(date).catch(() => []),
@@ -54,10 +61,9 @@ export async function POST(request: Request) {
     const stocks = accounts
       .flatMap((x) => x.payload.stocks)
       .filter((s) => s.ai || s.volume > 0 || s.target > 0);
-    const codes = unique(stocks.map((s) => s.code)),
-      tapes = new Map<string, Tape>();
+    const codes = unique(stocks.map((s) => s.code));
     // Rotate a bounded number of jobs so subscription growth cannot exhaust the quote provider.
-    let budget = 32;
+
     const started = Date.now();
     for (let i = 0; i < codes.length && budget > 0; i++) {
       if (Date.now() - started > 27000) break;
@@ -85,7 +91,12 @@ export async function POST(request: Request) {
           if (!fresh.length && old?.date === date && String(inbox.active) === String(old.active)) return;
           await save(id, 'inbox', inbox);
           updated++;
-          if (fresh.length) await deliver(id, fresh.length);
+          for(const item of rules.stocks){
+            const tape=tapes.get(item.code),latest=tape?.bars.at(-1)
+            if(item.ai&&tape?.candidate&&latest?.minute===minute-1&&fresh.some(n=>n.id.endsWith('-ai'+item.code)))await recordSignal(id,item.code,date,latest.minute,latest.close)
+          }
+          const planned=fresh.filter(n=>pushNow(rules,n,minute))
+          if(planned.length)await deliver(id,planned.length);
         }),
       ).then((results) => {
         failed += results.filter((x) => x.status === 'rejected').length;

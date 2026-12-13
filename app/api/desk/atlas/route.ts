@@ -130,6 +130,10 @@ export async function GET(req: Request) {
     const q = new URL(req.url).searchParams,
       view = q.get('view'),
       now = kstParts();
+    if(view==='session'){
+      const closed=marketClosedReason(now.date,parseAdditionalHolidays(process.env.MARKET_HOLIDAYS))
+      return output({date:closed||now.minute<540?await lastClose():now.date})
+    }
     if (view === 'flows') return output(await flows());
     if (view === 'daily') {
       const all = await db<{ payload: Edition }[]>(
@@ -145,16 +149,18 @@ export async function GET(req: Request) {
     }
     const date = q.get('date') || '';
     if (!isValidDate(date) || date > now.date) throw new MemberError('기준일을 확인하세요.');
-    const [frames, latest] = await Promise.all([
+    const [frames, latest, ranks] = await Promise.all([
+
       db<SectorFrame[]>(
         'balta_sector_frames?trade_date=eq.' + date + '&select=market,time,sectors&order=time.asc',
       ),
       db<SectorFrame[]>('market_sector_daily?trade_date=eq.' + date + '&select=market,time,sectors'),
+      q.get('replay')==='1'?db<Frame[]>('balta_radar?trade_date=eq.'+date+'&select=minute,stocks&order=minute.asc'):undefined,
     ]);
     const unique = new Map(
       [...frames, ...latest].filter((x) => x.time <= '15:30').map((x) => [x.market + x.time, x]),
     );
-    return output({ frames: [...unique.values()] });
+    return output({ frames: [...unique.values()],ranks });
   } catch (e) {
     return failure(e);
   }
