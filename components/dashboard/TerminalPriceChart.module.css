@@ -5,23 +5,6 @@
 .toolActions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .toolActions select { margin-left: 0; }
 .plotArea { width: 100%; min-width: 0; }
-.futures { min-width: 0; }
-.contract { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 12px 0 8px; }
-.contract strong { color: #ebce90; font-size: 12px; }
-.contract span,.observed { color: #969789; font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
-.sessionStatus { display:flex; flex-wrap: wrap; justify-content: space-between; align-items:center; gap: 5px; font-size: 10px; color: #aaa99a; }
-.sessionStatus .live { color: #dfbe73; }
-.sessionStatus label { display:flex; gap: 6px; align-items:center; }
-.sessionStatus select { color:#d9c79d; background:#12150f; border:1px solid #4a3e28; border-radius:4px; padding:4px; font-size:10px; max-width:140px; }
-.metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 8px; border-top:1px solid #493b24; padding:12px 0 6px; margin:8px 0 0; }
-.metrics div {min-width:0;}
-.metrics dt {font-size:9px; color:#999f90; margin-bottom:3px;}
-.metrics dd {margin:0; font-size:11px; color:#dbd8c9; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;}
-.warning {border:1px solid #74582c; border-radius:4px; padding:8px; color:#d9bd84; font-size:11px; line-height:1.6;}
-.warning button {margin-left:6px; text-decoration:underline; color:#ecd498; background:none; border:0; cursor:pointer;}
-.notes {margin:6px 0; font-size:10px; color:#a6a28f; line-height:1.6;}
-.notes summary {cursor:pointer; color:#b7aa8d;}
-.notes p {margin:5px 0;}
 @media (max-width: 640px) {
   .panel.panel { min-height: 358px; }
   .markets.markets button { font-size:clamp(10px,2.95vw,12px); min-height:38px; padding-inline:2px; white-space: normal; }
@@ -41,6 +24,4 @@
   /* Main chart only: do not resize the separate expanded modal chart. */
   .plotArea :global(.terminal-candles) { height: 246px; }
   .plotArea :global(.terminal-price-empty) { min-height: 246px; }
-  .metrics {grid-template-columns:repeat(2,minmax(0,1fr));}
-  .contract {align-items:flex-start;}
 }

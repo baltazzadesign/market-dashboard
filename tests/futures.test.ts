@@ -78,3 +78,40 @@ test('integrated lines split at gaps, session changes and contract rollover',()=
  assert(plotBars([bars[0],{...bars[1],contract_code:'NEXT01'}],'1D')[1].breakBefore);
  assert(plotBars([bars[0],{...bars[1],session:'NIGHT'}],'1D')[1].breakBefore);
 });
+
+import { groupMinutes, chartWindow, barKey } from '../lib/futures-chart';
+import type { PlotBar } from '../lib/futures-model';
+
+const minute = (time:string, price:number):PlotBar => ({
+  time, timestamp:kstInstant('2026-09-22', time+':00'), session:'DAY', contract_code:'TEST01',
+  open:price, high:price+2, low:price-1, close:price+1, volume:10,
+});
+
+test('futures OHLCV respects minute boundaries, unknown volume and native 1m data',()=>{
+  const bars = [minute('09:03',101),minute('09:04',99),minute('09:05',100)];
+  assert.equal(groupMinutes(bars,1),bars);
+  const result = groupMinutes(bars,5);
+  assert.equal(result.length,2);
+  assert.deepEqual([result[0].open,result[0].high,result[0].low,result[0].close,result[0].volume],[101,103,98,100,20]);
+  assert.equal(bars[0].close,102);
+  assert.equal(groupMinutes([...bars,{...minute('09:06',100),volume:null,partial:true}],15)[0].volume,null);
+  assert.equal(groupMinutes(bars,3).length,1);
+});
+test('intraday buckets cannot bridge data gaps, contract or session changes, or midnight',()=>{
+  for (const next of [minute('09:02',103),{...minute('09:01',101),session:'NIGHT' as const},
+    {...minute('09:01',105),contract_code:'NEXT01'},{...minute('09:01',105),breakBefore:true}]) {
+    const result=groupMinutes([minute('09:00',101),next],5);
+    assert.equal(result.length,2);
+    assert.equal(result[1].breakBefore,true);
+  }
+  const night=groupMinutes([{...minute('23:59',99),session:'NIGHT'},
+    {...minute('00:00',100),session:'NIGHT',timestamp:kstInstant('2026-09-23','00:00:00')}],15);
+  assert.equal(night.length,2);
+  assert.equal(night[1].breakBefore,false);
+});
+test('futures viewport follows latest or holds a historical window across updates',()=>{
+  const bars=Array.from({length:45},(_,i)=>minute('09:'+String(i).padStart(2,'0'),100));
+  assert.deepEqual(chartWindow(bars,180,{}),{start:15,end:45,count:30});
+  assert.deepEqual(chartWindow(bars,180,{end:barKey(bars[32]),count:20}),{start:13,end:33,count:20});
+  assert.deepEqual(chartWindow(bars,180,{count:Infinity}),{start:0,end:45,count:45});
+});
