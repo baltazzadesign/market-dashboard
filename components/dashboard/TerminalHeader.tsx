@@ -1,4 +1,5 @@
 "use client";
+import { FestivalScene, FestivalPin } from '../desk/Festival';
 import {WorkTools,ToolSettings} from '../desk/WorkTools'
 import {Studio,DisplayTools} from '../desk/Studio'
 import {StockDrawer} from '../desk/Detail'
@@ -196,7 +197,7 @@ export default function TerminalHeader() {
     <Visit/><StockDrawer/><Studio/><WorkTools/>
     <header className={'terminal-header ' + styles.header}>
       <div className={'terminal-header-inner ' + styles.frame}>
-        <Link href="/" className="terminal-brand-link" aria-label="발타툴 대시보드" onClick={closeNavigation}><Brand /></Link>
+        <Link href="/" className="terminal-brand-link" aria-label="발타툴 대시보드" onClick={closeNavigation}><Brand /><FestivalPin /></Link>
         <nav ref={navRef} className={styles.navigation} aria-label="주요 메뉴">
           {pageLink(quickLinks[0])}
           {groups.map(group => <div key={group.id} className={styles.group}>
@@ -234,6 +235,7 @@ export default function TerminalHeader() {
       <MarketSessionStrip/>
       <WeatherWidget settingsOpen={weatherSettingsOpen} onOpenSettings={()=>{setExpanded(null);setWeatherSettingsOpen(true);}} onCloseSettings={()=>setWeatherSettingsOpen(false)}/>
     </div>
+    <FestivalScene />
     <Modal open={menu !== null} onClose={() => setMenu(null)} title={menu === 'all' ? '전체 메뉴' : '프로필 및 설정'} className={styles.menuDialog+' ds-sheet'}>
       <div className={styles.menuContent}>
         {menu === 'all' && <>

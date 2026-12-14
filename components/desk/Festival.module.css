@@ -1,0 +1,145 @@
+/* Scene and settings preview share the same art and respond to their own width. */
+.frame, .preview, .pin, .sides {
+  pointer-events: none;
+  user-select: none;
+}
+.frame, .preview {
+  container-type: inline-size;
+  min-width: 0;
+}
+.frame { width: var(--page-width); margin: 3px auto 0; }
+.scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: clamp(62px, 10cqi, 96px);
+  border: 1px solid color-mix(in srgb, var(--br-trim) 50%, transparent);
+  border-radius: 13px;
+  background: radial-gradient(ellipse at 50% 130%, var(--br-glow), transparent 74%), var(--br-sky);
+  color: var(--br-trim);
+}
+.hills, .left, .right, .lights, .specks {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.left, .right { width: 29%; }
+.left { right: auto; }
+.right { left: auto; }
+.greeting {
+  position: relative;
+  color: #ffe8ac;
+  font: italic 600 clamp(11px, 4.25cqi, 32px)/1.2 Georgia, 'Times New Roman', serif;
+  letter-spacing: .015em;
+  text-shadow: 0 2px 6px #0007;
+  white-space: nowrap;
+}
+:is([data-season='설날'], [data-season='추석']) .greeting {
+  font: 700 clamp(9px, 3.45cqi, 25px)/1.4 Batang, 'Malgun Gothic', serif;
+  letter-spacing: .03em;
+}
+.lights {
+  height: 18px;
+  background: radial-gradient(circle at 14px 2px, #fff8ce 1px, #ffd978 2px, #f9b6404d 3px, transparent 10px) 0 0/44px 100%;
+  mask-image: linear-gradient(to right, black, transparent 39% 61%, black);
+}
+[data-season='크리스마스'] .lights {
+  background:
+    radial-gradient(circle at 10px 3px, white 1px, #ffd465 3px, #ffbf4344 4px, transparent 11px) 0 0/96px 100%,
+    radial-gradient(circle at 34px 5px, #ffddaf 1px, #ff5f56 3px, #ff493544 4px, transparent 11px) 0 0/96px 100%,
+    radial-gradient(circle at 58px 3px, white 1px, #9be9ff 3px, #99ddff44 4px, transparent 11px) 0 0/96px 100%,
+    radial-gradient(circle at 82px 4px, white 1px, #4fe5a4 3px, #48dc8f44 4px, transparent 11px) 0 0/96px 100%;
+}
+.specks {
+  top: -112px;
+  height: calc(100% + 112px);
+  opacity: .8;
+  background:
+    radial-gradient(circle at 12% 18%, var(--br-flake) 1.7px, transparent 2.3px),
+    radial-gradient(circle at 86% 56%, var(--br-flake) 1.2px, transparent 2px),
+    radial-gradient(circle at 48% 79%, var(--br-flake) 1px, transparent 1.6px),
+    radial-gradient(circle at 35% 42%, var(--br-flake) .7px, transparent 1.4px);
+  background-size: 97px 112px;
+}
+.scene .specks { mask-image: linear-gradient(to right, black 22%, #0002 43% 57%, black 78%); }
+:global(.terminal-brand-link):has(.pin) { position: relative; }
+.pin {
+  position: absolute;
+  top: -9px;
+  left: -8px;
+  width: 29px;
+  height: 29px;
+  overflow: visible;
+}
+:global(html[data-festival='크리스마스']) .pin { width: 35px; height: 35px; top: -12px; }
+.sides {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.rail {
+  position: relative;
+  overflow: hidden;
+  width: clamp(8px, calc((100% - 1440px)/2 - 10px), 156px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--br-glow) 26%, transparent), transparent);
+}
+.rail:last-child { background-image: linear-gradient(-90deg, color-mix(in srgb, var(--br-glow) 26%, transparent), transparent); }
+.rail .specks {
+  opacity: .7;
+  background-size: 83px 112px, 57px 56px, 47px 112px, 103px 56px;
+  background-position: 0 0, 9px 14px, -19px -35px, 12px 0;
+}
+.rail:last-child .specks { background-position: -7px 51px, -3px 3px, -12px 0, 14px 23px; }
+:global(body:not(:has(.terminal-dashboard, .ds-page))) .sides { display: none; }
+.rail svg { position: absolute; bottom: 12%; width: 100%; }
+.rail:last-child svg { bottom: 36%; }
+@media (max-width: 1620px) {
+  .rail svg { display: none; }
+  .rail { width: 22px; }
+  .sides .rail .specks { background-size: 38px 112px; background-position: 0 0, -15px 10px, -8px 0, 0 -6px; }
+}
+@media (max-width: 1199px) { .rail { width: 13px; } }
+@media (max-width: 620px) {
+  .rail { width: 8px; }
+  .sides .rail .specks { background-size: 14px 112px; background-position: 0 0; }
+  .pin { width: 23px; height: 23px; top: -6px; left: -6px; }
+  :global(html[data-festival='크리스마스']) .pin { width: 29px; height: 29px; top: -9px; }
+}
+@container (max-width: 480px) {
+  .lights { opacity: .7; }
+  .scene { height: clamp(48px, 18cqi, 74px); }
+}
+@container (min-width: 880px) {
+  .greeting::before, .greeting::after {
+    content: '✦';
+    display: inline-block;
+    margin-inline: 1.5cqi;
+    font: 16px Georgia, serif;
+    vertical-align: middle;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-active='true'] .glint, [data-active='true'] .lights { animation: twinkle 2.8s ease-in-out infinite alternate; }
+  [data-active='true'] .burst { transform-box: fill-box; transform-origin: center; animation: flare 3.6s ease-out infinite; }
+  [data-active='true'] .right .burst { animation-delay: -1.5s; }
+  [data-active='true'] .specks { animation: fall 9s linear infinite; }
+  :global(html[data-motion='HIGH'][data-motion-paused='false']) .sides .specks { animation: fall 12s linear infinite; }
+  :global(html[data-motion='HIGH'][data-motion-paused='false']) .rail:last-child .specks { animation-duration: 8s; }
+}
+@keyframes fall { to { transform: translateY(112px); } }
+@keyframes twinkle { from { opacity: .65; } to { opacity: 1; } }
+@keyframes flare {
+  0%, 100% { opacity: .25; transform: scale(.48); }
+  30%, 70% { opacity: 1; transform: scale(1); }
+  95% { opacity: 0; transform: scale(1.04); }
+}
+:global(html[data-focus='true']) :is(.frame, .sides),
+:global(html[data-desk='집중']) :is(.frame, .sides),
+:global(body:has(.ds-screen)) :is(.frame, .sides) { display: none; }
+@media print { .frame, .pin, .sides, .preview { display: none; } }
