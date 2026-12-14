@@ -56,38 +56,60 @@ body:has(.ds-page, .terminal-dashboard) {
 }
 html[data-festival='크리스마스'] {
   --br-light: #1e72582f;
+  --br-sky: #05201e;
+  --br-glow: #16605a;
+  --br-trim: #d0f6ff;
+  --br-flake: #ecfaff;
+  --br-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%233bb48b' d='M16 3 7 14h4L5 21h5l-7 7h26l-7-7h5l-6-7h4Z'/%3E%3Cpath fill='%23ffdd86' d='m16 0 2 4 4 1-4 2 1 4-3-2-4 2 1-4-3-2 4-1Z'/%3E%3Ccircle fill='%23ff604c' cx='13' cy='18' r='2'/%3E%3Ccircle fill='%23ffdf8c' cx='20' cy='24' r='2'/%3E%3C/svg%3E");
 }
 html[data-festival='새해'] {
   --br-light: #b9794528;
+  --br-sky: #101329;
+  --br-glow: #49416d;
+  --br-trim: #ffd380;
+  --br-flake: #ffe394;
+  --br-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffcf71' d='M13 1 16 13 26 16 16 19 13 31 10 19 0 16 10 13Z M26 0l1 5 5 1-5 2-1 5-2-5-5-2 5-1Z'/%3E%3C/svg%3E");
 }
 html[data-festival='설날'] {
   --br-light: #a94e4723;
+  --br-sky: #351321;
+  --br-glow: #963636;
+  --br-trim: #ffc28a;
+  --br-flake: #ffb9b2;
+  --br-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f25c4c' d='M4 16Q4 3 16 3T28 16Z'/%3E%3Cpath fill='%235486cc' d='M4 16Q4 27 16 27T28 16Z'/%3E%3Cpath stroke='%23ffe2a0' stroke-width='3' d='M10 3h12M11 27h10m-5 0v5'/%3E%3C/svg%3E");
 }
 html[data-festival='추석'] {
   --br-light: #e8ba5f20;
+  --br-sky: #23192a;
+  --br-glow: #98512e;
+  --br-trim: #ffc270;
+  --br-flake: #ffb45d;
+  --br-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='15' r='13' fill='%23ffd375'/%3E%3Cpath fill='%23be5b32' d='M1 27 14 16 22 22 27 18 31 27Z'/%3E%3C/svg%3E");
 }
-.br-season {
-  display: none;
-}
-html[data-festival]:not([data-festival='기본']) .br-season {
-  display: block;
-  position: fixed;
-  right: 4vw;
-  top: 74px;
-  width: min(25vw, 320px);
-  pointer-events: none;
-  color: var(--accent);
-  opacity: 0.09;
-  z-index: 0;
-}
-.br-season > g {
-  display: none;
-}
-html[data-festival='크리스마스'] .br-season .winter,
-html[data-festival='새해'] .br-season .year,
-html[data-festival='설날'] .br-season .lunar,
-html[data-festival='추석'] .br-season .harvest {
-  display: block;
+@media screen {
+  html[data-festival]:not([data-festival='기본']):not([data-focus='true'], [data-desk='집중'])
+    .terminal-dashboard :is(header h1, .terminal-rank h2, .terminal-news h2, .terminal-indicators h2)::after {
+    content: '';
+    display: inline-block;
+    width: 1.12em;
+    height: 1.12em;
+    margin-inline-start: .36em;
+    background: var(--br-ornament) center / contain no-repeat;
+    vertical-align: -.14em;
+    pointer-events: none;
+  }
+  html[data-festival='크리스마스']:not([data-focus='true'], [data-desk='집중'])
+    .terminal-dashboard .terminal-stats-row > button::before {
+    content: '';
+    position: absolute;
+    inset: -1px 6% auto auto;
+    width: min(34%, 82px);
+    height: 8px;
+    pointer-events: none;
+    background: #d4efff;
+    clip-path: polygon(0 0, 100% 0, 94% 33%, 80% 47%, 72% 36%, 65% 74%, 53% 78%, 47% 50%, 38% 50%, 29% 97%, 20% 70%, 16% 42%, 6% 32%);
+    opacity: .86;
+  }
 }
 .ds-card {
   background-image: var(--balta-hover, none);

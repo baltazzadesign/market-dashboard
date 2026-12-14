@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { FestivalScene } from './Festival';
 import { seasons, themes, type Options } from '@/lib/desk-options';
 import { useDesk, type Stock } from './Personal';
 import { Modal } from '../dashboard/Modal';
@@ -46,6 +47,7 @@ export function DisplaySettings() {
           ))}
         </select>
       </label>
+      <FestivalScene preview />
       {supported ? (
         <label>
           터치 진동
