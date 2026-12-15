@@ -36,7 +36,13 @@ const flows = unstable_cache(
         ')',
     );
     const list = smartFlows(source, bars);
+    // Keep turnover and investor flows on the same trade date. Ranking is optional.
+    const [rank] = await db<Frame[]>('balta_radar?trade_date=eq.' + days[0].date +
+      '&select=minute,stocks&order=minute.desc&limit=1').catch(()=>[] as Frame[]);
+    const amounts=new Map(rank?.stocks?.map(r=>[r.code,r.turnover]));
     const pool = [
+      ...list.filter(x=>amounts.has(x.code)),
+      ...list.slice(-60),
       ...list.filter((x) => x.divergence),
       ...list.filter((x) => x.a > 0 && x.b > 0).slice(0, 60),
       ...list.filter((x) => x.pivot).slice(0, 60),
@@ -48,10 +54,11 @@ const flows = unstable_cache(
       date: days[0].date,
       days: source.length,
       coverage: list.filter((x) => x.rate != null).length,
-      rows: [...new Map(pool.map((x) => [x.code, x])).values()].sort((a, b) => b.sum - a.sum),
+      rankMinute: rank?.minute ?? null,
+      rows: [...new Map(pool.map((x) => [x.code, x])).values()].map(x=>({...x,turnover:amounts.get(x.code)??null})).sort((a, b) => b.sum - a.sum),
     };
   },
-  ['flow-lens-v1'],
+  ['flow-lens-v2'],
   { revalidate: 1200 },
 );
 

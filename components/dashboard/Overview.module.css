@@ -102,3 +102,6 @@
   .future .change { justify-self:end; flex-flow:row wrap; justify-content:flex-end; align-items:center; }
   .future .volume { grid-column:1/-1; padding-top:0; }
 }
+
+.miniToggle {white-space:nowrap}
+@media(max-width:900px){.tools button.miniToggle{display:none}}

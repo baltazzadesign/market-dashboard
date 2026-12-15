@@ -1,4 +1,5 @@
 'use client';
+import {Thermometer} from '../visual/Market';
 import {mapSectors} from '@/lib/sector-map-model'
 import type {Sector} from '@/lib/market-research'
 import type { RankingResponse } from '@/lib/investor-ranking';
@@ -85,6 +86,7 @@ export function PulseHistory({
           <h2>{scores.length ? Math.max(...scores) + ' / ' + Math.min(...scores) : '—'}</h2>
         </div>
       </div>
+      <Thermometer rows={rows} series={series} pulse={pulse}/>
       {drivers.length > 0 && (
         <small>
           5분 기여도 변화　{drivers.map((x) => x.name + ' ' + n(x.delta, 1, true) + '점').join(' · ')}

@@ -50,7 +50,7 @@ export function DisplaySettings() {
       <FestivalScene preview />
       {supported ? (
         <label>
-          터치 진동
+          터치 진동 · 차트 탐색 및 새 중요 신호 포함
           <input
             type="checkbox"
             checked={options.haptic}

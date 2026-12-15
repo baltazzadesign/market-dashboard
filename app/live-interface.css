@@ -170,3 +170,14 @@ html[data-motion=OFF] *,html[data-motion=OFF] *::before,html[data-motion=OFF] *:
 @media(max-width:767px) { .balta-celebration { right:16px; bottom:20px; padding:14px 16px; } .balta-session-strip { font-size:11px; gap:6px; } .balta-ticker-quote { padding:10px 16px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } .balta-ambient { display:none; } }
 @media print { *,*::before,*::after { animation:none!important; transition:none!important; } .balta-ambient,.balta-celebration,.balta-chart-wave,.balta-motion-settings,.balta-ticker-copy { display:none!important; } .balta-ticker { overflow:visible; } .balta-ticker-track { transform:none!important; width:100%; } .balta-ticker-track>div { flex-wrap:wrap; } }
+
+.balta-session-strip .balta-session-progress{display:flex;align-items:center;gap:10px;flex:1 1 250px;max-width:500px;white-space:nowrap;color:var(--accent)}
+.balta-session-progress progress{height:5px;min-width:45px;flex:1;width:100%;accent-color:var(--accent)}
+html:not([data-motion=OFF]) .terminal-dashboard[data-climate]{background:radial-gradient(ellipse 70% 480px at 22% 0,var(--balta-wash,transparent),transparent)}
+.terminal-dashboard[data-climate=warm]{--balta-wash:#fc666512}
+.terminal-dashboard[data-climate=cool]{--balta-wash:#4689ff16}
+.terminal-dashboard[data-climate=neutral]{--balta-wash:#cdaa660b}
+@media(prefers-reduced-motion:no-preference){
+ html[data-motion=HIGH] dialog.modal:is(.chart-modal,.chart-board-modal)[open]{animation:balta-chart-open .26s cubic-bezier(.2,.7,.3,1)}
+ @keyframes balta-chart-open{from{scale:.91;opacity:.45}to{scale:1;opacity:1}}
+}

@@ -1,4 +1,5 @@
 'use client';
+import {Correlations} from '@/components/visual/Research';
 import { useEffect, useState } from 'react';
 import { type Stock, useWatch, useDesk, request } from '@/components/desk/Personal';
 import { type StockFlowResponse } from '@/lib/stock-flow-model';
@@ -292,6 +293,7 @@ export default function Compare() {
           </small>
         </section>
       )}
+      {results.length>0&&<Correlations items={results.map((r,i)=>({name:names[i],rows:r.flow?.rows??[]}))}/>}
     </main>
   );
 }

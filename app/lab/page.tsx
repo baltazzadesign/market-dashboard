@@ -1,4 +1,5 @@
 'use client';
+import {Distribution} from '@/components/visual/Research';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { reliability, strategyTrend } from '@/lib/practice';
@@ -247,6 +248,7 @@ function Results({ data }: { data: AiResearchPayload }) {
           확인된 {report.coverage}건을 사용하며 장중 저가와 비용은 반영하지 않습니다.
         </small>
       </section>
+      <Distribution values={report.picks.map(r=>r.rate)}/>
       <Compare data={data} f={f} edit={edit}/>
       <section className="ds-card ds-stack">
         <div className="ds-line">

@@ -1,4 +1,5 @@
 'use client';
+import {Race,Trails,Bubbles} from '@/components/visual/Atlas';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { anomalies, mosaic, narration, phases, rotation, type FlowLens, type SectorFrame } from '@/lib/atlas';
@@ -134,6 +135,7 @@ function MapBoard({ data }: { data: Radar }) {
           <button onClick={() => go(-1)}>최신</button>
         </div>
       )}
+      <Race frames={frames} at={idx} go={go}/>
       <details open>
         <summary>주도주 단계 · 5분 순위 변화</summary>
         <small>
@@ -253,6 +255,7 @@ function Rotation({ date }: { date: string }) {
         </div>
       ))}
       {error && <p role="alert">{error}</p>}
+      {slot && <Trails key={market} cols={cols} slot={slot}/>}
       {cols.length < 2 && <small>여러 시점이 기록되면 시간별 순환 지도가 열립니다.</small>}
     </div>
   );
@@ -281,6 +284,7 @@ function Flows() {
         <h2>스마트머니</h2><Link href="/smart-money">5일 순위 · 조건검색 ↗</Link>
         <small>{data?.date} · 순매수 억원</small>
       </div>
+      {data && <Bubbles data={data}/>}
       <div className="ds-options">
         {['동반 순매수', '외국인 연속', '기관 연속', '매수 전환', '수급 괴리'].map((v) => (
           <button

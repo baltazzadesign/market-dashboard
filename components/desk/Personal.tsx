@@ -1,4 +1,5 @@
 'use client';
+import {tap} from '../visual/Haptics';
 import { createContext, useEffect, useState, useContext, useRef, useCallback, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { defaults, seasonOn, validOptions, type Options } from '@/lib/desk-options';
@@ -152,6 +153,7 @@ function Appearance({ options, children }: { options: Options; children: ReactNo
     const root = document.documentElement;
     root.dataset.palette = options.theme;
     root.dataset.festival = festival;
+    root.dataset.haptic=options.haptic?'on':'off';
     if (!options.haptic || !navigator.vibrate) return;
     const click = (e: PointerEvent) => {
       if (
@@ -159,7 +161,7 @@ function Appearance({ options, children }: { options: Options; children: ReactNo
         e.target instanceof Element &&
         e.target.closest('button:not(:disabled),[role=tab],.ds-dock a')
       )
-        navigator.vibrate(9);
+        tap();
     };
     window.addEventListener('pointerup', click, { passive: true });
     return () => window.removeEventListener('pointerup', click);

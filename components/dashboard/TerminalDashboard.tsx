@@ -1,4 +1,5 @@
 "use client";
+import {MiniCandles} from '../visual/Market';
 import {ReturnStrip} from '../desk/Return'
 import {LayoutButton,Board} from '../desk/Board';
 import {Watch,Heat,Context} from '../desk/Insights';
@@ -45,7 +46,7 @@ function Spark({ values, color }: { values: (number | null)[]; color: string }) 
   </svg>;
 }
 
-function IndexCard({ quote, label, fallback, rows, onClick }: { quote?: Quote; label: string; fallback?: number | null; rows?: (number | null)[]; onClick: () => void }) {
+function IndexCard({ candles, quote, label, fallback, rows, onClick }: { candles?: boolean; quote?: Quote; label: string; fallback?: number | null; rows?: (number | null)[]; onClick: () => void }) {
   const rate = quote?.rate;
   const color = rate == null || rate === 0 ? 'var(--muted)' : rate > 0 ? 'var(--up)' : 'var(--down)';
   const change = quote?.change;
@@ -58,7 +59,7 @@ function IndexCard({ quote, label, fallback, rows, onClick }: { quote?: Quote; l
         {change != null && <span>{change === 0 ? '' : change > 0 ? '▲ ' : '▼ '}{n(Math.abs(change), 2)}</span>}
       </>}
     </span>
-    {rows ? <Spark values={rows.slice(-90)} color={color}/> : quote?.volume != null &&
+    {rows ? candles?<MiniCandles values={rows} className={styles.spark}/>:<Spark values={rows.slice(-90)} color={color}/> : quote?.volume != null &&
       <span className={styles.volume}>거래량 <b>{n(quote.volume)}</b></span>}
   </button>;
 }
@@ -93,14 +94,16 @@ export default function TerminalDashboard() {
     { title: '게시판', description: '회원 게시글과 토론', icon: 'book', href: '/board', art: 'notes' },
     { title: '차트 전체보기', description: '장중 차트 비교 · 확대', icon: 'chart', click: () => { setHoverMinute(null); setModal('board'); }, art: 'charts' },
   ];
+  const [candles,change]=useState(false);
+  useEffect(()=>{try{change(localStorage.getItem('balta.candles')==='1')}catch{}},[]);
   const [screen,detach]=useState<ChartKind|null>(null)
   useEffect(()=>{const k=new URLSearchParams(location.search).get('screen');if(k&&['kospi','kosdaq','flow','breadth'].includes(k))detach(k as ChartKind)},[])
   const [windowRange,resize]=useState<Domain|null>(null)
   if(screen)return <main className="ds ds-page ds-screen"><div className="ds-line"><h1>{chartNames[screen]}</h1><a href="/">대시보드 ↗</a></div><p>{date} · {status.label}</p>{rows.length?<MarketChart rows={rows} kind={screen} domain={windowRange??chartDomain} events={events} onDomainChange={resize} onReset={()=>resize(null)}/>:<p>{feed.error||'시장 기록 대기'}</p>}</main>
-  return <main className="terminal-dashboard"  id="main-content">
+  return <main className="terminal-dashboard" id="main-content" data-climate={pulse.score==null?'':pulse.score>=65?'warm':pulse.score<=35?'cool':'neutral'}>
     <header className={styles.overview}>
       <h1>시장 대시보드</h1>
-      <div className={styles.tools}><LayoutButton start={arrange} arranging={!!draft}/>
+      <div className={styles.tools}><button className={styles.miniToggle} aria-pressed={candles} title="지수 미니 차트 · 관측값 6개씩 묶은 요약 캔들" onClick={()=>{change(!candles);try{localStorage.setItem('balta.candles',candles?'0':'1')}catch{}}}>{candles?'미니 선 보기':'미니 캔들 보기'}</button><LayoutButton start={arrange} arranging={!!draft}/>
         <button className={styles.refresh} onClick={() => { void feed.refresh(true); snapshot.refresh(); }} aria-label="데이터 새로고침" aria-busy={feed.refreshing}>
           <Icon name="refresh" size={17}/>
         </button>
@@ -122,7 +125,7 @@ export default function TerminalDashboard() {
     <ReturnStrip last={last} score={pulse.score}/>
     <ImportantSignal events={events}/>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <Board draft={draft} arrange={arrange} cards={{stats:<div className="terminal-stats-row"><IndexCard label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
+    <Board draft={draft} arrange={arrange} cards={{stats:<div className="terminal-stats-row"><IndexCard candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
       ,charts:<div className="terminal-chart-row"><TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/><section className="terminal-panel terminal-flow-panel"><div className="terminal-panel-heading"><h2>투자주체별 누적 수급 <small>(억원)</small></h2><button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button></div><div className="terminal-flow-values">{[{ label: '외국인', key: 'foreignFlow', color: '#249dff' }, { label: '기관', key: 'instFlow', color: '#ff5053' }, { label: '개인', key: 'indivFlow', color: '#f4c532' }].map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}<b style={{ color: item.color }}><MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/></b></span>)}</div>{rows.length ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact events={events} syncGroup="terminal-overview" onExpand={() => expand('flow')}/> : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}<div className="terminal-chart-caption"><span>{flowMarketNames[flowMarket]} · 저장된 누적 순매수</span><Link href="/flow">수급 상세 ›</Link></div></section></div>
       ,context:<Context rows={rows} pulse={pulse} events={events} snapshot={sectors}/>,watch:<Watch/>,heat:<Heat snapshot={sectors} stocks={rankedQuotes}/>,capital:<CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
       ,flows:<InvestorFlowPanel rows={rows} date={date} loading={feed.loading}/>

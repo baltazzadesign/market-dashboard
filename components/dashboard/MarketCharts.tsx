@@ -1,4 +1,5 @@
 "use client";
+import {tap} from '../visual/Haptics';
 import {useScrub} from '../desk/useScrub'
 import {intervalText} from '@/lib/desk'
 import { ChartLatestPoint } from './LiveEffects';
@@ -179,7 +180,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
           onMouseMove={(event, mouse) => { const m = activeMinute(event); setHover(m); if (!drag || m === null) return; if (dragMode === "pan" && dragOrigin.current && dragBounds.current) { const fraction = (mouse.clientX - dragBounds.current.left) / dragBounds.current.width; const originMinute = dragOrigin.current[0] + fraction * (dragOrigin.current[1] - dragOrigin.current[0]); onDomainChange?.(panDomain(dragOrigin.current, drag[0] - originMinute)); } else setDrag([drag[0], m]); }}
           onMouseUp={event => { const m = activeMinute(event); if (drag && dragMode === "zoom" && onDomainChange) { const end = m ?? drag[1]; if (Math.abs(end - drag[0]) >= 2) onDomainChange(fitDomain(drag[0], end)); } setDrag(null); }}
           onMouseLeave={() => { setDrag(null); setHover(null); }}
-          onTouchStart={event => setHover(activeMinute(event))} onTouchMove={event => setHover(activeMinute(event))} onTouchEnd={() => setHover(null)}>
+          onTouchStart={event => {tap();setHover(activeMinute(event))}} onTouchMove={event => {const m=activeMinute(event);if(m!==null&&m!==inspectedMinute)tap();setHover(m)}} onTouchEnd={() => setHover(null)}>
           <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .025 : .12}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
           <CartesianGrid vertical={false} stroke="#30343b" strokeOpacity={.45} strokeDasharray="2 6"/>
           <XAxis dataKey="minute" type="number" domain={domain} ticks={ticks} tickFormatter={minuteLabel} tick={{ fill: "#999fa9", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#33373e" }} minTickGap={18} height={32} allowDataOverflow />
