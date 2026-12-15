@@ -1,4 +1,6 @@
 'use client';
+import {tap} from '../visual/Haptics';
+import {sessionProgress} from '@/lib/visuals';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MarketPulse } from '@/lib/market-pulse';
@@ -21,12 +23,13 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
     if (!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
     const parse = (s:string) => Number(s.replace(/[,%+]/g,''));
     const diff=parse(value)-parse(before.value);
-    const flash=Number.isFinite(diff)&&diff!==0?ref.current?.animate([{backgroundColor:diff>0?'#ff53642b':'#4295ff2b'},{backgroundColor:'transparent'}],{duration:410}):null;
+    const jump=Math.abs(diff)>=Math.max(1,Math.abs(parse(before.value))*.005);
+    const flash=Number.isFinite(diff)&&diff!==0?ref.current?.animate([{backgroundColor:diff>0?'#ff53642b':'#4295ff2b'},{backgroundColor:'transparent'}],{duration:jump&&level==='HIGH'?780:410}):null;
     const high = level === 'HIGH';
     const options = { duration: high ? 240 : 150, easing: 'cubic-bezier(.2,.7,.3,1)' };
     const old = outgoing.current;
     const enter = current.current?.animate([{ opacity: .65, transform: high ? (diff<0?'translateY(-65%)':'translateY(65%)') : 'none' }, { opacity: 1, transform: 'none' }], options);
-    const leave = high && old ? old.animate([{ transform: 'none', opacity: .7 }, { transform: diff<0?'translateY(100%)':'translateY(-100%)', opacity: 0 }], options) : null;
+    const leave = high && old ? old.animate([{ transform: 'none', opacity: jump?.92:.7 }, { transform: diff<0?'translateY(100%)':'translateY(-100%)', opacity: 0 }], jump?{...options,duration:390}:options) : null;
     if (leave && old) {
       old.textContent = before.value;
       leave.onfinish = () => { old.textContent = ''; };
@@ -59,7 +62,8 @@ export function MarketSessionStrip() {
   }, [visible, inView, nearOpen]);
   const remaining = opening ? Math.max(0, Math.ceil((opening - Math.max(now, tick)) / 1000)) : 0;
   const countdown = `${String(Math.floor(remaining / 3600)).padStart(2, '0')}:${String(Math.floor(remaining / 60) % 60).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-  return <div className="balta-session-strip" ref={ref} data-motion-scope><span><i/>{status ? status.closedReason || (status.theme === 'preopen' ? '개장 준비' : status.label) : '시장 세션 확인 중'}</span><span>{status?.theme === 'preopen' && opening ? `정규장 개장까지 ${countdown}` : status?.session === 'REGULAR' ? 'KRX 정규장 · 09:00–15:30' : opening ? `다음 정규장 ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(opening)} 09:00` : '거래일 일정 확인 필요'} · KST</span></div>;
+  const progress=status?.session==='REGULAR'?sessionProgress(status.time):null;
+  return <div className="balta-session-strip" ref={ref} data-motion-scope><span><i/>{status ? status.closedReason || (status.theme === 'preopen' ? '개장 준비' : status.label) : '시장 세션 확인 중'}</span><span>{status?.theme === 'preopen' && opening ? `정규장 개장까지 ${countdown}` : status?.session === 'REGULAR' ? 'KRX 정규장 · 09:00–15:30' : opening ? `다음 정규장 ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(opening)} 09:00` : '거래일 일정 확인 필요'} · KST</span>{progress&&<span className="balta-session-progress"><progress aria-label="정규장 진행률" max="390" value={progress.elapsed}/>{progress.percent}% · 정규장 마감 {progress.remaining}분 전</span>}</div>;
 }
 
 const quoteTime = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -97,6 +101,12 @@ export function ImportantSignal({ events }: { events: MarketEvent[] }) {
   const { ref, active } = useMotionTarget<HTMLDivElement>();
   const event = events.find(e => e.level === '강');
   const fresh = !!event && freshMarketRecord(event.date, event.time, now, holidays);
+  const seen=useRef<string|null>(null);
+  useEffect(()=>{
+    if(!event)return;
+    if(seen.current&&seen.current!==event.id&&fresh&&active)tap(true);
+    seen.current=event.id;
+  },[event,fresh,active]);
   return <div ref={ref} hidden={!event} className="balta-important-signal" data-motion-scope data-running={active && fresh}><span aria-hidden="true">◇</span><strong>{event?.label}</strong><span>{event?.time} · {fresh ? '중요 신호' : '저장된 신호'}</span></div>;
 }
 
@@ -104,5 +114,5 @@ export function ChartLatestPoint({ cx, cy, color, date, time, enabled = true }: 
   const { now, holidays } = useMarketClock();
   const { ref, active } = useMotionTarget<SVGGElement>();
   const running = enabled && active && freshMarketRecord(date, time, now, holidays);
-  return <g ref={ref} data-motion-scope><circle cx={cx} cy={cy} r={3} fill={color}/>{running && <circle key={`${date}:${time}`} cx={cx} cy={cy} r={4} fill="none" stroke={color} className="balta-chart-wave" data-image-exclude="true" data-export-ignore="true"/>}</g>;
+  return <g ref={ref} data-motion-scope><circle cx={cx} cy={cy} r={3} fill={color} style={running?{filter:"drop-shadow(0 0 3px "+color+")"}:undefined}/>{running && <circle key={`${date}:${time}`} cx={cx} cy={cy} r={4} fill="none" stroke={color} className="balta-chart-wave" data-image-exclude="true" data-export-ignore="true"/>}</g>;
 }

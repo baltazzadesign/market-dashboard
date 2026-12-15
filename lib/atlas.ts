@@ -56,7 +56,7 @@ export function smartFlows(days: FlowHistoryDay[], bars: FlowBar[]) {
     })
     .sort((a, b) => b.sum - a.sum);
 }
-export type FlowLens = { date: string; days: number; coverage: number; rows: ReturnType<typeof smartFlows> };
+export type FlowLens = { date: string; days: number; coverage: number; rankMinute?:number|null; rows: (ReturnType<typeof smartFlows>[number] & {turnover?:number|null})[] };
 export function rotation(frames: SectorFrame[]) {
   const times = [...frames].sort((a, b) => a.time.localeCompare(b.time));
   return times.map((f, i) => {

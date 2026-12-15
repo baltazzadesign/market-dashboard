@@ -20,6 +20,7 @@ type Snapshot = ReturnType<typeof assess> & {
   };
 };
 type Entry = Stock & {
+  barMinute?: number;
   date: string;
   time: string;
   price: number;
@@ -35,11 +36,19 @@ async function read(url: string, signal?: AbortSignal) {
   if (!r.ok) throw Error(j.error || "데이터 조회 실패");
   return j;
 }
-function Chart({ bars }: { bars: Bar[] }) {
+function Chart({ bars, entry, signal }: { bars: Bar[]; entry:number; signal?:{price:number;minute:number} }) {
+  const base=entry>0&&Number.isFinite(entry)?entry:signal?.price;
+  const levels=base?[
+    {name:entry>0?'모의 진입':'후보 기준',price:base,color:'#e5c484'},
+    {name:'익절 +3%',price:base*1.03,color:'#ff8b81'},
+    {name:'손절 −2%',price:base*.98,color:'#75b3ff'}
+  ]:[];
+  const marker=bars.findIndex(r=>r.minute===signal?.minute);
   const lo = Math.min(...bars.map((b) => b.low)),
     hi = Math.max(...bars.map((b) => b.high)),
-    vol = Math.max(...bars.map((b) => b.volume));
-  const y = (p: number) => 142 - ((p - lo) * 130) / (hi - lo || 1),
+    vol = Math.max(1,...bars.map((b) => b.volume));
+  const floor=Math.min(lo,...levels.map(x=>x.price)),ceiling=Math.max(hi,...levels.map(x=>x.price));
+  const y = (p: number) => 142 - ((p - floor) * 130) / (ceiling - floor || 1),
     step = 700 / Math.max(20, bars.length);
   return (
     <>
@@ -52,16 +61,14 @@ function Chart({ bars }: { bars: Bar[] }) {
         {[12, 77, 142, 198].map((h) => (
           <path key={h} d={"M0 " + h + "h700"} stroke="#ffffff17" />
         ))}
+        {levels.slice(1).map((v,i)=><rect key={v.name} x={0} width={700} y={i?y(v.price):0} height={i?150-y(v.price):y(v.price)} fill={v.color} opacity={.12}/>)}
         {bars.map((b, i) => (
           <g
             key={b.minute}
             transform={"translate(" + (i + 0.5) * step + " 0)"}
             color={b.close >= b.open ? "#ef8379" : "#6cafff"}
           >
-            <title>
-              {minuteLabel(b.minute)} · 종가 {fmt(b.close)} · 거래량{" "}
-              {fmt(b.volume)}
-            </title>
+            <title>{minuteLabel(b.minute)+' · 종가 '+fmt(b.close)+' · 거래량 '+fmt(b.volume)}</title>
             <path
               d={"M0 " + y(b.high) + "V" + y(b.low)}
               stroke="currentColor"
@@ -83,7 +90,17 @@ function Chart({ bars }: { bars: Bar[] }) {
             />
           </g>
         ))}
+        {levels.map(v=><path key={v.name} d={'M0 '+y(v.price)+'H700'} stroke={v.color} strokeWidth={1.3} strokeDasharray="7 4"/>)}
+        {marker>=0&&signal&&<g transform={'translate('+((marker+.5)*step)+' '+y(signal.price)+')'}>
+          <title>{minuteLabel(signal.minute)+' 매수 후보 '+fmt(signal.price)+'원'}</title>
+          <path d="M0 3l-7 12h14Z" fill="#f2d18e" stroke="#3e3014"/>
+          <circle r={3.4} fill="#f2d18e"/>
+        </g>}
       </svg>
+      {base&&<div style={{display:'flex',gap:'5px 14px',flexWrap:'wrap',fontSize:13}}>
+        {levels.map(v=><span style={{color:v.color}} key={v.name}>{v.name} {fmt(v.price)}원</span>)}
+        {signal&&marker>=0&&<span>▲ {minuteLabel(signal.minute)} 매수 후보</span>}
+      </div>}
       <div className={s.row}>
         <small>{minuteLabel(bars[0].minute)}</small>
         <small>
@@ -94,7 +111,7 @@ function Chart({ bars }: { bars: Bar[] }) {
     </>
   );
 }
-function Journal({ stock, data }: { stock: Stock; data: Snapshot | null }) {
+function Journal({ stock, data, report }: { stock: Stock; data: Snapshot | null; report:(item:Entry|undefined)=>void }) {
   const [entries, set] = useState<Entry[]>([]),
     [key, setKey] = useState(""),
     [msg, message] = useState("");
@@ -123,6 +140,7 @@ function Journal({ stock, data }: { stock: Stock; data: Snapshot | null }) {
               ...stock,
               date: data.date,
               time: data.clock,
+              barMinute: data.bars.at(-1)?.minute,
               price,
               reasons: data.reasons,
             },
@@ -138,6 +156,9 @@ function Journal({ stock, data }: { stock: Stock; data: Snapshot | null }) {
         message("저장 공간이 부족합니다.");
       }
   }, [entries, key]);
+  useEffect(()=>{
+    report(entries.find(e=>e.date===data?.date&&e.code===stock.code&&e.barMinute!=null));
+  },[entries,stock.code,data?.date,report]);
   const [busy, working] = useState(false);
   async function review() {
     working(true);
@@ -226,6 +247,7 @@ function Journal({ stock, data }: { stock: Stock; data: Snapshot | null }) {
   );
 }
 export default function Desk() {
+  const [saved,report]=useState<Entry>();
   const [stock, select] = useState<Stock>({ code: "005930", name: "삼성전자" }),
     [query, search] = useState(""),
     [list, stocks] = useState<Stock[]>([]),
@@ -400,7 +422,11 @@ export default function Desk() {
                 <small>
                   {d.date} · 분봉 {minuteLabel(b.minute)} · 조회 {d.clock} KST
                 </small>
-                <Chart bars={d.bars} />
+                <Chart bars={d.bars} entry={Number(entry)} signal={
+                  saved?.code===d.code&&saved.date===d.date&&saved.barMinute!=null
+                  ?{price:saved.price,minute:saved.barMinute}
+                  :d.candidate&&d.reference?{price:d.reference,minute:b.minute}:undefined
+                }/>
                 <div className={s.frames}>
                   {periods.map((n, i) => (
                     <div key={n}>
@@ -496,7 +522,7 @@ export default function Desk() {
               </p>
             </section>
           )}
-          <Journal stock={stock} data={d} />
+          <Journal stock={stock} data={d} report={report} />
         </div>
       </div>
     </main>
