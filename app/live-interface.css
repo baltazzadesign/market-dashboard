@@ -181,3 +181,14 @@ html:not([data-motion=OFF]) .terminal-dashboard[data-climate]{background:radial-
  html[data-motion=HIGH] dialog.modal:is(.chart-modal,.chart-board-modal)[open]{animation:balta-chart-open .26s cubic-bezier(.2,.7,.3,1)}
  @keyframes balta-chart-open{from{scale:.91;opacity:.45}to{scale:1;opacity:1}}
 }
+
+.ax-conditions .balta-session-strip,.ax-conditions .balta-session-progress{min-width:0}
+.ax-conditions .balta-session-progress{flex:1 1 275px;font-size:11px}
+.balta-session-progress progress{appearance:none;border:none;background:var(--border);border-radius:3px;overflow:hidden}
+.balta-session-progress progress::-webkit-progress-bar{background:var(--border)}
+.balta-session-progress progress::-webkit-progress-value{background:#d9bd79}
+.balta-session-progress progress::-moz-progress-bar{background:#d9bd79}
+@media(max-width:620px){
+  .ax-conditions .balta-session-progress{flex-basis:100%;gap:5px}
+  .balta-session-progress progress{min-width:20px}
+}

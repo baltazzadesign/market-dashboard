@@ -121,20 +121,6 @@ function MapBoard({ data }: { data: Radar }) {
           </span>
         </div>
       )}
-      {frames.length > 1 && (
-        <div className="ax-scrub">
-          <button onClick={() => go(Math.max(0, idx - 1))}>‹</button>
-          <input
-            type="range"
-            aria-label="순위 기록 시각"
-            max={frames.length - 1}
-            min={0}
-            value={idx}
-            onChange={(e) => go(+e.target.value)}
-          />
-          <button onClick={() => go(-1)}>최신</button>
-        </div>
-      )}
       <Race frames={frames} at={idx} go={go}/>
       <details open>
         <summary>주도주 단계 · 5분 순위 변화</summary>

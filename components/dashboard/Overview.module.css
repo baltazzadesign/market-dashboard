@@ -105,3 +105,11 @@
 
 .miniToggle {white-space:nowrap}
 @media(max-width:900px){.tools button.miniToggle{display:none}}
+
+.sources .miniToggle{display:none}
+@media(max-width:900px){
+ .sources .miniToggle{display:block;background:var(--accent-soft);border:1px solid var(--gold-edge);border-radius:8px;padding:8px;color:var(--accent)}
+}
+@media(max-width:620px){
+ .index .spark{display:block;position:static;width:100%;height:26px;margin-top:6px}
+}

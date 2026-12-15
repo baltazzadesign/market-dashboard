@@ -69,13 +69,16 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
     const tracked = new Set<Element>();
     const visibility = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => target.setAttribute('data-motion-in-view', String(isIntersecting))));
     const add = (root: Element) => { for (const node of [root, ...root.querySelectorAll(selector)]) if (node.matches(selector) && !tracked.has(node)) { tracked.add(node); node.setAttribute('data-motion-in-view', 'false'); visibility.observe(node); } };
-    add(document.body);
     const mutations = new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) if (node instanceof Element) add(node);
       for (const node of tracked) if (!node.isConnected) { visibility.unobserve(node); tracked.delete(node); }
     });
-    mutations.observe(document.body, { childList: true, subtree: true });
-    return () => { mutations.disconnect(); visibility.disconnect(); tracked.clear(); };
+    // Let streamed React boundaries hydrate before adding DOM-only motion attributes.
+    const start=window.setTimeout(()=>{
+      add(document.body);
+      mutations.observe(document.body, { childList: true, subtree: true });
+    },900);
+    return () => { window.clearTimeout(start); mutations.disconnect(); visibility.disconnect(); tracked.clear(); };
   }, []);
   useEffect(() => {
     if (level !== 'HIGH' || !visible) return;

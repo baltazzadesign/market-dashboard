@@ -787,3 +787,21 @@ body:has(.ds-page, .terminal-dashboard) {
     overscroll-behavior:contain;
   }
 }
+
+@media(max-width:760px) {
+  .terminal-dashboard .br-return nav {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    width:100%;
+    gap:4px;
+    margin:0;
+  }
+  .terminal-dashboard .br-return nav a {
+    justify-content:center;
+    min-height:36px;
+    white-space:nowrap;
+    background:var(--surface);
+    border-radius:6px;
+    font-size:clamp(11px,3.1vw,12px);
+  }
+}

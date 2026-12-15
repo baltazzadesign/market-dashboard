@@ -99,11 +99,12 @@ export default function TerminalDashboard() {
   const [screen,detach]=useState<ChartKind|null>(null)
   useEffect(()=>{const k=new URLSearchParams(location.search).get('screen');if(k&&['kospi','kosdaq','flow','breadth'].includes(k))detach(k as ChartKind)},[])
   const [windowRange,resize]=useState<Domain|null>(null)
+  const miniButton=<button className={styles.miniToggle} aria-pressed={candles} title="지수 미니 차트 · 관측값 6개씩 묶은 요약 캔들" onClick={()=>{change(!candles);try{localStorage.setItem('balta.candles',candles?'0':'1')}catch{}}}>{candles?'미니 선 보기':'미니 캔들 보기'}</button>;
   if(screen)return <main className="ds ds-page ds-screen"><div className="ds-line"><h1>{chartNames[screen]}</h1><a href="/">대시보드 ↗</a></div><p>{date} · {status.label}</p>{rows.length?<MarketChart rows={rows} kind={screen} domain={windowRange??chartDomain} events={events} onDomainChange={resize} onReset={()=>resize(null)}/>:<p>{feed.error||'시장 기록 대기'}</p>}</main>
   return <main className="terminal-dashboard" id="main-content" data-climate={pulse.score==null?'':pulse.score>=65?'warm':pulse.score<=35?'cool':'neutral'}>
     <header className={styles.overview}>
       <h1>시장 대시보드</h1>
-      <div className={styles.tools}><button className={styles.miniToggle} aria-pressed={candles} title="지수 미니 차트 · 관측값 6개씩 묶은 요약 캔들" onClick={()=>{change(!candles);try{localStorage.setItem('balta.candles',candles?'0':'1')}catch{}}}>{candles?'미니 선 보기':'미니 캔들 보기'}</button><LayoutButton start={arrange} arranging={!!draft}/>
+      <div className={styles.tools}>{miniButton}<LayoutButton start={arrange} arranging={!!draft}/>
         <button className={styles.refresh} onClick={() => { void feed.refresh(true); snapshot.refresh(); }} aria-label="데이터 새로고침" aria-busy={feed.refreshing}>
           <Icon name="refresh" size={17}/>
         </button>
@@ -116,7 +117,7 @@ export default function TerminalDashboard() {
           <span className={styles.more}>갱신 시각</span><Icon name="right" size={14}/>
         </summary>
         <div className={styles.sources}>
-          <b>데이터별 갱신 시각 · KST</b>
+          <b>데이터별 갱신 시각 · KST</b>{miniButton}
           <span>시장 수급 {last?.time || '—'}</span><span>Market Pulse {pulse.time || '—'}</span>
           {quotes.map(q => <span key={q.code}>{q.name} 조회 {q.asOf && Number.isFinite(Date.parse(q.asOf)) ? kstParts(new Date(q.asOf)).clock : '—'}</span>)}
         </div>

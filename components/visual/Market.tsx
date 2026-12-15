@@ -43,7 +43,7 @@ function Lanes({ticks,labels,units,bars=false}:{ticks:Tick[];labels:string[];uni
           <path d="M0 30H600" stroke="#ffffff30"/>
           {!bars&&<path d={values.map((v,i)=>valid(v)?(i&&valid(values[i-1])?'L':'M')+x(i)+' '+y(v):'').join(' ')} fill="none" stroke={ink} strokeWidth={1.7} vectorEffect="non-scaling-stroke"/>}
           {values.map((v,i)=>!valid(v)?<rect key={i} x={x(i)-285/ticks.length} width={570/ticks.length} height={60} fill="#ffffff08"/>:
-            bars?<rect key={i} x={x(i)-220/ticks.length} width={440/ticks.length} y={Math.min(30,y(v))} height={Math.max(1,Math.abs(y(v)-30))} fill={v>0?'#fa797a':v<0?'#639ee9':'#aaa'}><title>{minuteLabel(ticks[i].minute)} {n(v,1,true)}억</title></rect>:
+            bars?<rect key={i} x={x(i)-220/ticks.length} width={440/ticks.length} y={Math.min(30,y(v))} height={Math.max(1,Math.abs(y(v)-30))} fill={v>0?'#fa797a':v<0?'#639ee9':'#aaa'}><title>{minuteLabel(ticks[i].minute)+' '+n(v,1,true)+'억'}</title></rect>:
             <circle key={i} cx={x(i)} cy={y(v)} r={i===at?4:1.6} fill={ink}/>)}
           <path d={'M'+x(at)+' 0V60'} stroke="#e2c582" strokeOpacity=".68"/>
         </svg>
@@ -77,7 +77,7 @@ export function Thermometer({series,pulse,rows}:{series:{minute:number;pulse:Mar
     <div className={s.head}>시장 온도 <span className={s.gold}>{minuteLabel(at)} · {picked?.score??'—'}{picked?.score!=null?'점':''}</span></div>
     <svg width="100%" height="26" viewBox="0 0 391 26" preserveAspectRatio="none" role="img" aria-label="정규장 분 단위 Market Pulse"
       style={{background:'#252831',borderRadius:4,cursor:'crosshair'}} onClick={e=>{const b=e.currentTarget.getBoundingClientRect();seek(Math.min(end,540+Math.floor(391*(e.clientX-b.left)/b.width)));tap()}}>
-      {series.map(({minute,pulse:p})=>p.score!=null&&<rect key={minute} x={minute-540} width={1.04} height="26" fill={p.score>=65?'#f47872':p.score>=55?'#bc7366':p.score>=45?'#b2a482':p.score>=35?'#587db3':'#5096f0'}><title>{minuteLabel(minute)} · {p.score}점</title></rect>)}
+      {series.map(({minute,pulse:p})=>p.score!=null&&<rect key={minute} x={minute-540} width={1.04} height="26" fill={p.score>=65?'#f47872':p.score>=55?'#bc7366':p.score>=45?'#b2a482':p.score>=35?'#587db3':'#5096f0'}><title>{minuteLabel(minute)+' · '+p.score+'점'}</title></rect>)}
       <rect x={at-540} width={1.5} height={26} fill="#fff"/>
     </svg>
     <div className={s.axis}><span>09:00</span><span>12:15</span><span>15:30</span></div>

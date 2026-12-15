@@ -68,10 +68,7 @@ function Chart({ bars, entry, signal }: { bars: Bar[]; entry:number; signal?:{pr
             transform={"translate(" + (i + 0.5) * step + " 0)"}
             color={b.close >= b.open ? "#ef8379" : "#6cafff"}
           >
-            <title>
-              {minuteLabel(b.minute)} · 종가 {fmt(b.close)} · 거래량{" "}
-              {fmt(b.volume)}
-            </title>
+            <title>{minuteLabel(b.minute)+' · 종가 '+fmt(b.close)+' · 거래량 '+fmt(b.volume)}</title>
             <path
               d={"M0 " + y(b.high) + "V" + y(b.low)}
               stroke="currentColor"
@@ -95,7 +92,7 @@ function Chart({ bars, entry, signal }: { bars: Bar[]; entry:number; signal?:{pr
         ))}
         {levels.map(v=><path key={v.name} d={'M0 '+y(v.price)+'H700'} stroke={v.color} strokeWidth={1.3} strokeDasharray="7 4"/>)}
         {marker>=0&&signal&&<g transform={'translate('+((marker+.5)*step)+' '+y(signal.price)+')'}>
-          <title>{minuteLabel(signal.minute)} 매수 후보 {fmt(signal.price)}원</title>
+          <title>{minuteLabel(signal.minute)+' 매수 후보 '+fmt(signal.price)+'원'}</title>
           <path d="M0 3l-7 12h14Z" fill="#f2d18e" stroke="#3e3014"/>
           <circle r={3.4} fill="#f2d18e"/>
         </g>}

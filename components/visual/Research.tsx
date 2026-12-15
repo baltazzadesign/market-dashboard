@@ -85,7 +85,7 @@ export function CashRiver({rows}:{rows:Period[]}){
         const gap=13,h=Math.abs(r.v)/total*126,base=side.slice(0,i).reduce((s,t)=>s+Math.abs(t.v)/total*126,0);
         const mid=22+base,edge=mid+(i-(side.length-1)/2)*gap;
         return <g key={r.name} transform={j?'translate(500 0) scale(-1 1)':undefined}>
-          <title>{r.name} {n(Math.abs(r.v)/1e8,2)}억원</title>
+          <title>{r.name+' '+n(Math.abs(r.v)/1e8,2)+'억원'}</title>
           <path d={'M5 '+edge+' C130 '+edge+' 120 '+mid+' 250 '+mid+'v'+h+' C120 '+(mid+h)+' 130 '+(edge+h)+' 5 '+(edge+h)+'Z'} fill={hues[r.name]} opacity={.53}/>
           <rect y={edge} width="6" height={h} fill={hues[r.name]}/>
         </g>

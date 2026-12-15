@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {Frame} from '@/lib/radar';
 import type {rotation,FlowLens} from '@/lib/atlas';
 import {minuteLabel,formatNumber as n} from '@/lib/balta-model';
@@ -9,15 +9,24 @@ import s from './Panel.module.css';
 
 export function Race({frames,at,go}:{frames:Frame[];at:number;go:(v:number)=>void}){
   const [code,pick]=useState('');
+  const [playing,play]=useState(false);
+  useEffect(()=>{
+    if(!playing)return;
+    const id=setTimeout(()=>{
+      if(at>=frames.length-1){play(false);go(-1)}
+      else go(at+1);
+    },850);
+    return ()=>clearTimeout(id);
+  },[at,frames.length,playing,go]);
   const sample=frames.slice(Math.max(0,at-12),at+1);
   const last=sample.at(-1),first=sample[0];
   if(!last||frames.length<2)return <small>순위 레이스 · 두 시점의 기록이 필요합니다.</small>;
   const stocks=last.stocks.filter(r=>r.turnover>0).slice(0,6);
   const focus=stocks.find(r=>r.code===code)??stocks[0];
-  if(!focus)return null;
+  if(!focus)return <button onClick={()=>{play(false);go(-1)}}>이 시각의 거래대금 기록 없음 · 최신으로</button>;
   const rank=(f:Frame,c:string)=>f.stocks.findIndex(x=>x.code===c)+1;
   const x=(m:number)=>5+390*(m-first.minute)/Math.max(1,last.minute-first.minute);
-  const prev=sample.at(-2)!;
+  const prev=sample.at(-2)??last;
   const change=prev.minute+5===last.minute;
   const lost=change?prev.stocks.slice(0,6).filter(r=>!stocks.some(t=>t.code===r.code)):[];
   const before=rank(first,focus.code);
@@ -36,7 +45,7 @@ export function Race({frames,at,go}:{frames:Frame[];at:number;go:(v:number)=>voi
               if(!p.k||p.k>6)return null;
               const a=points[i-1],m=a?(a.x+p.x)/2:0;
               d+=a&&a.k>0&&a.k<=6&&p.minute-a.minute===5?' C'+m+' '+a.y+' '+m+' '+p.y+' '+p.x+' '+p.y:' M'+p.x+' '+p.y;
-              return <circle key={p.minute} cx={p.x} cy={p.y} r={active?4:2.8} fill="currentColor"><title>{r.name} {minuteLabel(p.minute)} {p.k}위</title></circle>
+              return <circle key={p.minute} cx={p.x} cy={p.y} r={active?4:2.8} fill="currentColor"><title>{r.name+' '+minuteLabel(p.minute)+' '+p.k+'위'}</title></circle>
             })}
             <path d={d} stroke="currentColor" fill="none" strokeWidth={active?3:1.5} vectorEffect="non-scaling-stroke"/>
           </g>
@@ -45,8 +54,12 @@ export function Race({frames,at,go}:{frames:Frame[];at:number;go:(v:number)=>voi
       <div>{stocks.map(r=><button key={r.code} title={r.name} aria-pressed={r===focus} onClick={()=>{pick(r.code);tap()}}>{change&&(!rank(prev,r.code)||rank(prev,r.code)>6)?'↑ ':''}{r.name}</button>)}</div>
     </div>
     <div className={s.axis}><span>{minuteLabel(first.minute)}</span><span>{minuteLabel(last.minute)}</span></div>
-    <input type="range" aria-label="레이스 종료 시각" aria-valuetext={minuteLabel(last.minute)} min={0} max={frames.length-1} value={at} onChange={e=>{go(+e.target.value);tap()}}/>
-    <small>최근 최대 13회 · 5분 간격만 연결 · ↑ 상위 6위 진입{lost.length?' · 이탈 '+lost.map(x=>x.name).join(', '):''}</small>
+    <div style={{display:'grid',gridTemplateColumns:'auto minmax(0,1fr) auto',alignItems:'center',gap:9}}>
+      <button onClick={()=>{if(at===frames.length-1&&!playing)go(0);play(!playing)}}>{playing?'정지':'재생'}</button>
+      <input type="range" aria-label="레이스 종료 시각" aria-valuetext={minuteLabel(last.minute)} min={0} max={frames.length-1} value={at} onChange={e=>{play(false);go(+e.target.value);tap()}}/>
+      <button onClick={()=>{play(false);go(-1)}}>최신</button>
+    </div>
+    <small>히트맵과 시각 연동 · 최근 최대 13회 · 5분 간격만 연결 · ↑ 상위 6위 진입{lost.length?' · 이탈 '+lost.map(x=>x.name).join(', '):''}</small>
   </section>
 }
 
@@ -110,7 +123,7 @@ function Scatter({title,items,code,pick,axis,unit,note,extra,action}:{title:stri
         const end=r.path.at(-1)!,active=r.code===code;
         const ink=active?'#e8c383':end.a>0&&end.b>0?'#ff8782':end.a<0&&end.b<0?'#72acff':'#81c8bf';
         return <g key={r.code} style={{cursor:'pointer'}} onClick={()=>{pick(r.code);tap()}}>
-          <title>{r.name} · {label(end.a)} / {label(end.b)}</title>
+          <title>{r.name+' · '+label(end.a)+' / '+label(end.b)}</title>
           <polyline points={r.path.map(v=>x(v.a)+','+y(v.b)).join(' ')} stroke={ink} strokeWidth={active?2.4:1} opacity={active?1:.24} fill="none"/>
           {active&&r.path.slice(0,-1).map((v,i)=><circle key={i} cx={x(v.a)} cy={y(v.b)} r={2.4} fill={ink}/>)}
           <circle cx={x(end.a)} cy={y(end.b)} r={r.radius??5} stroke={ink} strokeWidth={active?2:1} fill={ink} fillOpacity={active?.83:.33}/>
