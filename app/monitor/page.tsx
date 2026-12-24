@@ -204,7 +204,7 @@ function Desk({ data }: { data: Radar }) {
             <Export
               file={'brief-' + date}
               report={{
-                title: '시장 관제 · ' + phase,
+                title: '실시간 시장 이벤트 · ' + phase,
                 subtitle: [date + ' · ' + status(last?.minute)],
                 panels: [],
                 notes: ['공개 시세 및 저장된 시장 기록 · KST'],
@@ -399,7 +399,7 @@ export default function Monitor() {
       <div className="ds-line">
         <div>
           <small>MARKET MONITOR</small>
-          <h1>시장 관제</h1>
+          <h1>실시간 시장 이벤트</h1>
           <Link href="/atlas">히트맵 · 스마트머니 ↗</Link>
         </div>
         <div className="ds-options br-date">

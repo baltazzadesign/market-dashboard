@@ -1,22 +1,15 @@
 'use client';
 import { useRef, useState, useEffect } from 'react';
-import { useDevice } from '../desk/Device';
+import { pricePass, priceLabels as labels, emptyPrice as defaults, validPrice, type PriceFilter } from '@/lib/price-filter';
 import { request } from '../desk/Personal';
 import type { Row } from '@/lib/smart-money';
-import { finite, type quoteStats } from '@/lib/command';
+import { type quoteStats } from '@/lib/command';
 import { formatNumber as n } from '@/lib/balta-model';
 type Price = NonNullable<ReturnType<typeof quoteStats>>;
 type Quote = { date: string; live: boolean; stats: Price | null; at: string };
-const labels = {
-  cap: '시총 ≥ 억원',
-  volume: '거래량 ≥ 주',
-  rate: '등락률 ≤ %',
-  ratio: '거래량 / 직전 20일 평균 ≤ %',
-  gap: '20일선 이격률 ≥ %',
-};
-const defaults = { cap: '', volume: '', rate: '', ratio: '', gap: '', above: false };
-export function PriceScan({ rows }: { rows: Row[] }) {
-  const [prefs, save, error] = useDevice('quote-filter', defaults);
+export function PriceScan({rows, prefs, save, date, error}: {
+  rows:Row[]; prefs:PriceFilter; save:(value:PriceFilter)=>void; date:string; error:string;
+}) {
   const [run, set] = useState<{ key: string; items: { row: Row; q: Quote | null }[]; busy: boolean }>({
     key: '',
     items: [],
@@ -27,7 +20,7 @@ export function PriceScan({ rows }: { rows: Row[] }) {
   const all = rows.map((x) => x.code).join(',');
   const start = offset >= rows.length ? 0 : offset;
   const batch = rows.slice(start, start + limit),
-    key = batch.map((x) => x.code).join(',');
+    key = date + ':' + batch.map((x) => x.code).join(',');
   const ctrl = useRef<AbortController | null>(null);
   useEffect(() => () => ctrl.current?.abort(), [key]);
   useEffect(() => {
@@ -42,7 +35,7 @@ export function PriceScan({ rows }: { rows: Row[] }) {
     for (const row of batch) {
       if (c.signal.aborted) return;
       const q = await request<Quote>(
-        '/api/desk/equity?mode=price&code=' + row.code,
+        '/api/desk/equity?mode=price&code=' + row.code + (date ? '&asOf='+date : ''),
         undefined,
         c.signal,
       ).catch(() => null);
@@ -54,26 +47,13 @@ export function PriceScan({ rows }: { rows: Row[] }) {
   const active = key === run.key,
     items = active ? run.items : [];
   const keys = Object.keys(labels) as (keyof typeof labels)[];
-  const hits = items.filter(({ q }) => {
-    const s = q?.stats;
-    return (
-      !!s &&
-      (!prefs.above || s.ma5 >= s.ma20) &&
-      keys.every(
-        (k) =>
-          prefs[k] === '' ||
-          (finite(s[k]) &&
-            (['rate', 'ratio'].includes(k) ? s[k]! <= Number(prefs[k]) : s[k]! >= Number(prefs[k]))),
-      )
-    );
-  });
+  const hits = items.filter(({q})=>pricePass(prefs,q?.stats ?? null)===true);
   return (
     <details className="ds-card bt-scan">
-      <summary>가격·거래량 추가 검색　/　수급 결과에서 조회</summary>
+      <summary>가격·거래량 조건과 구간별 조회</summary>
       <div className="ds-stack">
         <p>
-          현재 순서에서 선택한 구간만 KIS로 조회합니다. 조건은 모두 충족해야 하며 이 기기에 저장됩니다. 장중
-          거래량은 누적 잠정치입니다.
+          {date ? date+' 장후 수급 기준일 일봉' : '최신 일봉 · 장중 거래량은 잠정치'} · 아래에서 선택한 구간만 조회합니다. 모든 가격 조건을 충족해야 합니다.
         </p>
         <div className="bt-metrics">
           {keys.map((k) => (
@@ -127,7 +107,7 @@ export function PriceScan({ rows }: { rows: Row[] }) {
               조회 중지
             </button>
           ) : (
-            <button disabled={!batch.length} onClick={scan}>
+            <button disabled={!batch.length||!validPrice(prefs)} onClick={scan}>
               조회 시작
             </button>
           )}
@@ -141,8 +121,8 @@ export function PriceScan({ rows }: { rows: Row[] }) {
               ' · 일치 ' +
               hits.length +
               ' · 자료 부족 ' +
-              items.filter((x) => !x.q?.stats).length +
-              ' · 기기 푸시는 저장한 수급 조건만 적용됩니다.'}
+              items.filter(x=>pricePass(prefs,x.q?.stats??null)===null).length +
+              (validPrice(prefs)?'':' · 조건값을 확인하세요.')}
         </small>
         {hits.map(({ row, q }) => {
           const s = q!.stats!;

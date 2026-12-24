@@ -6,6 +6,8 @@ import { liveSession, motionLevel, MOTION_KEY, type MotionLevel } from '@/lib/li
 
 type MotionContext = { preference: MotionLevel | null; level: MotionLevel; reduced: boolean; visible: boolean; setPreference: (value: MotionLevel) => void };
 const Motion = createContext<MotionContext>({ preference: null, level: 'OFF', reduced: false, visible: false, setPreference: () => {} });
+const Holidays = createContext<readonly string[]>([]);
+export const useHolidays = () => useContext(Holidays);
 const Clock = createContext<{ now: number; holidays: string[] }>({ now: 0, holidays: [] });
 export const useMotion = () => useContext(Motion);
 export const useMarketClock = () => useContext(Clock);
@@ -96,7 +98,7 @@ export default function LiveInterface({ children, holidays }: { children: ReactN
   }, [level, visible]);
   const context = useMemo(() => ({ preference, level, reduced, visible, setPreference: (value: MotionLevel) => { setPreference(value); try { localStorage.setItem(MOTION_KEY, value); } catch {} } }), [preference, level, reduced, visible]);
   const clock = useMemo(() => ({ now, holidays }), [now, holidays]);
-  return <Motion.Provider value={context}><Clock.Provider value={clock}>{children}{path !== '/setup' && <Ambient/>}</Clock.Provider></Motion.Provider>;
+  return <Motion.Provider value={context}><Clock.Provider value={clock}><Holidays.Provider value={holidays}>{children}</Holidays.Provider>{path !== '/setup' && <Ambient/>}</Clock.Provider></Motion.Provider>;
 }
 
 function Ambient() {

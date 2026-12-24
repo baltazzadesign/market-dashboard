@@ -56,3 +56,18 @@ export const stockCode = (s: string) => /^\d{6}$/.test(s);
 export const pin = (code: string) => window.dispatchEvent(new CustomEvent('balta-pin', { detail: code }));
 export const visit = (code: string) => window.dispatchEvent(new CustomEvent('balta-visit', { detail: code }));
 export const valid = (v: string) => stockCode(v) || Object.hasOwn(fields, v);
+
+// An explicit link takes precedence for this visit. Persist only deliberate changes.
+export function useChoice<T>(key: string, initial: T, valid: (v: T) => boolean, link?: T) {
+  const [stored, save] = useDevice<T>(key, initial);
+  const [overridden, change] = useState<{ value: T } | null>(null);
+  const value = overridden ? overridden.value : link ?? (valid(stored) ? stored : initial);
+  function choose(update: T | ((old: T) => T)) {
+    const next = typeof update === 'function' ? (update as (old: T) => T)(value) : update;
+    if (!valid(next)) return;
+    change({ value: next });
+    save(next);
+  }
+  return [value, choose] as const;
+}
+export const isFlag = (v: boolean) => typeof v === 'boolean';

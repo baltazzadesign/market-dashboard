@@ -113,3 +113,10 @@
 @media(max-width:620px){
  .index .spark{display:block;position:static;width:100%;height:26px;margin-top:6px}
 }
+
+.label time{margin-left:auto;color:var(--subtle);font-size:11px;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums}
+.index>strong,.change,.volume,.timing {font-variant-numeric:tabular-nums}
+.index>strong{min-height:1.13em;white-space:nowrap}
+.index:focus-visible,.tools button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@container (max-width:165px){.label time{display:none}}
+@media(max-width:560px){.overview{padding-block:14px 12px}.tools{gap:6px}.overview .sources{max-width:calc(100vw - 32px);overflow-wrap:anywhere}}

@@ -30,10 +30,10 @@ function ChartTooltip({ active, payload, label, series, row, percent, baseline }
 }) {
   if (!active || !payload?.length) return null;
   const breadth = series.some(item => item.key === "breadthScore") ? breadthScoreDetails(row) : null;
-  return <div className="chart-tooltip"><strong className="num">{minuteLabel(Number(label))}</strong>
+  return <div className="chart-tooltip"><strong className="num">{minuteLabel(Number(label))} KST</strong>
     {series.map(item => <div className="tooltip-row" key={item.key}>
       <span style={{ color: item.color }}>{item.name}</span>
-      <strong className="num">{displayValue(row, item)}{percent && relativeIndexValue(row, item, baseline) !== null && <small> · {formatNumber(relativeIndexValue(row, item, baseline), 2, true)}%</small>}</strong>
+      <strong className="num">{chartSeriesValue(row,item)===null?'미수집':displayValue(row, item)}{percent && relativeIndexValue(row, item, baseline) !== null && <small> · {formatNumber(relativeIndexValue(row, item, baseline), 2, true)}%</small>}</strong>
     </div>)}
     {series.some(item => ["foreignFlow", "instFlow", "indivFlow"].includes(item.key)) && row && row.flowSource !== "LIVE" && <div className={styles.sourceNote}>{sourceLabel(row.flowSource)}</div>}
     {breadth && <div className={styles.scoreExplanation}>상승 {formatNumber(breadth.upPercent, 1)}% − 하락 {formatNumber(breadth.downPercent, 1)}%<br/>전체 {formatNumber(breadth.total)}종목 · 보합 포함</div>}
@@ -182,7 +182,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
           onMouseLeave={() => { setDrag(null); setHover(null); }}
           onTouchStart={event => {tap();setHover(activeMinute(event))}} onTouchMove={event => {const m=activeMinute(event);if(m!==null&&m!==inspectedMinute)tap();setHover(m)}} onTouchEnd={() => setHover(null)}>
           <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .025 : .12}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
-          <CartesianGrid vertical={false} stroke="#30343b" strokeOpacity={.45} strokeDasharray="2 6"/>
+          <CartesianGrid vertical={false} stroke="var(--balta-grid,#495260)" strokeOpacity={.52} strokeDasharray="3 5"/>
           <XAxis dataKey="minute" type="number" domain={domain} ticks={ticks} tickFormatter={minuteLabel} tick={{ fill: "#999fa9", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#33373e" }} minTickGap={18} height={32} allowDataOverflow />
           <YAxis yAxisId="left" domain={fixedDomain} tick={{ fill: "#999fa9", fontSize: 12 }} tickFormatter={axisTick} ticks={kind === "score" ? [-100, -50, 0, 50, 100] : kind === "ratio" ? [0, 25, 50, 75, 100] : undefined} allowDecimals={percent || ["index", "kospi", "kosdaq"].includes(kind)} tickLine={false} axisLine={false} width={62} tickCount={5}/>
           {dualAxis && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={{ fill: colors.violet, fontSize: 12 }} tickLine={false} axisLine={false} width={52}/>}

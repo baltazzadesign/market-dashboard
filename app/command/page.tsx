@@ -479,7 +479,7 @@ export default function Command() {
       <header className="ds-line">
         <div>
           <small>BALTA　/　COMMAND</small>
-          <h1>시장 관제실</h1>
+          <h1>시장 위험도 · 동기화 차트</h1>
         </div>
         <div className="ds-options">
           <button onClick={() => expand(!full)}>{full ? '전체 화면 닫기' : '전체 화면'}</button>

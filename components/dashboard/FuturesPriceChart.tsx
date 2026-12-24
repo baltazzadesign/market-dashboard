@@ -1,5 +1,6 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useChoice, isFlag } from '../desk/Device';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatNumber as n } from '@/lib/balta-model';
 import {
   FUTURE_PRODUCTS,
@@ -36,15 +37,23 @@ export function FuturesPriceChart({
   initialMode?: SessionMode;
 }) {
   const [mode, setMode] = useState<SessionMode>(initialMode);
-  const [range, setRange] = useState<FutureRange>('1D');
-  const [series, setSeries] = useState<FutureSeries>('current');
-  const [line, setLine] = useState(false),
+  const [range, setRange] = useChoice<FutureRange>('futures.'+product+'.range','1D',v=>ranges.includes(v));
+  const [series, setSeries] = useChoice<FutureSeries>('futures.'+product+'.series','current',v=>v==='current'||v==='continuous');
+  const [line, setLine] = useChoice<boolean>('futures.'+product+'.line',false,isFlag),
     [expanded, setExpanded] = useState(false);
-  const [minutes, setMinutes] = useState<Minutes>(5);
+  const [minutes, setMinutes] = useChoice<Minutes>('futures.'+product+'.minutes',5,v=>[1,3,5,15].includes(v));
   const [view, setView] = useState<Viewport & { key?: string }>({});
   const url = '/api/market/futures?' + new URLSearchParams({ product, session: mode, range, series });
   const key = url + '#' + minutes;
-  const feed = useTerminalData<FuturesResponse>(url, 10000),
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!box.current || !('IntersectionObserver' in window)) {setVisible(true);return;}
+    const observer = new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:'180px'});
+    observer.observe(box.current);
+    return ()=>observer.disconnect();
+  },[]);
+  const feed = useTerminalData<FuturesResponse>(url, 10000, visible || expanded),
     data = feed.data,
     q = data?.quote;
   const intraday = range === '1D';
@@ -54,7 +63,7 @@ export function FuturesPriceChart({
   );
   const name = FUTURE_PRODUCTS[product];
   const status = feed.error
-    ? '조회 실패'
+    ? data ? '이전 수신 자료' : '조회 실패'
     : !data
       ? feed.loading
         ? '조회 중'
@@ -217,7 +226,7 @@ export function FuturesPriceChart({
     </div>
   );
   return (
-    <div className={s.root}>
+    <div ref={box} className={s.root}>
       {chart(false)}
       <Modal open={expanded} onClose={() => setExpanded(false)} title={name} className={s.modal} wide>
         {expanded && chart(true)}

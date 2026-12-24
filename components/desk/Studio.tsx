@@ -168,7 +168,7 @@ function Mini({ open, close }: { open: boolean; close: () => void }) {
             ['/atlas', '시장 지도'],
             ['/practice', '모의매매'],
             ['/close', '결산'],
-            ['/monitor', '관제'],
+            ['/monitor', '시장 이벤트'],
             ['/compare', '비교'],
           ].map(([url, t]) => (
             <Link key={url} href={url} onClick={close}>

@@ -1,4 +1,7 @@
 "use client";
+import { marketClosedReason } from '@/lib/market-calendar';
+import { useHolidays } from '@/components/dashboard/LiveInterface';
+import { journalLink } from "@/lib/journal-link";
 import { useEffect, useState } from "react";
 import { periods, type Bar, type Factors, type assess } from "@/lib/intraday";
 import { kstParts, minuteLabel } from "@/lib/balta-model";
@@ -230,6 +233,7 @@ function Journal({ stock, data, report }: { stock: Stock; data: Snapshot | null;
               기준 {fmt(e.price)} → 종가 {fmt(e.close)} ·{" "}
               {e.reasons.join(" / ")}
             </p>
+            {e.barMinute != null && <a className="ds-logtrade" href={journalLink(e,{date:e.date,minute:e.barMinute,price:e.price})}>후보 기준으로 일지 작성 ↗</a>}
             {e.close && e.close < e.price && (
               <p>
                 복기 항목 ·{" "}
@@ -247,6 +251,7 @@ function Journal({ stock, data, report }: { stock: Stock; data: Snapshot | null;
   );
 }
 export default function Desk() {
+  const holidays=useHolidays();
   const [saved,report]=useState<Entry>();
   const [stock, select] = useState<Stock>({ code: "005930", name: "삼성전자" }),
     [query, search] = useState(""),
@@ -271,7 +276,7 @@ export default function Desk() {
         .then((j) => {
           if (!ctrl.signal.aborted) {
             const match = j.rows.find((x: Stock)=>x.code===query.trim())
-            if(match&&stock.code===match.code&&stock.name===stock.code)select(match)
+            if(match)select(old=>old.code===match.code&&old.name===old.code?match:old)
             stocks(
               j.rows.filter((x: Stock) => /^\d{6}$/.test(x.code)).slice(0, 10),
             );
@@ -293,14 +298,14 @@ export default function Desk() {
         ? undefined
         : setInterval(() => {
             const t = kstParts();
-            if (!t.weekend && t.minute >= 540 && t.minute <= 930) load();
+            if (!marketClosedReason(t.date,holidays) && t.minute >= 540 && t.minute <= 930) load();
           }, 60000);
     return () => {
       clearInterval(i);
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [query, version]);
+  }, [query, version, holidays]);
   useEffect(() => {
     let done = false,
       timer: number,
@@ -310,7 +315,6 @@ export default function Desk() {
       ctrl?.abort();
       if (document.hidden) return;
       const current = (ctrl = new AbortController());
-      show(null);
       warn("조회 중…");
       let delay = 0;
       try {
@@ -319,8 +323,11 @@ export default function Desk() {
           current.signal,
         );
         if (done || current.signal.aborted) return;
-        if (!j.live && (j.notice || j.blocked === "정규장 종료"))
-          delay = 300000;
+        if (!j.live && (j.notice || j.blocked === "정규장 종료")) {
+          const t=kstParts();
+          delay = marketClosedReason(t.date,holidays)||t.minute>=930 ? 900000 :
+            Math.min(300000,Math.max(10000,(540-t.minute)*60000-Date.now()%60000+2000));
+        }
         show(j.bars?.length ? j : null);
         warn(
           j.notice
@@ -328,8 +335,10 @@ export default function Desk() {
             : "",
         );
       } catch (e) {
-        if (!done && !current.signal.aborted)
+        if (!done && !current.signal.aborted) {
+          show(null);
           warn(e instanceof Error ? e.message : "조회 실패");
+        }
       } finally {
         if (!done && !current.signal.aborted)
           timer = window.setTimeout(
@@ -346,7 +355,7 @@ export default function Desk() {
       ctrl?.abort();
       document.removeEventListener("visibilitychange", load);
     };
-  }, [stock.code, version]);
+  }, [stock.code, version, holidays]);
   const d = snap?.code === stock.code ? snap : null,
     b = d?.bars.at(-1);
   const gain =
@@ -355,6 +364,7 @@ export default function Desk() {
     if (x.code !== stock.code) {
       setEntry("");
       show(null);
+      window.history.replaceState(null,'','/ai-trading?code='+x.code);
       select(x);
     }
   }
@@ -416,7 +426,8 @@ export default function Desk() {
              <span data-lit={!!d&&!!b&&!d.blocked}>조건 검증</span>
              <span data-lit={!!d?.candidate}>{d?.candidate?'후보 발견':d?.blocked?'판단 보류':d?'관망':'수신 대기'}</span>
             </div>
-            <a className="ds-logtrade" href={'/journal?code='+stock.code}>매매일지에 기록 ↗</a>
+            <a className="ds-logtrade" href={journalLink(stock,!error && d?.live && d.candidate && d.reference && b ?
+              {date:d.date,minute:b.minute,price:d.reference}:undefined)}>매매일지에 기록 ↗</a>
             {d && b && (
               <>
                 <small>
@@ -442,7 +453,12 @@ export default function Desk() {
                         ? "진입 후보 · 기준 " + fmt(d.reference) + "원"
                         : "관망")}
                   </strong>
-                  <p>{d.reasons.join(" · ") || "충족한 조건이 없습니다."}</p>
+                  <p>충족 {d.reasons.length} / 9 · 외인·기관 합산 순매수와 체결·호가 우위 필수</p>
+                  <ul className={s.checks} aria-label="판단 조건별 확인 결과">
+                    {d.checks?.map(x=><li key={x.label} data-pass={String(x.passed)}>
+                      <span>{x.label}</span><b>{x.passed===null?'미확인':x.passed?'충족':'미충족'}</b>
+                    </li>)}
+                  </ul>
                 </div>
                 <label>
                   모의 보유 평균가 (원)

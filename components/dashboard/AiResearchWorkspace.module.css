@@ -60,3 +60,9 @@
   .buttonGroup button { flex:1; padding-inline:3px; }
   .selectLabel select { font-size:16px; }
 }
+
+.table :is(th,td).focusColumn { background-color:rgb(214 179 108 / 7%);box-shadow:inset 1px 0 #d6b36c27,inset -1px 0 #d6b36c27 }
+.table th.focusColumn { color:var(--accent,#edcc92);box-shadow:inset 0 2px #d6b36c }
+.table td span[title] { font-size:11px;color:#a3abb6 }
+.strategyCard b,.metric strong,.table td {font-variant-numeric:tabular-nums}
+.tableNote>div{color:#c4cbd6;margin-bottom:4px}

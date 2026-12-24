@@ -11,9 +11,9 @@ export const mobileLinks: [string, string, IconName][] = [
   ['/ai-trading', 'AI 매매', 'activity'],
   ['/stock-flow', '종목', 'search'],
   ['/pulse', 'Pulse', 'layers'],
-  ['/command','관제실','activity'],['/equity','종합분석','search'],['/events','일정','calendar'],['/smart-money','조건검색','search'],['/dna','DNA','activity'],['/charts','차트','chart'],['/glance','요약','grid'],
+  ['/command','위험도','activity'],['/equity','종합분석','search'],['/events','일정','calendar'],['/smart-money','조건검색','search'],['/dna','DNA','activity'],['/charts','차트','chart'],['/glance','요약','grid'],
   ['/atlas','지도','layers'],['/practice','모의','chart'],['/close','결산','book'],
-  ['/monitor','관제','activity'],['/lab','실험실','chart'],['/compare','비교','layers'],
+  ['/monitor','시장 이벤트','activity'],['/lab','실험실','chart'],['/compare','비교','layers'],
   ['/journal', '일지', 'book'],
   ['/alerts', '알림', 'activity'],
   ['/replay', '복기', 'clock'],
@@ -182,7 +182,7 @@ export function Command({
     .forEach((s) => add(stock(s), '관심'));
   all
     .concat([{ label: '설정 · 프로필', href: '#profile' }])
-    .filter((x) => x.label.toLowerCase().includes(term))
+    .filter((x) => x.label.toLowerCase().includes(term) || (x.href==='/command' && '시장 관제실 동기화 차트'.includes(term)) || (x.href==='/monitor' && '실시간 시장 관제'.includes(term)))
     .forEach((x) => add(x, '메뉴'));
   function go(x: Entry) {
     close();

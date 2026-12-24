@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {useHolidays} from './LiveInterface';
+import {marketClosedReason} from '@/lib/market-calendar';
 import { normalizeRows, normalizeRow, kstParts, OPEN_MINUTE, record, type MarketRow } from "@/lib/balta-model";
 
 type Feed = { date: string; rows: MarketRow[]; loading: boolean; refreshing: boolean; error: string; warning: string; fetchedAt: string };
@@ -18,6 +20,7 @@ function mergeRows(regularRows: MarketRow[], extendedRows: MarketRow[], live: Ma
 }
 
 export function useMarketFeed(date: string, collect: boolean, autoRefresh: boolean) {
+  const holidays=useHolidays();
   const [feed, setFeed] = useState<Feed>(initial);
   const pending = useRef<AbortController | null>(null);
   const generation = useRef(0);
@@ -47,7 +50,7 @@ export function useMarketFeed(date: string, collect: boolean, autoRefresh: boole
     try {
       const now = kstParts();
       const isToday = date === now.date;
-      const isRegularSession = isToday && !now.weekend && now.minute >= OPEN_MINUTE && now.minute < REGULAR_CLOSE_MINUTE;
+      const isRegularSession = isToday && !marketClosedReason(now.date,holidays) && now.minute >= OPEN_MINUTE && now.minute < REGULAR_CLOSE_MINUTE;
       const shouldLoadExtended = !isToday || (isToday && now.minute >= REGULAR_CLOSE_MINUTE);
 
       // /api/market/refresh는 정규장에만 호출합니다. CLOSE_MINUTE가 20:00으로 확장되어도
@@ -135,7 +138,7 @@ export function useMarketFeed(date: string, collect: boolean, autoRefresh: boole
     } finally {
       if (pending.current === controller) pending.current = null;
     }
-  }, [date, collect]);
+  }, [date, collect, holidays]);
 
   useEffect(() => {
     regularCache.current = regularCache.current?.date === date ? regularCache.current : null;
@@ -155,7 +158,7 @@ export function useMarketFeed(date: string, collect: boolean, autoRefresh: boole
 
     const refreshIfActive = () => {
       const now = kstParts();
-      if (document.hidden || now.weekend || now.minute < OPEN_MINUTE || now.minute >= AFTER_MARKET_CLOSE_MINUTE) return;
+      if (document.hidden || now.date!==date || marketClosedReason(now.date,holidays) || now.minute < OPEN_MINUTE || now.minute >= AFTER_MARKET_CLOSE_MINUTE) return;
       void refresh();
     };
 
@@ -169,7 +172,7 @@ export function useMarketFeed(date: string, collect: boolean, autoRefresh: boole
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener('balta-refresh',manual);
     };
-  }, [autoRefresh, date, refresh]);
+  }, [autoRefresh, date, refresh, holidays]);
 
   return { ...(feed.date === date ? feed : { ...initial, date }), refresh };
 }

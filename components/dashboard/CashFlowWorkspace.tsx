@@ -1,4 +1,5 @@
 'use client';
+import {changeNote} from '@/lib/balta-display';
 import {CashRiver} from '../visual/Research';
 import WorkspaceHeading from './WorkspaceHeading';
 import Link from 'next/link';
@@ -25,12 +26,12 @@ export default function CashFlowWorkspace({initialCode='',initialPeriod='annual'
   useEffect(()=>()=>searchController.current?.abort(),[]);
   useEffect(()=>{
     const controller=new AbortController();let alive=true;
-    setLoading(true);setError('');setData(null);
+    setLoading(true);setError('');
     (async()=>{
       try{
         const r=await fetch('/api/market/cash-flow?'+new URLSearchParams({code,period}),{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(55000)])});
         const body=await r.json();
-        if(!r.ok||!body.ok)throw new Error(r.status===401?'로그인이 필요합니다. 다시 로그인해 주세요.':body.error || '재무정보를 불러오지 못했습니다.');
+        if(alive&&r.status===401)setData(null);if(!r.ok||!body.ok)throw new Error(r.status===401?'로그인이 필요합니다. 다시 로그인해 주세요.':body.error || '재무정보를 불러오지 못했습니다.');
         if(alive)setData(body);
       }catch(e){if(alive)setError(e instanceof Error && e.name==='TimeoutError'?'조회 시간이 길어지고 있습니다. 다시 조회해 주세요.':e instanceof Error?e.message:'조회에 실패했습니다.');}
       finally{if(alive)setLoading(false);}
@@ -61,6 +62,8 @@ export default function CashFlowWorkspace({initialCode='',initialPeriod='annual'
   const isQuarter=period==='quarter';
   const allRows=visible?('quarters' in visible?visible.quarters.map(r=>({...r,display:r.period.replace('-',' '),title:r.label})):visible.years.map(r=>({...r,period:String(r.year),display:String(r.year),title:r.year+' 사업연도',previousReceipt:null,calculation:''}))):[];
   const latest=allRows.at(-1),analysis=visible?.analysis;
+  const lastYear=latest && allRows.find(r=>r.period===String(Number(latest.period.slice(0,4))-1)+latest.period.slice(4) && r.basis===latest.basis);
+  const base=isQuarter?'전년 동기':'전년';
   const years=allRows.slice(-(isQuarter?quarterRange:range));
   const charts=years.map(r=>({year:r.display,영업:r.operating===null?null:r.operating/1e8,투자:r.investing===null?null:r.investing/1e8,재무:r.financing===null?null:r.financing/1e8,잉여현금:r.fcf===null?null:r.fcf/1e8}));
   function download(){
@@ -75,17 +78,17 @@ export default function CashFlowWorkspace({initialCode='',initialPeriod='annual'
     {results.length>0&&<div className={s.results} aria-label="종목 검색 결과">{results.map(r=><button key={r.code} onClick={()=>choose(r)}><strong>{r.name}</strong><span>{r.code} · {r.market}</span></button>)}</div>}
     <div className={s.context}><div><h2>{visible?.name||code}</h2><span>{code}{visible?` · ${visible.basis==='CFS'?'연결':'별도'}재무제표 · ${isQuarter?'단독 분기':'사업보고서'}`:''}</span></div><div className={s.actions}><Link href={'/stock-flow?code='+code}>종목 수급 ↗</Link><CashFlowImageButton data={visible} range={isQuarter?quarterRange:range} quarter={isQuarter} loading={loading}/><button onClick={download} disabled={!visible}>자료 저장</button><button onClick={()=>setRefresh(v=>v+1)} disabled={loading}>재조회</button></div></div>
     <div className={s.periodBar}><div className={s.periodTabs} role="group" aria-label="조회 기준">{([['annual','연간'],['quarter','분기']] as const).map(([key,label])=><button key={key} aria-pressed={period===key} onClick={()=>switchPeriod(key)}>{label}</button>)}</div><p>{isQuarter?'각 분기의 3개월 금액 · 최근 8개 분기':'사업연도별 금액 · 최근 5개년'}</p></div>
-    {error&&<section className={s.empty} role="alert"><h2>현금흐름을 불러오지 못했습니다</h2><p>{error}</p><button onClick={()=>setRefresh(v=>v+1)}>다시 조회</button></section>}
-    {loading&&<section className={s.empty} role="status"><span className={s.loader}/><h2>{isQuarter?'분기·반기·사업보고서를 확인하고 있습니다':'5개 사업연도의 공시를 확인하고 있습니다'}</h2><p>{isQuarter?'누적 공시를 대조해 단독 분기 금액을 계산합니다.':'영업·투자·재무활동과 세부 취득 계정을 대조합니다.'}</p></section>}
+    {error&&<section className={s.empty} role="alert"><h2>현금흐름을 불러오지 못했습니다</h2><p>{error}{visible&&" · 마지막 조회 자료를 표시합니다."}</p><button onClick={()=>setRefresh(v=>v+1)}>다시 조회</button></section>}
+    {loading&&!visible&&<section className={s.empty} role="status"><span className={s.loader}/><h2>{isQuarter?'분기·반기·사업보고서를 확인하고 있습니다':'5개 사업연도의 공시를 확인하고 있습니다'}</h2><p>{isQuarter?'누적 공시를 대조해 단독 분기 금액을 계산합니다.':'영업·투자·재무활동과 세부 취득 계정을 대조합니다.'}</p></section>}
     {visible&&latest&&analysis&&<>
       {visible.warnings.length>0&&<div className={s.notice} role="status">{visible.warnings.map(w=><p key={w}>{w}</p>)}</div>}
       <section className={s.overview} aria-label="최신 기간 분석"><div className={s.judgment}><div className={s.sectionLabel}>{latest.title} · 현금흐름 구조</div><h2>{latest.regime}</h2><div className={s.signs}>{[['영업',latest.operating],['투자',latest.investing],['재무',latest.financing]].map(([name,v])=><span key={String(name)}>{name}<b>{sign(v as number|null)}</b></span>)}</div><p>{analysis.summary.join(' ') || '필요한 공시 데이터를 확인한 뒤 분석을 표시합니다.'}</p><span className={s.change}>{isQuarter?'영업현금 비교':'전년 대비 점수 변화'} · {analysis.change}</span></div>{quarterly?<div className={s.quarterComparison}><span>전년 동기 비교</span><small>{quarterly.analysis.yoy.label}</small><dl><div><dt>영업현금 증감</dt><dd>{changeMoney(quarterly.analysis.yoy.operating)}<small>억원</small></dd></div><div><dt>잉여현금 증감</dt><dd>{changeMoney(quarterly.analysis.yoy.fcf)}<small>억원</small></dd></div></dl><p>{quarterly.analysis.yoy.operatingPercent===null?'비교할 금액이 없거나 전년 영업현금이 0 이하이면 증감률을 표시하지 않습니다.':`영업현금 증감률 ${percent(quarterly.analysis.yoy.operatingPercent)}`}</p><a href="#cash-flow-method">분기 계산 기준 ↓</a></div>:<div className={s.score}><span>현금흐름 점수</span><strong>{analysis.score??'—'}<small>/ 100</small></strong>{analysis.score!==null&&<div className={s.scoreTrack} aria-hidden="true"><span style={{width:`${analysis.score}%`}}/></div>}<p>{analysis.scoreReason}</p><a href="#cash-flow-method">계산 기준 보기 ↓</a></div>}</section>
       <section className={s.metrics} aria-label={isQuarter?'최신 단독 분기 지표':'최신 연간 지표'}>{[
-        {label:'영업현금흐름',value:money(latest.operating),unit:'억원',note:'본업에서 실제로 유입·유출된 현금'},
-        {label:'잉여현금흐름',value:money(latest.fcf),unit:'억원',note:'영업현금 − 유형·무형자산 취득액'},
+        {label:'영업현금흐름',value:money(latest.operating),unit:'억원',note:'본업에서 실제로 유입·유출된 현금',diff:changeNote(latest.operating,lastYear?.operating??null,base)},
+        {label:'잉여현금흐름',value:money(latest.fcf),unit:'억원',note:'영업현금 − 유형·무형자산 취득액',diff:changeNote(latest.fcf,lastYear?.fcf??null,base)},
         {label:'현금전환율',value:percent(latest.conversion),unit:'',note:'영업현금 ÷ 양수인 순이익'},
         {label:'순재무 유입 비중',value:percent(latest.fundingShare),unit:'',note:'양수인 활동별 순현금 유입 합계 대비'},
-      ].map(m=><article key={m.label}><h3>{m.label}</h3><strong>{m.value}<small>{m.unit}</small></strong><p>{m.note}</p></article>)}</section>
+      ].map(m=><article key={m.label}><h3>{m.label}</h3><strong>{m.value}<small>{m.unit}</small></strong><p>{m.note}</p>{m.diff&&<p className={s.comparison}>{m.diff}</p>}</article>)}</section>
       {quarterly&&<section className={s.ttm} aria-label="최근 4분기 합산"><div><h2>최근 4분기 합산</h2><p>{quarterly.analysis.ttm.label}</p></div><dl><div><dt>영업현금</dt><dd>{money(quarterly.analysis.ttm.operating)}<small>억원</small></dd></div><div><dt>잉여현금</dt><dd>{money(quarterly.analysis.ttm.fcf)}<small>억원</small></dd></div><div><dt>현금전환율</dt><dd>{percent(quarterly.analysis.ttm.conversion)}</dd></div></dl><small>연속된 4개 분기의 확인 가능한 계정만 합산합니다.</small></section>}
       <section className={s.panel}><div className={s.panelHeading}><div><h2>현금의 흐름</h2><p>{isQuarter?'단독 분기':'사업연도'} 기준 · 억원 · 빈 값은 선을 연결하지 않습니다</p></div><div className={s.segment} role="group" aria-label="표시 기간">{isQuarter?([4,8] as const).map(n=><button key={n} aria-pressed={quarterRange===n} onClick={()=>setQuarterRange(n)}>{n}분기</button>):([3,5] as const).map(n=><button key={n} aria-pressed={range===n} onClick={()=>setRange(n)}>{n}년</button>)}</div></div>
         <div className={s.chart} role="img" aria-label={`${isQuarter?'분기별':'연도별'} 영업·투자·재무현금 막대와 잉여현금 선 그래프. 정확한 수치는 아래 표에 있습니다.`}><CashFlowChart rows={charts}/></div><div className={s.legend} aria-label="차트 범례">{[['영업','operating'],['투자','investing'],['재무','financing'],['잉여현금','fcf']].map(([label,key])=><span key={key} style={{'--series-color':`var(--cf-${key})`} as CSSProperties}><i className={key==='fcf'?s.lineKey:undefined} aria-hidden="true"/>{label}</span>)}</div>

@@ -105,7 +105,7 @@ export function Positions({
     </div>
   );
 }
-function Sheet({ code }: { code: string }) {
+function Sheet({ code, flow }: { code: string; flow?: string }) {
   const { data, loading, error, refresh } = useTerminalData<StockFlowResponse>(
     '/api/market/stock-flow?range=3M&code=' + code,
     0,
@@ -163,7 +163,7 @@ function Sheet({ code }: { code: string }) {
           ['/cash-flow', '현금흐름'],
           ['/ai-trading', 'AI 매매'],
         ].map(([url, title]) => (
-          <Link key={url} href={url + '?code=' + code}>
+          <Link key={url} href={url === '/stock-flow' && flow ? flow : url + '?code=' + code}>
             {title} ↗
           </Link>
         ))}
@@ -179,6 +179,7 @@ function Sheet({ code }: { code: string }) {
   );
 }
 export function StockDrawer() {
+  const [flow, keep] = useState('');
   const [code, set] = useState(''),
     path = usePathname();
   useEffect(() => {
@@ -204,21 +205,23 @@ export function StockDrawer() {
       if (!value || !/^\d{6}$/.test(value)) return;
       e.preventDefault();
       e.stopPropagation();
+      const target = new URL(link.href);
+      keep(target.pathname === '/stock-flow' && target.searchParams.get('code') === value ? target.pathname + target.search : '');
       set(value);
     }
-    const open=(e:Event)=>{const c=(e as CustomEvent).detail;if(/^\d{6}$/.test(c))set(c)}
+    const open=(e:Event)=>{const c=(e as CustomEvent).detail;if(/^\d{6}$/.test(c)){keep('');set(c)}}
     window.addEventListener('balta-stock',open)
     document.addEventListener('click', click, true);
     return () => {document.removeEventListener('click', click, true);window.removeEventListener('balta-stock',open)};
   }, []);
   const {rows}=useWatch(!!code),start=useRef([0,0])
   const index=rows.findIndex(x=>x.code===code)
-  function shift(d:number){if(rows.length)set(rows[(Math.max(0,index)+d+rows.length)%rows.length].code)}
+  function shift(d:number){keep('');if(rows.length)set(rows[(Math.max(0,index)+d+rows.length)%rows.length].code)}
   return (
     <Modal title="종목 퀵뷰" open={!!code} onClose={() => set('')} className="br-drawer ds-sheet">
       {code && <div className="ds-stack" onClick={e=>{if(e.target instanceof Element&&e.target.closest('a[href^="/"]')&&!e.ctrlKey&&!e.metaKey)set('')}} onTouchStart={e=>{start.current=[e.touches[0].clientX,e.touches[0].clientY]}} onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current[0],dy=e.changedTouches[0].clientY-start.current[1];if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy)&&index>=0&&rows.length>1)shift(dx<0?1:-1)}}>
       {index>=0&&rows.length>1&&<div className="ds ds-line"><button onClick={()=>shift(-1)}>‹ 이전</button><small>관심종목 {index+1} / {rows.length}</small><button onClick={()=>shift(1)}>다음 ›</button></div>}
-      <Sheet key={code} code={code} /></div>}
+      <Sheet key={code} code={code} flow={flow} /></div>}
     </Modal>
   );
 }

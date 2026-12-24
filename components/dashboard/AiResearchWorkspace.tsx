@@ -1,5 +1,6 @@
 "use client";
 
+import {evaluationState} from '@/lib/balta-display';
 import WorkspaceHeading from './WorkspaceHeading';
 import Link from 'next/link';
 import { MotionValue } from './LiveEffects';
@@ -69,10 +70,10 @@ export default function AiResearchWorkspace(){
     return ()=>ctrl.abort();
   },[days,refresh]);
 
-  const signals=data?.signals??[];
-  const outcomes=data?.outcomes??[];
-  const benchmarks=data?.benchmarks??[];
-  const runs=data?.runs??[];
+  const signals=useMemo(()=>data?.signals??[],[data]);
+  const outcomes=useMemo(()=>data?.outcomes??[],[data]);
+  const benchmarks=useMemo(()=>data?.benchmarks??[],[data]);
+  const runs=useMemo(()=>data?.runs??[],[data]);
   const dates=useMemo(()=>signalDays(signals),[signals]);
   const selectedDate=dates.includes(requestedDate)?requestedDate:dates[0]??'';
   const selected=useMemo(()=>signals.filter(s=>s.trade_date===selectedDate&&(strategy==='all'||s.strategy===strategy)),[signals,selectedDate,strategy]);
@@ -97,6 +98,9 @@ export default function AiResearchWorkspace(){
   })),[matched]);
   const morning=useMemo(()=>latestRunForPhase(runs,'morning'),[runs]);
   const close=useMemo(()=>latestRunForPhase(runs,'close'),[runs]);
+  const evaluation=useMemo(()=>[0,1,3,5].map(h=>({
+    h,...evaluationState(selectedDate||'2000-01-03',h,new Date(data?.serverNow || 0),data?.additionalHolidays??[],runs)
+  })),[selectedDate,data,runs]);
   const candidateCount=allFiltered.reduce((sum,s)=>sum+s.picks.length,0);
   const hasChart=chartData.some(x=>x.baseline!==null||x.acceleration!==null||x.cash!==null||x.persistence!==null||x.liquidity!==null);
 
@@ -212,7 +216,7 @@ export default function AiResearchWorkspace(){
         </div>
         <div className={styles.tableScroll}>
           <table className={styles.table}><thead><tr>
-            <th>전략·순위</th><th>종목</th><th>외국인</th><th>기관</th><th>평가 점수</th><th>당일</th><th>1일</th><th>3일</th><th>5일</th><th>시장 초과</th>
+            <th>전략·순위</th><th>종목</th><th>외국인</th><th>기관</th><th>평가 점수</th>{evaluation.map(({h})=><th key={h} className={h===horizon?styles.focusColumn:undefined}>{h?h+'일':'당일'}</th>)}<th>시장 초과</th>
           </tr></thead><tbody>
             {selected.flatMap(s=>s.picks.map((p,i)=>{
               const result=(h:number)=>outcomeMap.get(outcomeKey(s.trade_date,s.strategy,p.code,h))?.return_pct??null;
@@ -226,13 +230,15 @@ export default function AiResearchWorkspace(){
                 <td className={styles.foreign}>{fixed(p.foreign,1)}</td>
                 <td className={styles.institution}>{fixed(p.institution,1)}</td>
                 <td>{fixed(p.score,1)}</td>
-                {[0,1,3,5].map(h=><td key={h} className={tone(result(h))}>{pct(result(h))}</td>)}
+                {evaluation.map(({h,label,why})=><td key={h} className={[tone(result(h)),h===horizon?styles.focusColumn:''].join(' ')}>
+                  {result(h)===null?<span title={why} aria-label={why}>{label}</span>:pct(result(h))}
+                </td>)}
                 <td className={tone(excess)}>{excess===null?'—':(excess>0?'+':'')+fixed(excess)+'%p'}</td>
               </tr>;
             }))}{!selected.some(s=>s.picks.length)&&<tr><td colSpan={10} className={styles.noRows}>선택한 날짜와 전략에 저장된 후보가 없습니다.</td></tr>}
           </tbody></table>
         </div>
-        <div className={styles.tableNote}>외국인·기관 순매수는 억원, 지속·상대 강도 점수는 무차원입니다. 5일 지속 전략은 종목 자체 5일 순매수로 정규화합니다. 거래대금 보정 전략은 사전 선정된 일부 종목만 KIS 20일 거래대금·조회 시점 시총으로 검증하며 전체 시장 스크리닝이 아닙니다. 수익률은 저장된 KIS 수정주가 기반 모의 평가이며, 빈 값은 수익률 0%가 아니라 미검증을 의미합니다. 시장 초과는 위에서 선택한 보유 기간에 대한 값입니다.</div>
+        <div className={styles.tableNote}>{evaluation.filter(({h})=>selected.some(s=>s.picks.some(p=>!outcomeMap.has(outcomeKey(s.trade_date,s.strategy,p.code,h))))).map(({h,why})=><div key={h}>{h?h+'일':'당일'} · {why}</div>)}외국인·기관 순매수는 억원, 지속·상대 강도 점수는 무차원입니다. 5일 지속 전략은 종목 자체 5일 순매수로 정규화합니다. 거래대금 보정 전략은 사전 선정된 일부 종목만 KIS 20일 거래대금·조회 시점 시총으로 검증하며 전체 시장 스크리닝이 아닙니다. 수익률은 저장된 KIS 수정주가 기반 모의 평가이며, 대기·미확인·미평가 건은 성과 집계에서 제외합니다. 시장 초과는 위에서 선택한 보유 기간에 대한 값입니다.</div>
       </section>
 
       <aside className={styles.sideColumn}>
@@ -252,7 +258,7 @@ export default function AiResearchWorkspace(){
               const value=cohortPerformance(signals,outcomes,horizon,s);
               return <div key={s} className={styles.strategyCard}>
                 <div><strong>{strategyLabel(s)}</strong><small>{s}</small></div>
-                <div><span>검증 표본</span><b>{value.observations}건</b></div>
+                <div><span>검증 / 선정</span><b>{value.observations} / {signals.filter(x=>x.strategy===s).reduce((n,x)=>n+x.picks.length,0)}건</b></div>
                 <div><span>평균 수익률</span><b className={tone(value.mean)}>{pct(value.mean)}</b></div>
                 <div><span>승률</span><b>{value.winRate===null?'—':fixed(value.winRate,1)+'%'}</b></div>
               </div>;

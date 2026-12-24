@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { singleFlight, shareable } from '@/lib/terminal-cache';
+import { useHolidays } from './LiveInterface';
+import { singleFlight, shareable, pollingInterval } from '@/lib/terminal-cache';
 const join = singleFlight<unknown>();
 async function read(url: string, signal?: AbortSignal) {
   const response = await fetch(url, {
@@ -15,7 +16,8 @@ async function read(url: string, signal?: AbortSignal) {
   if (!response.ok || body.ok === false) throw Error(body.error || '데이터를 불러오지 못했습니다.');
   return body;
 }
-export function useTerminalData<T>(url: string | null, interval = 60000) {
+export function useTerminalData<T>(url: string | null, interval = 60000, visible = true) {
+  const holidays=useHolidays();
   const [state, setState] = useState<{ url: string | null; data: T | null; error: string; loading: boolean }>({
     url,
     data: null,
@@ -24,7 +26,7 @@ export function useTerminalData<T>(url: string | null, interval = 60000) {
   });
   const [nonce, setNonce] = useState(0);
   useEffect(() => {
-    if (!url) return;
+    if (!url || !visible) return;
     const ctrl = new AbortController();
     let busy = false,
       last = 0;
@@ -38,7 +40,7 @@ export function useTerminalData<T>(url: string | null, interval = 60000) {
         (!force &&
           last &&
           (!interval ||
-            Date.now() - last < interval * (document.documentElement.dataset.economy === 'true' ? 2 : 1) - 500))
+            Date.now() - last < pollingInterval(url,interval,holidays) * (document.documentElement.dataset.economy === 'true' ? 2 : 1) - 500))
       )
         return;
       busy = true;
@@ -60,7 +62,10 @@ export function useTerminalData<T>(url: string | null, interval = 60000) {
     }
     const check = () => void load();
     const conserve=()=>document.documentElement.dataset.economy==='true'||(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData;
-    const auto=()=>{if(!conserve()||!last||Date.now()-last>=interval*1.5)void load(true)};
+    const auto=()=>{
+      const wait=pollingInterval(url,interval,holidays);
+      if(!last || (wait===interval && !conserve()) || Date.now()-last >= wait*(conserve()?1.5:1)-500) void load(true);
+    };
     const refresh = () => void load(true);
     check();
     const timer = interval
@@ -74,7 +79,7 @@ export function useTerminalData<T>(url: string | null, interval = 60000) {
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('balta-refresh', refresh);
     };
-  }, [url, interval, nonce]);
+  }, [url, interval, nonce, holidays, visible]);
   return {
     data: state.url === url ? state.data : null,
     error: state.url === url ? state.error : '',

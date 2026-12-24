@@ -30,10 +30,10 @@ const groups: NavigationGroup[] = [
   { id: 'market', label: '시장 분석', sections: [
     {title:'시장 흐름',links:[
       {href:'/glance',label:'한눈에 보기',icon:'grid'},
-      {href:'/command',label:'시장 관제실 · 위험도',icon:'activity'},
-      {href:'/monitor',label:'시장 관제',icon:'radar'},
+      {href:'/command',label:'시장 위험도 · 동기화 차트',icon:'activity'},
+      {href:'/monitor',label:'실시간 시장 이벤트',icon:'radar'},
       {href:'/dna',label:'시장 DNA',icon:'activity'},
-      {href:'/atlas',label:'시장 지도 · 스마트머니',icon:'layers'},
+      {href:'/atlas',label:'시장 지도 · 업종 순환',icon:'layers'},
       {href:'/breadth',label:'시장폭',icon:'chart'},
       {href:'/pulse',label:'Market Pulse',icon:'activity'},
     ]},

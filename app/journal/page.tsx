@@ -1,4 +1,5 @@
 'use client';
+import {signalDraft} from '@/lib/journal-link';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { kstParts, formatNumber as n, minuteLabel, timeToMinute, moveDate } from '@/lib/balta-model';
@@ -90,18 +91,18 @@ export default function Journal() {
   useEffect(() => {
     go(kstParts().date.slice(0, 7));
     void load();
-    if (/^\d{6}$/.test(new URLSearchParams(location.search).get('code') ?? '')) add();
+    if (/^\d{6}$/.test(new URLSearchParams(location.search).get('code') ?? '')) add(true);
   }, []);
-  function add() {
+  function add(fromLink=false) {
     const now = kstParts(),
       date = day || now.date;
-    const s = new URLSearchParams(location.search);
+    const s = new URLSearchParams(fromLink?location.search:'');
     edit({
       id: crypto.randomUUID(),
       date,
       minute: now.minute,
       code: s.get('code') || '',
-      name: '',
+      name: (s.get('name')??'').slice(0,50),
       entry: 0,
       quantity: 1,
       exit: null,
@@ -110,6 +111,7 @@ export default function Journal() {
       pattern: '',
       mistake: '',
       note: '',
+      ...signalDraft(s,now.date),
     });
     fail('');
   }
@@ -130,7 +132,7 @@ export default function Journal() {
       wait(false);
     }
   }
-  const shown = data.filter((x) => all || (x.closed || x.date).startsWith(day || month));
+  const shown = data.filter((x) => all || (x.exit===null ? x.date : x.closed).startsWith(day || month));
   return (
     <main className="ds ds-page ax-sensitive">
       <div className="ds-line">
@@ -138,7 +140,7 @@ export default function Journal() {
           <small>PRIVATE JOURNAL</small>
           <h1>매매일지</h1>
         </div>
-        <button className="ds-gold" onClick={add}>
+        <button className="ds-gold" onClick={()=>add()}>
           ＋ 매매 기록
         </button>
       </div>
@@ -276,6 +278,7 @@ export default function Journal() {
               void save();
             }}
           >
+            {draft.note.startsWith('AI 매매 후보 기준') && <p role="status">후보 신호의 분봉 시각과 기준가를 불러왔어요. 실제 체결 내역에 맞게 수정한 뒤 저장하세요.</p>}
             <fieldset className="ds-grid" disabled={busy}>
               <label>
                 종목코드

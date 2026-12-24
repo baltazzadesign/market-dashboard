@@ -1,8 +1,9 @@
+import { dayQuotes } from '@/lib/screen-quotes';
 import { requireMember, failure, output, MemberError, throttle } from '@/lib/member-store';
 import { kisTerminal, outputRows } from '@/lib/kis-terminal';
 import { kstParts, moveDate } from '@/lib/balta-model';
 import { marketClosedReason, parseAdditionalHolidays } from '@/lib/market-calendar';
-import { stockNumber, parseStockBars } from '@/lib/stock-flow-model';
+import { stockNumber } from '@/lib/stock-flow-model';
 import { pressure, quoteStats } from '@/lib/command';
 export const maxDuration = 45;
 const path = '/uapi/domestic-stock/v1/quotations/';
@@ -40,32 +41,22 @@ export async function GET(request: Request) {
     }
     if (mode === 'price') {
       await throttle('advanced-screen:' + id, 240);
-      const body = await kisTerminal(
-        path + 'inquire-daily-itemchartprice',
-        'FHKST03010100',
-        {
-          ...params,
-          FID_INPUT_DATE_1: moveDate(now.date, -54).replaceAll('-', ''),
-          FID_INPUT_DATE_2: today,
-          FID_PERIOD_DIV_CODE: 'D',
-          FID_ORG_ADJ_PRC: '1',
-        },
-        live ? 90000 : 900000,
-      );
-      const head = outputRows(body.output1)[0] ?? {},
-        bars = parseStockBars(body.output2);
-      const date = bars.at(-1)?.date;
       let expected = now.date;
       if (now.minute < 540) expected = moveDate(expected, -1);
       while (marketClosedReason(expected, holidays)) expected = moveDate(expected, -1);
-      if (!date || date !== expected || (head.stck_shrn_iscd && String(head.stck_shrn_iscd).trim() !== code))
-        throw new MemberError('최신 거래일의 가격이 없습니다.', 503);
+      const asOf = p.get('asOf');
+      if (asOf && (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || asOf > expected || asOf < moveDate(expected,-90) ||
+          !Number.isFinite(Date.parse(asOf)) || moveDate(asOf,0) !== asOf))
+        throw new MemberError('수급 기준일을 확인하세요.');
+      const date = asOf || expected;
+      const q = await dayQuotes(code,date,live && date===now.date);
+      if (!q) throw new MemberError('해당 거래일의 가격이 없습니다.',503);
       return output({
         code,
         date,
-        live,
+        live:live && date === now.date,
         at: now.time,
-        stats: quoteStats(date, bars, stockNumber(head.lstn_stcn), holidays),
+        stats: quoteStats(date, q.bars, q.shares, holidays),
       });
     }
     await throttle('short-loan:' + id, 60);

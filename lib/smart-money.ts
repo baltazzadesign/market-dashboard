@@ -1,3 +1,4 @@
+import { pricePass, validPrice, activePrice, type PriceFilter, type Stats } from './price-filter';
 import type { FlowHistoryDay } from './investor-flow-history';
 import type { StockBar } from './stock-flow-model';
 import { marketClosedReason } from './market-calendar';
@@ -19,7 +20,7 @@ export const fields = {
 export type Field = keyof typeof fields;
 export type Rule = { field: Field; op: 'gte' | 'lte'; value: number };
 export type Screen = { market: 'all' | 'kospi' | 'kosdaq'; mode: 'AND' | 'OR'; rules: Rule[] };
-export type Saved = Screen & { name: string; alert: boolean; push?: boolean };
+export type Saved = Screen & { name: string; alert: boolean; push?: boolean; price?: PriceFilter };
 export type Row = {
   code: string;
   name: string;
@@ -41,6 +42,7 @@ export type EntryAlert = {
   examples: string[];
   hits: { code: string; name: string }[];
   compared: number;
+  missing?: number;
 };
 export type Alerts = { date: string; items: EntryAlert[] };
 export const presets: Screen[] = [
@@ -82,6 +84,7 @@ export function validScreens(value: unknown): value is Saved[] {
         s.name.length > 0 &&
         s.name.length <= 28 &&
         !value.slice(0, i).some((x) => x.name === s.name) &&
+        (s.price === undefined || (validPrice(s.price) && activePrice(s.price))) &&
         typeof s.alert === 'boolean' && (s.push===undefined||s.push===false||(s.push===true&&s.alert)) &&
         ['all', 'kospi', 'kosdaq'].includes(s.market) &&
         ['AND', 'OR'].includes(s.mode) &&
@@ -105,17 +108,27 @@ export function matches(row: Row, s: Screen) {
   const test = (r: Rule) => (r.op === 'gte' ? row[r.field] >= r.value : row[r.field] <= r.value);
   return !s.rules.length || (s.mode === 'AND' ? s.rules.every(test) : s.rules.some(test));
 }
-export function entries(now: Row[], before: Row[], screens: Saved[]) {
+export type PricePairs = Map<string, [Stats, Stats]>;
+export function entries(now: Row[], before: Row[], screens: Saved[], prices: PricePairs = new Map()) {
   const prior = new Map(before.map((r) => [r.code, r]));
   return screens
     .filter((s) => s.alert)
     .map((s) => {
-      let compared = 0;
+      let compared = 0, missing = 0;
       const hits = now.filter((r) => {
         const old = prior.get(r.code);
         if (!old || old.market !== r.market || (s.market !== 'all' && r.market !== s.market)) return false;
+        const current = matches(r, s), previous = matches(old, s);
+        if (!s.price || !current) {
+          compared++;
+          return current && !previous;
+        }
+        const pair = prices.get(r.code);
+        const today = pricePass(s.price, pair?.[0] ?? null);
+        const yesterday = previous ? pricePass(s.price, pair?.[1] ?? null) : false;
+        if (today === null || (today && yesterday === null)) { missing++; return false; }
         compared++;
-        return matches(r, s) && !matches(old, s);
+        return today && !yesterday;
       });
       return {
         name: s.name,
@@ -123,6 +136,7 @@ export function entries(now: Row[], before: Row[], screens: Saved[]) {
         count: hits.length,
         examples: hits.slice(0, 3).map((r) => r.name),
         compared,
+        ...(missing ? { missing } : {}),
       };
     });
 }

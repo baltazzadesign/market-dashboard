@@ -326,3 +326,33 @@ html[data-motion=HIGH][data-motion-paused=false] .chart-skeleton::before { anima
   .flow-hero .flow-date-tools label { min-width:0; flex:1; }
   .flow-hero .flow-date-tools input { width:100%; min-width:0; }
 }
+
+/* Shared market typography and inspection controls */
+:root {--balta-grid:#495260}
+:where(.terminal-dashboard,.history-workspace,.ds) :is(td,time,output,.num,.recharts-text,.terminal-flow-values b) {font-variant-numeric:tabular-nums lining-nums}
+.terminal-dashboard .terminal-flow-values b {white-space:nowrap;min-width:3ch}
+.chart-tooltip {max-width:min(310px,calc(100vw - 56px));font-variant-numeric:tabular-nums;box-shadow:0 8px 28px #0005}
+.chart-tooltip .tooltip-row {display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.chart-tooltip .tooltip-row strong {text-align:right}
+.history-workspace .calendar-scroll[data-compact=true] .calendar-day{display:flex;flex-direction:column;gap:3px;min-height:0;height:auto;padding:12px}
+.history-workspace .calendar-scroll[data-compact=true] .calendar-day :is(.calendar-breadth,.calendar-flows,.calendar-turnover,.calendar-pulse-scale){display:none}
+.history-workspace .calendar-scroll[data-compact=true] .calendar-day > span{width:100%;margin-block:0;min-height:0}
+.history-workspace .calendar-scroll[data-compact=true] .calendar-pulse{margin-top:auto;border-top:1px solid #ffffff12;padding-top:5px}
+.history-workspace .panel-header [aria-pressed=true].button {color:var(--accent);border-color:var(--accent)}
+@media(max-width:650px){
+ .history-workspace .calendar-scroll[data-compact=true] .market-calendar .calendar-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .history-workspace .calendar-scroll[data-compact=true] .market-calendar .calendar-day{padding:10px}
+ .history-workspace .calendar-scroll[data-compact=true] .calendar-close-row{display:flex;gap:2px;align-items:center;justify-content:space-between}
+ .history-workspace .calendar-scroll[data-compact=true] .calendar-close-row>strong,.history-workspace .calendar-scroll[data-compact=true] .calendar-date small{display:none}
+ .history-workspace .calendar-scroll[data-compact=true] .calendar-close-row b{min-width:0;font-size:12px}
+ .history-workspace .calendar-scroll[data-compact=true] .calendar-close-row>span{font-size:10px}
+ .history-workspace .calendar-scroll[data-compact=true] .market-calendar .calendar-day.is-closed{align-self:stretch}
+ .terminal-dashboard .terminal-panel-heading h2{line-height:1.45}
+ .terminal-dashboard :is(.terminal-flow-values,.terminal-chart-caption){flex-wrap:wrap;row-gap:5px}
+}
+@media(max-width:359px){
+ .history-workspace .calendar-scroll[data-compact=true] .market-calendar .calendar-days{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce) {
+ :is(.terminal-dashboard,.history-workspace,.ds) :is(.chart-skeleton,.br-skeleton,.chart-skeleton::before,.br-skeleton::before){animation:none}
+}

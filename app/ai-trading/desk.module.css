@@ -196,3 +196,10 @@
   .layout,.stack { gap:12px; }
   .frames div { border:0; }
 }
+
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:0 18px;margin:10px 0 0;padding:0;list-style:none}
+.checks li{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.checks b{font-size:11px;font-weight:600;white-space:nowrap}
+.checks li[data-pass=true]{color:var(--text)}
+.checks li[data-pass=true] b{color:#6edac0}
+.checks li[data-pass=null] b{color:#e2c082}

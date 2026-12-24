@@ -356,3 +356,7 @@
     padding-block: 4px;
   }
 }
+
+.quote,.observed,.readout,.group button{font-variant-numeric:tabular-nums}
+.group button:focus-visible,.actions select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:520px){.tools .group button,.actions select{min-height:34px;touch-action:manipulation}.observed{line-height:1.6;overflow-wrap:anywhere}.quote{row-gap:4px}}

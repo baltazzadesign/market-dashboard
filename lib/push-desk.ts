@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import type webpush from 'web-push';
 import { db, digest, MemberError } from './member-store';
 type Pair = { privateKey: string; publicKey: string };
 export async function signingKeys() {
@@ -6,6 +6,7 @@ export async function signingKeys() {
     (await db<{ config: Pair }[]>('balta_dispatch?id=eq.vapid&select=config'))[0]?.config;
   let config = await lookup();
   if (!config) {
+    const {default:webpush} = await import('web-push');
     await db('balta_dispatch', 'POST', { id: 'vapid', config: webpush.generateVAPIDKeys() }, 'ignore');
     config = await lookup();
   }
@@ -41,6 +42,7 @@ export async function deliver(id: string, count: number) {
   );
   if (!devices.length) return;
   const keys = await signingKeys();
+  const {default:webpush} = await import('web-push');
   await Promise.allSettled(
     devices.map(async (device) => {
       checkDevice(device.subscription);

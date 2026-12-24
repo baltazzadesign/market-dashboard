@@ -1,4 +1,7 @@
 'use client';
+import {useListReturn} from '@/components/desk/useListReturn';
+import { useDevice } from '@/components/desk/Device';
+import { activePrice, emptyPrice, validPrice, type PriceFilter } from '@/lib/price-filter';
 import {PriceScan} from '@/components/suite/PriceScan';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
@@ -54,6 +57,14 @@ function Trail({ values }: { values: number[] }) {
 }
 function Results({ book, saved: initial, code, screen }: { code: string; screen: string } & Payload) {
   const selected = initial.find((s) => s.name === screen);
+  const [localPrice,remember,priceError] = useDevice('quote-filter',emptyPrice);
+  const [custom, setCustom] = useState<PriceFilter|null>(selected?.price ?? (selected ? emptyPrice : null));
+  const price = custom ?? (validPrice(localPrice)?localPrice:emptyPrice);
+  const [combined, combine] = useState(!!selected?.price);
+  const attach = combined && activePrice(price);
+  function changePrice(value:PriceFilter) {
+    setCustom(value); if(validPrice(value)) remember(value); setConfirm(''); setNotice('');
+  }
   const [saved, setSaved] = useState(initial),
     [draft, setDraft] = useState<Screen>(selected ?? presets[0]),
     [name, setName] = useState(selected?.name ?? ''),
@@ -65,14 +76,22 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
     [confirm, setConfirm] = useState('');
+  useListReturn('money',{draft,q,limit,sort,name,expanded,combined,price,alert,push},v=>{
+    setDraft(v.draft);setQuery(v.q);setLimit(v.limit);setSort(v.sort);setName(v.name);
+    setExpanded(v.expanded);combine(v.combined);setCustom(v.price);setAlert(v.alert);setPush(v.push);
+  },true,v=>validPrice(v.price)&&typeof v.q==='string'&&typeof v.name==='string'&&
+    typeof v.alert==='boolean'&&typeof v.push==='boolean'&&typeof v.expanded==='boolean'&&typeof v.combined==='boolean'&&
+    Object.hasOwn(fields,v.sort)&&Number.isSafeInteger(v.limit)&&v.limit>0&&Array.isArray(v.draft.rules)&&
+    validScreens([{...v.draft,rules:v.draft.rules.length?v.draft.rules:presets[1].rules,name:'복원',alert:false}]));
   function edit(patch: Partial<Screen>) {
     setDraft({ ...draft, ...patch });
     setLimit(30);
     setConfirm('');
     setNotice('');
   }
-  function apply(s: Screen, title = '', notify = false,send=false) {
-    edit(s);
+  function apply(s: Screen & Pick<Saved,'price'>, title = '', notify = false,send=false) {
+    edit({market:s.market,mode:s.mode,rules:s.rules});
+    setCustom(s.price??(title ? emptyPrice : null)); combine(!!s.price);
     setName(title);
     setAlert(notify);setPush(send);
     setQuery('');
@@ -84,7 +103,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
   const invalid = draft.rules.some((r) => !Number.isFinite(r.value) || Math.abs(r.value) > 1e8);
   const existing = saved.find((x) => x.name === name.trim());
   async function persist(remove = false) {
-    const item = { ...draft, name: name.trim(), alert,push:alert&&push };
+    const item:Saved = { market:draft.market, rules:draft.rules, mode:draft.mode, ...(attach ? {price} : {}), name: name.trim(), alert,push:alert&&push };
     const rest = saved.filter((x) => x.name !== item.name);
     const next = remove ? rest : [...rest, item];
     if (!validScreens(next)) return setNotice('이름과 조건을 1개 이상 입력하세요. 최대 12개까지 저장됩니다.');
@@ -159,7 +178,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
             {saved.map((s) => (
               <button key={s.name} onClick={() => apply(s, s.name, s.alert,s.push)}>
                 {s.name}
-                {s.alert ? ' · 알림' : ''}
+                {s.price ? ' · 가격 결합' : ''}{s.alert ? ' · 알림' : ''}
               </button>
             ))}
           </div>
@@ -170,7 +189,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
           </button>
           <small>
             {draft.market === 'all' ? '전체 시장' : draft.market.toUpperCase()} ·{' '}
-            {draft.rules.length
+            {attach && '가격·거래량 결합 · '}{draft.rules.length
               ? draft.rules
                   .map(
                     (r) =>
@@ -243,6 +262,9 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
               </div>
             ))}
             {invalid && <p role="alert">기준값에 ±1억 이내의 숫자를 입력하세요.</p>}
+            <label className="ds-line"><span><input type="checkbox" checked={combined} onChange={e=>{combine(e.target.checked);setConfirm('');setNotice('')}}/> 가격·거래량도 함께 저장하고 알림에 적용</span></label>
+            {combined && <small>장후 수급일 일봉 기준으로 두 거래일의 결합 조건을 비교합니다. 가격은 한 번에 최대 40종목씩 확인하며, 미확인 종목은 푸시에서 제외합니다. 알림센터에서 추가로 확인할 수 있습니다. 시총은 조회 시점의 상장주식수 기준입니다. {!attach && '아래에서 가격 조건을 먼저 지정하세요.'}</small>}
+            <PriceScan rows={rows} prefs={price} save={changePrice} error={priceError} date={combined?book.date:''}/>
             <div className={css.saves}>
               <div className="ds-options">
                 <input
@@ -269,7 +291,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
                 </label>
                 {alert&&<label><input type="checkbox" checked={push} onChange={e=>{setPush(e.target.checked);setConfirm('')}}/>다음 거래일 09:05 기기 푸시</label>}
                 <button
-                  disabled={busy || invalid || !draft.rules.length || !name.trim()}
+                  disabled={busy || invalid || (combined && (!attach||!validPrice(price))) || !draft.rules.length || !name.trim()}
                   onClick={() => persist()}
                 >
                   {existing ? '덮어쓰기' : '조건 저장'}
@@ -292,7 +314,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
       <section className="ds-stack">
         <div className="ds-line">
           <h2 aria-live="polite">
-            검색 결과 <span className={css.gold}>{n(rows.length)}</span>
+            수급 일치 <span className={css.gold}>{n(rows.length)}</span>
           </h2>
           <div className={'ds-options ' + css.search}>
             <input
@@ -318,7 +340,7 @@ function Results({ book, saved: initial, code, screen }: { code: string; screen:
             </select>
           </div>
         </div>
-        <PriceScan rows={rows}/>
+        {!expanded && <PriceScan rows={rows} prefs={price} save={changePrice} error={priceError} date={combined?book.date:''}/>}
         <div className={css.table}>
           <div className={css.line}>
             <span>종목</span>

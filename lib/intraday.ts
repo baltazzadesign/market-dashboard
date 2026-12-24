@@ -159,6 +159,16 @@ export function assess(
     reasons.length >= 5 &&
     (breakout || pullback || reversal);
   return {
+    checks: votes.map(([label, passed], index) => {
+      const flowKnown = f.foreign !== null && f.institution !== null;
+      const known = [
+        frames.slice(1,4).every(Boolean), ratio !== null && last?.amount != null && prior?.amount != null,
+        flowKnown, f.program !== null, f.strength !== null && !!f.bid && !!f.ask,
+        !!prior && !!price, !!prior && !!price, !!prior && !!price && flowKnown,
+        flowKnown && f.personal !== null,
+      ][index];
+      return { label, passed: known ? passed : null };
+    }),
     frames,
     ratio,
     reasons,

@@ -1,6 +1,7 @@
+import { screenEntries } from './screen-quotes';
 import { db, digest } from './member-store';
 import { market } from './smart-book';
-import { entries, tradingDays, validScreens, type Saved } from './smart-money';
+import { tradingDays, validScreens, type Saved } from './smart-money';
 import { pushNow } from './desk-signals';
 import { parseAdditionalHolidays } from './market-calendar';
 import { deliver } from './push-desk';
@@ -9,6 +10,7 @@ import type { Rules } from './desk';
 import { kstParts } from './balta-model';
 // Run only under the authenticated scheduler. Opting in to on-screen notices alone never sends a push.
 export async function sendEntries(accounts: Item<Rules>[], date: string, minute: number) {
+  const deadline = Date.now()+30000;
   const active = new Map(accounts.map((a) => [a.member_id, a.payload]));
   const subscriptions = (
     await db<Item<{ screens: Saved[] }>[]>(
@@ -35,13 +37,17 @@ export async function sendEntries(accounts: Item<Rules>[], date: string, minute:
       !pushNow(rules, { id: 'screen', title: '', stamp: '', href: '/alerts' }, Math.max(minute, now.minute))
     )
       continue;
-    const matches = entries(
-      book.rows,
+    const matches = await screenEntries(
+      book,
       prior,
       payload.screens.filter((s) => s.push),
+      deadline,
     );
     const count = new Set(matches.flatMap((x) => x.hits.map((v) => v.code))).size;
     if (!count) continue;
+    const sendTime = kstParts();
+    if (sendTime.date!==date || sendTime.minute>547) return;
+    if (!pushNow(rules,{ id:'screen',title:'',stamp:'',href:'/alerts' },sendTime.minute)) continue;
     const lock = 'tick-' + date + '-screen-' + digest(id);
     const claim = await db<unknown[]>('balta_dispatch', 'POST', { id: lock, config: {} }, 'ignore');
     if (claim.length) await deliver(id, count);

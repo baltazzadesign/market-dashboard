@@ -53,7 +53,7 @@ export function ReturnStrip({ last, score }: { last?: MarketRow; score: number |
     <div className="ds br-return">
       <Link href="/monitor">
         <Icon name="activity" size={17} />
-        시장 관제 <b>{heat(score)}</b>
+        시장 이벤트 <b>{heat(score)}</b>
       </Link>
       <small>
         {old && details.length

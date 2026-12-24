@@ -91,10 +91,11 @@ export function MoneyAlerts() {
             <Link href={'/smart-money?screen=' + encodeURIComponent(x.name)}>{x.name} ↗</Link>
             <span>
               {x.compared
-                ? x.count + '종목 · ' + (x.examples.join(', ') || '신규 편입 없음')
+                ? x.count + '종목 · ' + (x.examples.join(', ') || (x.missing ? '확인한 범위만 집계' : '신규 편입 없음'))
                 : '비교 자료 부족'}
             </span>
           </div>
+          {!!x.missing && <small role="status">가격 미확인 {x.missing}종목 제외 · 일부 결과 <button onClick={refresh}>추가 확인</button></small>}
           {x.count > 0 && (
             <details>
               <summary>신규 편입 종목 보기</summary>
