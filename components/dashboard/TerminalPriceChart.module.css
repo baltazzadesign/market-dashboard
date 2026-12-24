@@ -1,6 +1,33 @@
 .panel.panel { height: auto; min-height: 324px; min-width: 0; align-self: start; }
-.markets.markets { display: grid; grid-template-columns: .7fr .7fr 1.3fr 1.3fr; width:100%; padding:3px; border:none; gap:3px; margin-bottom:12px; }
-.markets.markets button { padding: 6px 5px; font-size:13px; min-height:34px; border:none; font-weight:560; }
+.markets.markets {
+  display:flex; width:100%; border:0; border-bottom:1px solid var(--border);
+  background:none; border-radius:0; gap:clamp(12px,2cqi,28px); margin-bottom:12px;
+}
+.markets.markets button {
+  flex:0 1 auto; padding:0 0 9px; font-size:14px; min-height:41px;
+  border:0; border-radius:0; color:var(--muted); font-weight:550;
+}
+.markets.markets button[aria-pressed=true] {
+  color:var(--accent); background:none; box-shadow:inset 0 -2px var(--accent); border-radius:0;
+}
+.markets.markets button[aria-pressed=false]:hover { color:var(--foreground); background:none; }
+.spot { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 16px; }
+.spot .tools { grid-area:1/2; justify-content:flex-end; padding:0; }
+.spot .periods { flex:none; }
+.spot :global(.terminal-price-readout) { grid-area:1/1; }
+.spot > :is(small,.plotArea,:global(.terminal-chart-caption)) { grid-column:1/-1; }
+.plotArea :global(.terminal-candles) { height:258px; }
+@container desk (max-width:1220px) {
+  .spot { display:block; }
+  .spot .periods { flex:1; }
+}
+@container desk (max-width:1200px) {
+  .markets.markets { justify-content:space-between; gap:5px; }
+  .markets.markets button { font-size:13px; }
+}
+@container desk (max-width:440px) {
+  .markets.markets button { font-size:clamp(10px,3cqi,13px); white-space:normal; }
+}
 .tools.tools { flex-wrap: wrap; }
 .toolActions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .toolActions select { margin-left: 0; }
@@ -24,4 +51,10 @@
   /* Main chart only: do not resize the separate expanded modal chart. */
   .plotArea :global(.terminal-candles) { height: 246px; }
   .plotArea :global(.terminal-price-empty) { min-height: 246px; }
+}
+
+@container desk (max-width:490px) {
+  .tools.tools { flex-wrap:wrap; row-gap:6px; }
+  .tools .periods.periods { min-width:0; }
+  .tools .periods.periods button { min-width:0; padding-inline:2px; }
 }

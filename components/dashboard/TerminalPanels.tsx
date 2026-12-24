@@ -13,22 +13,24 @@ import { useTerminalData } from './useTerminalData';
 export function PulseDial({ pulse }: { pulse: MarketPulse }) {
   const score = pulse.score == null ? null : Math.max(0, Math.min(100, pulse.score));
   const arc = useId();
-  const path = "M20 85 A62 62 0 1 1 140 85";
+  const path = "M28 91 A46 46 0 1 1 92 91";
   return <Link href="/pulse" className="terminal-panel terminal-pulse" aria-label="Market Pulse 상세 분석">
     <div className="terminal-dial">
-      <h2>Market Pulse <small>{flowMarketNames[pulse.market ?? 'combined']}</small></h2>
-      <svg viewBox="0 0 160 104" className="terminal-pulse-svg" role="img" aria-label={score == null ? '점수 산출 대기' : 'Market Pulse 종합 점수 ' + score}>
-        <defs><linearGradient id={arc}>
-          <stop stopColor="#af8145"/><stop offset=".6" stopColor="#e4ba71"/><stop offset="1" stopColor="#fff0c5"/>
+      <div className="pulse-title">
+        <h2>Market Pulse</h2>
+        <small>{flowMarketNames[pulse.market ?? 'combined']}</small>
+        <PulseHeartbeat pulse={pulse}/>
+      </div>
+      <svg viewBox="0 0 120 110" className="terminal-pulse-svg" role="img" aria-label={score == null ? '점수 산출 대기' : 'Market Pulse 종합 점수 ' + score}>
+        <defs><linearGradient id={arc} x1="0" y1="1" x2="1" y2="0">
+          <stop stopColor="#ad8956"/><stop offset=".67" stopColor="#ebcf9c"/><stop offset="1" stopColor="#fae6bf"/>
         </linearGradient></defs>
-        <path d={path} fill="none" stroke="var(--border)" strokeWidth="9" strokeLinecap="round"/>
-        {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="9" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
-        <path d="M30 82 A52 52 0 1 1 130 82" fill="none" stroke="var(--subtle)" strokeWidth="3" strokeDasharray="1 6" opacity=".55"/>
-        {score!==null&&<path d="M17 68L32 65V71Z" fill="var(--foreground)" className="ds-hand" style={{transformOrigin:'80px 68px',transform:'rotate('+(-15+score*2.1)+'deg)'}}/>}
-        <text x="80" y="67" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text>
-        <text x="80" y="91" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
+        <path d={path} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round"/>
+        {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
+        {Array.from({length:21},(_,i)=><path key={i} d="M60 2v4" stroke="var(--subtle)" opacity={i%5 ? .35 : .95} transform={'rotate('+(-136+i*13.6)+' 60 58)'}/>)}
+        <text x="60" y="61" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text>
+        <text x="60" y="83" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
       </svg>
-      <PulseHeartbeat pulse={pulse}/>
     </div>
     <dl className="terminal-pulse-factors">
       {pulse.factors.map(f => {

@@ -54,7 +54,7 @@ export function LayoutButton({ start, arranging }: { start: (x: Layout) => void;
       <button
         disabled={arranging}
         aria-label="대시보드 편집"
-        title="대시보드 편집"
+        title={"대시보드 편집 · " + layout.mode}
         className="ds-edit"
         onClick={() => {
           change(layout);
@@ -62,7 +62,7 @@ export function LayoutButton({ start, arranging }: { start: (x: Layout) => void;
         }}
       >
         <Icon name="settings" size={18} />
-        <span>{layout.mode}</span>
+        <span>화면 편집</span>
       </button>
       <Modal open={!!draft} onClose={() => change(null)} title="대시보드 편집" className="ds-sheet">
         {draft && (
@@ -216,10 +216,12 @@ export function LayoutButton({ start, arranging }: { start: (x: Layout) => void;
 }
 export function Board({
   cards,
+  activity,
   draft,
   arrange,
 }: {
   cards: Record<Panel, ReactNode>;
+  activity: ReactNode;
   draft: Layout | null;
   arrange: (x: Layout | null) => void;
 }) {
@@ -279,6 +281,11 @@ export function Board({
   }
 
   const [focus, zoom] = useState<Panel | null>(null);
+  // Keep the event list with the market summary for custom widths, editing and fullscreen.
+  const pair = visible.indexOf('context');
+  const pairWatch = !editing && !focus && pair >= 0 && visible[pair + 1] === 'watch'
+    && columns(layout,'context') === 6 && columns(layout,'watch') === 6
+    && visible.slice(0,pair).every(k => columns(layout,k) === 12);
   useEffect(() => {
     if (!focus) return;
     const onEscape = (e: KeyboardEvent) => {
@@ -416,16 +423,20 @@ export function Board({
               </div>
             )}
             {!draft && !['stats', 'links', 'charts'].includes(k) && (
-              <button
-                className="br-expand"
-                aria-label={panels[k] + (focus === k ? ' 축소' : ' 전체화면')}
-                aria-pressed={focus === k}
-                onClick={() => zoom(focus === k ? null : k)}
-              >
-                <Icon name={focus === k ? 'close' : 'expand'} size={15} />
-              </button>
+              <div className={focus !== k && ['capital','flows','ranks'].includes(k) ? 'br-section-label' : 'br-zoom'}>
+                {focus !== k && ['capital','flows','ranks'].includes(k) && <span>{panels[k]}</span>}
+                <button
+                  className="br-expand"
+                  aria-label={panels[k] + (focus === k ? ' 축소' : ' 전체화면')}
+                  aria-pressed={focus === k}
+                  onClick={() => zoom(focus === k ? null : k)}
+                >
+                  <Icon name={focus === k ? 'close' : 'expand'} size={15} />
+                </button>
+              </div>
             )}
             {cards[k]}
+            {k === (pairWatch ? 'watch' : 'context') && activity}
           </section>
         ))}
       </div>

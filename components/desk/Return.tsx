@@ -9,7 +9,8 @@ type Point = Pick<
   MarketRow,
   'date' | 'time' | 'kospi' | 'kosdaq' | 'foreignFlow' | 'instFlow' | 'flowSource'
 >;
-export function ReturnStrip({ last, score }: { last?: MarketRow; score: number | null }) {
+export function ReturnStrip({ last, score, children }: { last?: MarketRow; score: number | null; children: React.ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
   const { owner } = useDesk(),
     [before, was] = useState<Point>(),
     read = useRef('');
@@ -50,17 +51,17 @@ export function ReturnStrip({ last, score }: { last?: MarketRow; score: number |
         })
       : [];
   return (
-    <div className="ds br-return">
+    <div className="br-market-line">
       <Link href="/monitor">
         <Icon name="activity" size={17} />
         시장 이벤트 <b>{heat(score)}</b>
       </Link>
-      <small>
-        {old && details.length
-          ? old.date.slice(5) + ' ' + old.time + ' 방문 이후　' + details.join('　')
-          : '시장 이벤트와 거래대금 변화를 확인하세요.'}
-      </small>
-      <nav>
+      {children}
+      {old && details.length > 0 && <small>{old.date.slice(5)} {old.time} 방문 이후　{details.join('　')}</small>}
+      <button type="button" aria-expanded={expanded} aria-controls="market-shortcuts" onClick={()=>setExpanded(!expanded)}>
+        <Icon name={expanded ? 'close' : 'grid'} size={15}/><span>바로가기</span>
+      </button>
+      <nav aria-label="분석 바로가기" id="market-shortcuts">
         <Link href="/compare">종목 비교</Link>
         <Link href="/lab">AI 성적표</Link>
         <Link href="/dna">시장 DNA</Link><Link href="/charts">멀티차트</Link><Link href="/glance">요약</Link><Link href="/atlas">시장 지도</Link>

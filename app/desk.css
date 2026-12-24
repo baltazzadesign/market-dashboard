@@ -516,9 +516,7 @@ html[data-desk='트레이딩'] .terminal-dashboard {
   .ds-sheet[open] {
     animation: ds-enter 0.22s cubic-bezier(0.22, 0.64, 0.3, 1);
   }
-  .terminal-dashboard .terminal-candles,
-  .terminal-dashboard .chart-frame:not([data-export]) .recharts-area-curve,
-  .ds-trace polyline {
+  html:not([data-motion="OFF"]) .ds-trace polyline {
     animation: ds-reveal 0.65s cubic-bezier(0.2, 0.65, 0.3, 1);
   }
   :where(.terminal-header, .ds, .terminal-dashboard) button:active:enabled {
@@ -554,9 +552,7 @@ html[data-desk='트레이딩'] .terminal-dashboard {
   .ds-slot .terminal-summary-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ds-slot .terminal-stats-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+
   .ds-slot .terminal-pulse {
     grid-column: 1/-1;
   }
@@ -565,9 +561,9 @@ html[data-desk='트레이딩'] .terminal-dashboard {
   }
 }
 @container desk (max-width: 545px) {
-  .ds-slot .terminal-stats-row { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
-  .ds-slot .terminal-panel.terminal-pulse { grid-column:1/-1;gap:8px;padding:12px }
-  .ds-slot .terminal-dial h2 small { display:block;margin-top:3px }
+
+
+
   .ds-slot .terminal-chart-row .terminal-price-tabs { overflow-x:auto }
   .ds-slot .ds-grid,.ds-slot .ds-columns { grid-template-columns:minmax(0,1fr) }
 }
@@ -813,9 +809,7 @@ html[data-desk='트레이딩'] .terminal-dashboard {
   .ds-board {
     align-items: stretch;
   }
-  .ds-half > .ds-card {
-    height: 100%;
-  }
+
 }
 .ds-card:has(.ds-log) .ds-log:empty {
   display: none;
@@ -842,4 +836,22 @@ body:has(.ds-screen) > div:has(> .balta-session-strip) {
   .ds-search[open] {
     animation: none !important;
   }
+}
+
+.ds-slot > .ds-card + .ds-activity { margin-top:16px; }
+.ds-activity h2 small { font-size:12px; margin-left:6px; color:var(--subtle); font-weight:450; }
+.ds-activity .ds-log .ds-row { padding:12px 0; column-gap:14px; }
+.ds-activity time { font-size:12px; color:var(--subtle); }
+.ds-activity .ds-log b { color:var(--foreground); font-weight:600; }
+.ds-slot > .ds-activity .ds-line { padding-right:0; }
+.ds-quotes .ds-row { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(94px,.72fr); gap:14px; padding:12px 0; color:var(--foreground); }
+.ds-quotes .ds-row small { display:block; margin-top:3px; color:var(--subtle); font-size:12px; }
+.ds-quotes .ds-row>span { text-align:right; font-variant-numeric:tabular-nums; }
+.ds-quotes .ds-row:hover strong { color:var(--accent); }
+.ds-slot .ds-history { border-bottom:none; padding-bottom:0; }
+@container desk (max-width:550px) {
+  .ds-activity .ds-log .ds-row { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; }
+  .ds-activity .ds-log span { grid-column:2; margin:0; }
+  .ds-quotes .ds-row { gap:6px; }
+  .ds-quotes .ds-trace { width:58px; }
 }

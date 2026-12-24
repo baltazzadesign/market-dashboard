@@ -121,16 +121,13 @@ export function PulseHistory({
 export function Context({
   rows,
   pulse,
-  events,
   snapshot,
 }: {
   rows: MarketRow[];
   pulse: MarketPulse;
-  events: MarketEvent[];
   snapshot: PulseSectorSnapshot | null;
 }) {
-  const [more, show] = useState(false);
-  const list = useMemo(() => [...events].sort((a, b) => b.minute - a.minute), [events]);
+
   const recent = selectMarketRows(rows.slice(-1), pulse.market ?? 'combined').at(-1);
   return (
     <div className="ds ds-card ds-stack">
@@ -151,8 +148,17 @@ export function Context({
         )}
       </div>
       <PulseHistory rows={rows} pulse={pulse} snapshot={snapshot} />
+    </div>
+  );
+}
+
+export function MarketEvents({events}: {events: MarketEvent[]}) {
+  const [more, show] = useState(false);
+  const list = useMemo(() => [...events].sort((a, b) => b.minute - a.minute), [events]);
+  return (
+    <div className="ds ds-card ds-stack ds-activity">
       <div className="ds-line">
-        <h3>시장 이벤트 · 전체 시장</h3>
+        <h2>시장 이벤트 <small>전체 시장</small></h2>
         {list.length > 4 && (
           <button onClick={() => show(!more)}>{more ? '접기' : '전체 ' + list.length}</button>
         )}
@@ -161,7 +167,7 @@ export function Context({
       <div className="ds-log">
         {list.slice(0, more ? list.length : 4).map((x, i) => (
           <Link key={x.id + i} className="ds-row" href={'/replay?date=' + x.date + '&minute=' + x.minute}>
-            <time>{x.time}</time>
+            <time dateTime={x.time}>{x.time}</time>
             <b>{x.label}</b>
             <span>{x.message} ↗</span>
           </Link>
@@ -233,7 +239,7 @@ export function Watch() {
             (group ? '이 폴더에는 종목이 없습니다.' : '관심 종목을 추가하면 장중 분봉과 가격이 표시됩니다.')}
         </p>
       ) : (
-        <div>
+        <div className="ds-quotes">
           {subset.map((s) => {
             const bars = feed.data?.items.find((t) => t.code === s.code)?.bars ?? [],
               b = bars.at(-1);
@@ -244,7 +250,7 @@ export function Watch() {
                 </strong>
                 <Trace values={bars.map((b) => b.close)} />
                 <span>
-                  {b ? n(b.close) + '원　' + minuteLabel(b.minute) : feed.loading ? '조회 중' : '분봉 대기'}
+                  {b ? <><b>{n(b.close)}원</b><small>{minuteLabel(b.minute)}</small></> : feed.loading ? '조회 중' : '분봉 대기'}
                 </span>
               </Link>
             );

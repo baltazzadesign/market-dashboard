@@ -2,7 +2,7 @@
 import {MiniCandles} from '../visual/Market';
 import {ReturnStrip} from '../desk/Return'
 import {LayoutButton,Board} from '../desk/Board';
-import {Watch,Heat,Context} from '../desk/Insights';
+import {Watch,Heat,Context,MarketEvents} from '../desk/Insights';
 import {transitions,type Layout} from '@/lib/desk';
 import styles from './Overview.module.css';
 import {useFlowMarket} from './FlowMarketContext';
@@ -18,7 +18,7 @@ import { kstParts, formatNumber as n, dataStatus, OPEN_MINUTE, CLOSE_MINUTE, min
 import { buildMarketEvents } from '@/lib/balta-signals';
 import type { Quote, TerminalSnapshot } from '@/lib/terminal-model';
 import { emptyFxIndicators } from '@/lib/terminal-fx';
-import { chartNames, observedDomain, fitDomain, type ChartKind, type Domain } from './chart-model';
+import { seriesMap, chartNames, observedDomain, fitDomain, type ChartKind, type Domain } from './chart-model';
 import chartStyles from './MarketCharts.module.css';
 import { Brand, Icon, type IconName } from './Icon';
 import { useMarketFeed } from './useMarketFeed';
@@ -35,14 +35,17 @@ function Spark({ values, color }: { values: (number | null)[]; color: string }) 
   const valid = values.filter((v): v is number => v != null);
   if (valid.length < 2) return null;
   const min = Math.min(...valid), spread = Math.max(...valid) - min;
-  const points = valid.map((v, i) => `${i / (valid.length - 1) * 110},${spread ? 42 - (v - min) / spread * 36 : 24}`).join(' ');
-  return <svg viewBox="0 0 110 54" preserveAspectRatio="none" aria-hidden="true" className={styles.spark} style={{ color }}>
+  const y = (v: number) => spread ? 44 - (v - min) / spread * 38 : 24;
+  const points = valid.map((v, i) => `${i / (valid.length - 1) * 110},${y(v)}`).join(' ');
+  return <svg viewBox="-1 0 116 54" preserveAspectRatio="none" aria-hidden="true" className={styles.spark} style={{ color }}>
     <defs><linearGradient id={gradient} x2="0" y2="1">
-      <stop stopColor="currentColor" stopOpacity=".26"/>
+      <stop stopColor="currentColor" stopOpacity=".19"/>
       <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
     </linearGradient></defs>
+    <line x1="0" x2="110" y1={y(valid[0])} y2={y(valid[0])} stroke="currentColor" strokeOpacity=".32" strokeDasharray="2 3"/>
     <polygon points={'0,54 ' + points + ' 110,54'} fill={'url(#' + gradient + ')'}/>
     <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+    <circle cx="110" cy={y(valid[valid.length - 1])} r="2.45" fill="currentColor"/>
   </svg>;
 }
 
@@ -51,13 +54,13 @@ function IndexCard({ candles, quote, label, fallback, rows, onClick }: { candles
   const color = rate == null || rate === 0 ? 'var(--muted)' : rate > 0 ? 'var(--up)' : 'var(--down)';
   const change = quote?.change;
   const asOf = quote?.asOf && Number.isFinite(Date.parse(quote.asOf)) ? kstParts(new Date(quote.asOf)) : null;
-  return <button style={{ '--direction':color } as React.CSSProperties} className={'terminal-panel ' + styles.index + (rows ? '' : ' ' + styles.future)} onClick={onClick} aria-haspopup="dialog">
+  return <button className={styles.index + (rows ? '' : ' ' + styles.future)} onClick={onClick} aria-haspopup="dialog">
     <span className={styles.label}><span title={quote?.name}>{quote?.name || label}</span>{asOf&&<time title={asOf.date+' '+asOf.clock+' KST 조회'} dateTime={quote?.asOf}>{asOf.time}</time>}<Icon name="northeast" size={16}/></span>
     <strong><MotionValue value={n(quote?.price ?? fallback, 2)} scope={label}/></strong>
     <span className={styles.change} style={{ color }}>
       {rate == null ? '시세 수신 대기' : <>
         <b>{n(rate, 2, true)}%</b>
-        {change != null && <span>{change === 0 ? '' : change > 0 ? '▲ ' : '▼ '}{n(Math.abs(change), 2)}</span>}
+        {change != null && <span>{n(change, 2, true)}</span>}
       </>}
     </span>
     {rows ? candles?<MiniCandles values={rows} className={styles.spark}/>:<Spark values={rows.slice(-90)} color={color}/> : quote?.volume != null &&
@@ -76,6 +79,7 @@ export default function TerminalDashboard() {
   useEffect(() => { const tick = () => { const time = new Date(); setDate(kstParts(time).date); setNow(time); }; tick(); const timer = setInterval(tick, 30000); return () => clearInterval(timer); }, []);
   const feed = useMarketFeed(date, false, true), rows = feed.rows, last = rows.at(-1);
   const {market:flowMarket}=useFlowMarket(),flowLast=last?selectMarketFlow(last,flowMarket):undefined;
+  const overlay = seriesMap[flowMarket === 'kosdaq' ? 'kosdaq' : 'kospi'][0];
   const [rankedQuotes, setRankedQuotes] = useState<Quote[]>([]);
   const snapshot = useTerminalData<TerminalSnapshot>('/api/market/terminal');
   const { pulse,snapshot:sectors } = useMarketPulse(rows, date, feed.fetchedAt);
@@ -124,12 +128,35 @@ export default function TerminalDashboard() {
         </div>
       </details>
     </header>
-    <ReturnStrip last={last} score={pulse.score}/>
-    <ImportantSignal events={events}/>
+    <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <Board draft={draft} arrange={arrange} cards={{stats:<div className="terminal-stats-row"><IndexCard candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
-      ,charts:<div className="terminal-chart-row"><TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/><section className="terminal-panel terminal-flow-panel"><div className="terminal-panel-heading"><h2>{flowMarketNames[flowMarket]} 누적 수급 <small>억원</small></h2><button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button></div><div className="terminal-flow-values">{[{ label: '외국인', key: 'foreignFlow', color: '#249dff' }, { label: '기관', key: 'instFlow', color: '#ff5053' }, { label: '개인', key: 'indivFlow', color: '#f4c532' }].map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}<b style={{ color: item.color }}><MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/></b></span>)}</div>{rows.length ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact events={events} syncGroup="terminal-overview" onExpand={() => expand('flow')}/> : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}<div className="terminal-chart-caption"><span>{last ? last.time+' 기준 · 누적 순매수' : '수급 기록 대기'}</span><Link href="/flow">수급 상세 ›</Link></div></section></div>
-      ,context:<Context rows={rows} pulse={pulse} events={events} snapshot={sectors}/>,watch:<Watch/>,heat:<Heat snapshot={sectors} stocks={rankedQuotes}/>,capital:<CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
+    <Board activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes}><IndexCard candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
+      ,charts: <div className="terminal-chart-row">
+        <TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/>
+        <section className={'terminal-panel terminal-flow-panel ' + styles.flow}>
+          <div className="terminal-panel-heading">
+            <h2>{flowMarketNames[flowMarket]} 누적 수급 <small>억원</small></h2>
+            <span className={styles.axis}><i style={{background:overlay.color}}/>{overlay.name} · 우측</span>
+            <button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button>
+          </div>
+          <div className={styles.investors}>
+            {seriesMap.flow.map(item => <span key={item.key}>
+              <span><i style={{background:item.color}}/>{item.name === '외인' ? '외국인' : item.name}</span>
+              <b style={{color:item.color}}>
+                <MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/>
+              </b>
+            </span>)}
+          </div>
+          {rows.length
+            ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact events={events} syncGroup="terminal-overview" onExpand={() => expand('flow')}/>
+            : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}
+          <div className="terminal-chart-caption">
+            <span>{last ? last.time+' 기준 · 누적 순매수' : '수급 기록 대기'}</span>
+            <Link href="/flow">수급 상세 ›</Link>
+          </div>
+        </section>
+      </div>
+      ,context:<Context rows={rows} pulse={pulse} snapshot={sectors}/>,watch:<Watch/>,heat:<Heat snapshot={sectors} stocks={rankedQuotes}/>,capital:<CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
       ,flows:<InvestorFlowPanel rows={rows} date={date} loading={feed.loading}/>
       ,ranks:<div className="terminal-summary-row"><IndicatorTable rows={indicators}/><StockRanking onQuotes={setRankedQuotes}/><NewsPanel/></div>
       ,links:<section className="terminal-shortcuts" aria-label="빠른 메뉴">{shortcuts.map(item => { const contents = <><Icon name={item.icon} size={29}/><div><strong>{item.title}</strong><p>{item.description}</p></div><span className="terminal-shortcut-arrow"><Icon name="right" size={14}/></span></>; return item.href ? <Link key={item.title} href={item.href} className={'terminal-shortcut ' + item.art}>{contents}</Link> : <button key={item.title} onClick={item.click} className={'terminal-shortcut ' + item.art}>{contents}</button>; })}</section>

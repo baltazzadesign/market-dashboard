@@ -63,7 +63,7 @@ export function MarketSessionStrip() {
   const remaining = opening ? Math.max(0, Math.ceil((opening - Math.max(now, tick)) / 1000)) : 0;
   const countdown = `${String(Math.floor(remaining / 3600)).padStart(2, '0')}:${String(Math.floor(remaining / 60) % 60).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
   const progress=status?.session==='REGULAR'?sessionProgress(status.time):null;
-  return <div className="balta-session-strip" ref={ref} data-motion-scope><span><i/>{status ? status.closedReason || (status.theme === 'preopen' ? '개장 준비' : status.label) : '시장 세션 확인 중'}</span><span>{status?.theme === 'preopen' && opening ? `정규장 개장까지 ${countdown}` : status?.session === 'REGULAR' ? 'KRX 정규장 · 09:00–15:30' : opening ? `다음 정규장 ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(opening)} 09:00` : '거래일 일정 확인 필요'} · KST</span>{progress&&<span className="balta-session-progress"><progress aria-label="정규장 진행률" max="390" value={progress.elapsed}/>{progress.percent}% · 정규장 마감 {progress.remaining}분 전</span>}</div>;
+  return <div className="balta-session-strip" ref={ref} data-motion-scope><span><i/>{status ? status.closedReason || (status.theme === 'preopen' ? '개장 준비' : status.label) : '시장 세션 확인 중'}</span><span>{status?.theme === 'preopen' && opening ? `정규장 개장까지 ${countdown}` : status?.session === 'REGULAR' ? 'KRX 09:00–15:30' : opening ? `다음 정규장 ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(opening)} 09:00` : '거래일 일정 확인 필요'} · KST</span>{progress&&<span className="balta-session-progress"><progress aria-label="정규장 진행률" max="390" value={progress.elapsed}/>{progress.percent}% · 마감 {progress.remaining}분 전</span>}</div>;
 }
 
 const quoteTime = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -107,7 +107,7 @@ export function ImportantSignal({ events }: { events: MarketEvent[] }) {
     if(seen.current&&seen.current!==event.id&&fresh&&active)tap(true);
     seen.current=event.id;
   },[event,fresh,active]);
-  return <div ref={ref} hidden={!event} className="balta-important-signal" data-motion-scope data-running={active && fresh}><span aria-hidden="true">◇</span><strong>{event?.label}</strong><span>{event?.time} · {fresh ? '중요 신호' : '저장된 신호'}</span></div>;
+  return <div ref={ref} hidden={!event} className="balta-important-signal" data-motion-scope data-running={active && fresh}><span>{event?.time} · {fresh ? '중요 신호' : '저장 신호'}</span><strong>{event?.label}</strong></div>;
 }
 
 export function ChartLatestPoint({ cx, cy, color, date, time, enabled = true }: { cx?: number; cy?: number; color: string; date: string; time: string; enabled?: boolean }) {

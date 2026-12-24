@@ -51,7 +51,7 @@ function SpotPriceChart({
     range === '1D'
       ? '5분 관측 캔들 · 시간 (KST)'
       : `${feed.data?.caption || '기간별 지수'} · ${range === '1Y' ? '연/월' : '월/일'}`;
-  const plot = (height = 228) =>
+  const plot = (height = 258) =>
     range !== '1D' && feed.loading ? (
       <div className="terminal-empty terminal-price-empty br-skeleton" role="status">
         기간별 지수 조회 중…
@@ -73,7 +73,7 @@ function SpotPriceChart({
       />
     );
   return (
-    <div>
+    <div className={styles.spot}>
       <div className={'terminal-chart-tools ' + styles.tools}>
         <div className={'terminal-time-switch ' + styles.periods}>
           {ranges.map((v) => (

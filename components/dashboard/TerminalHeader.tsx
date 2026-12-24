@@ -213,7 +213,7 @@ export default function TerminalHeader() {
           </div>)}
           {quickLinks.slice(1).map(pageLink)}
         </nav>
-        <button className="terminal-search ds-trigger" aria-label="통합 검색" aria-keyshortcuts="/ Meta+k Control+k" onClick={launch}><Icon name="search" size={16}/>종목 · 메뉴 검색<kbd>⌘ K</kbd></button>
+        <button className="terminal-search ds-trigger" aria-label="통합 검색" aria-keyshortcuts="/ Meta+k Control+k" onClick={launch}><Icon name="search" size={16}/>종목 · 메뉴 검색<kbd>/</kbd></button>
         <div className="terminal-header-actions">
           <OnlinePresence/><Link href="/alerts" aria-label="알림센터" className="terminal-icon-button ds-bell" onClick={closeNavigation}><Icon name="bell" size={20}/></Link>
           <button className="terminal-icon-button terminal-mobile-search" aria-label="통합 검색" onClick={launch}><Icon name="search"/></button>

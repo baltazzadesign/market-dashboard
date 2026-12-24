@@ -131,8 +131,10 @@ html[data-market-session=closed] .balta-session-strip>span:first-child { color:v
 .balta-research-status p { color:#98a38e; font-size:11px; margin:5px 0 0; }
 .balta-research-status[data-state=partial] { border-color:#b8864855; }
 .balta-research-status[data-state=unknown] strong { color:#a5a899; }
-.balta-important-signal { display:flex; gap:10px; align-items:center; flex-wrap:wrap; border:1px solid #ad8a4a80; padding:12px 16px; margin:12px 0; border-radius:6px; color:#d9c083; font-size:11px; }
-.balta-important-signal>span:last-child { margin-left:auto; color:#9ba291; }
+.balta-important-signal { display:flex; align-items:center; gap:8px; padding-left:16px; border-left:1px solid var(--border); font-size:12px; }
+.balta-important-signal>span { color:var(--subtle); }
+.balta-important-signal strong { color:var(--foreground); font-weight:550; }
+.balta-important-signal[data-running=true] strong { color:var(--accent); }
 .balta-important-signal[data-running=true] { animation:balta-signal 3s ease-in-out infinite; }
 .balta-important-signal[hidden] { display:none; }
 .balta-celebration { position:fixed; right:24px; bottom:24px; z-index:90; display:flex; align-items:center; gap:14px; max-width:calc(100vw - 32px); padding:18px 22px; border:1px solid #cfac62; background:#10170ff5; border-radius:10px; box-shadow:0 12px 45px #0008; pointer-events:none; }
@@ -161,7 +163,7 @@ html[data-motion=OFF] *,html[data-motion=OFF] *::before,html[data-motion=OFF] *:
 @keyframes balta-ticker { to { transform:translateX(-50%); } }
 @keyframes balta-radar { to { transform:rotate(360deg); } }
 @keyframes balta-wave { from { transform:scale(1); opacity:.6; } to { transform:scale(3.2); opacity:0; } }
-@keyframes balta-signal { 0%,100% { box-shadow:0 0 0 #d9b55d00; } 50% { box-shadow:0 0 14px #d9b55d24; } }
+@keyframes balta-signal { 0%,100% { border-left-color:var(--border); } 50% { border-left-color:var(--accent); } }
 @keyframes balta-shine { 0%,88% { transform:translateX(-160%); } 100% { transform:translateX(160%); } }
 @keyframes balta-drift { to { transform:translate3d(10px,-20px,0); opacity:.28; } }
 @keyframes balta-dawn { to { opacity:.4; } }
@@ -173,10 +175,10 @@ html[data-motion=OFF] *,html[data-motion=OFF] *::before,html[data-motion=OFF] *:
 
 .balta-session-strip .balta-session-progress{display:flex;align-items:center;gap:10px;flex:1 1 250px;max-width:500px;white-space:nowrap;color:var(--accent)}
 .balta-session-progress progress{height:5px;min-width:45px;flex:1;width:100%;accent-color:var(--accent)}
-html:not([data-motion=OFF]) .terminal-dashboard[data-climate]{background:radial-gradient(ellipse 70% 480px at 22% 0,var(--balta-wash,transparent),transparent)}
+html:not([data-motion=OFF]) .terminal-dashboard[data-climate] { background:radial-gradient(ellipse 60% 320px at 35% 0,var(--balta-wash,transparent),transparent); }
 .terminal-dashboard[data-climate=warm]{--balta-wash:#fc666512}
 .terminal-dashboard[data-climate=cool]{--balta-wash:#4689ff16}
-.terminal-dashboard[data-climate=neutral]{--balta-wash:#cdaa660b}
+.terminal-dashboard[data-climate=neutral]{--balta-wash:transparent}
 @media(prefers-reduced-motion:no-preference){
  html[data-motion=HIGH] dialog.modal:is(.chart-modal,.chart-board-modal)[open]{animation:balta-chart-open .26s cubic-bezier(.2,.7,.3,1)}
  @keyframes balta-chart-open{from{scale:.91;opacity:.45}to{scale:1;opacity:1}}
