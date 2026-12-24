@@ -13,7 +13,7 @@
   margin: 0;
 }
 .desk h1 {
-  font-size: 32px;
+  font-size: var(--page-title);
 }
 .desk h2,
 .desk strong {
@@ -59,8 +59,9 @@
 .panel {
   min-width: 0;
   padding: 22px;
-  border-radius: 16px;
-  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--panel-light);
+  background: var(--panel-fill);
   border: 1px solid var(--border);
 }
 .desk button,
@@ -203,3 +204,6 @@
 .checks li[data-pass=true]{color:var(--text)}
 .checks li[data-pass=true] b{color:#6edac0}
 .checks li[data-pass=null] b{color:#e2c082}
+
+.desk .call { border-inline-start:3px solid var(--accent); background:linear-gradient(115deg,var(--accent-soft),var(--surface) 80%); }
+@media(max-width:620px){ .desk .list button,.desk .frames button { min-height:44px; } }

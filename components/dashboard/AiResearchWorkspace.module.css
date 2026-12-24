@@ -37,7 +37,7 @@
 @media(max-width:640px){.workspace{width:calc(100% - 24px);margin:14px auto 40px}.heroActions{align-items:flex-start;width:100%;flex-direction:row;justify-content:space-between;flex-wrap:wrap}.controls{gap:7px}.buttonGroup button{font-size:10px;padding:6px 8px}.selectLabel{width:100%;justify-content:space-between}.selectLabel select{flex:1}.metricGrid{gap:8px}.metric{min-height:117px;padding:13px}.metric>span{font-size:11px}.metric strong{font-size:23px}.metric p{font-size:10px}.panelHead{padding:15px 14px}.panelHead h2{font-size:14px}.chart{height:240px;padding:12px 6px 0}.legend{gap:10px;font-size:10px;padding-bottom:12px}.sideColumn{grid-template-columns:1fr}.emptyMain{padding:24px 15px}.emptyMain strong{font-size:14px}}
 
 /* Premium research surfaces; retain semantic run and return colors. */
-.metric,.panel,.emptyMain { background:var(--surface); border-color:var(--border); border-radius:var(--radius); }
+.metric,.panel,.emptyMain { background:var(--panel-fill); border-color:var(--border); border-radius:var(--radius); }
 .metric strong,.panelHead h2,.emptyMain strong { color:var(--foreground); }
 .metric>span,.metric p,.metric strong small,.panelHead p,.panelMeta,.legend,.tableNote,.sideNote,.run span,.strategyCard small,.emptyMain p,.chartEmpty,.code { color:var(--muted); }
 .labFlag,.refresh,.buttonGroup,.selectLabel select { background:var(--raised); border-color:var(--border); }
@@ -51,6 +51,8 @@
 @media(max-width:620px){.buttonGroup button,.refresh,.selectLabel select{min-height:44px}.metric p{font-size:11px}.panelHead h2{font-size:15px}}
 
 .panel,.metric { box-shadow:var(--panel-light); }
+.metric:first-child { border-color:var(--gold-edge); background:linear-gradient(140deg,var(--accent-soft),var(--surface) 80%); }
+.tableScroll { scroll-padding-inline-start:6rem; }
 .buttonGroup { background:var(--surface); border-radius:10px; padding:3px; gap:3px; }
 .buttonGroup button.active { color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--gold-edge); }
 .refresh,.selectLabel select { border-radius:9px; }
@@ -66,3 +68,9 @@
 .table td span[title] { font-size:11px;color:#a3abb6 }
 .strategyCard b,.metric strong,.table td {font-variant-numeric:tabular-nums}
 .tableNote>div{color:#c4cbd6;margin-bottom:4px}
+
+@media(max-width:820px){
+  .table tr > :nth-child(2) { position:sticky; left:0; z-index:1; background:var(--surface); box-shadow:1px 0 var(--border); }
+  .table thead tr > th:nth-child(2) { z-index:3; background:var(--raised); }
+  .table td:nth-child(2) { max-width:35vw; white-space:normal; overflow-wrap:anywhere; }
+}

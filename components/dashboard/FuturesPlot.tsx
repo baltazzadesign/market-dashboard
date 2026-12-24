@@ -5,9 +5,9 @@ import { barKey, chartWindow, type Viewport } from '@/lib/futures-chart';
 import type { PlotBar } from '@/lib/futures-model';
 import s from './FuturesChart.module.css';
 
-const up = '#ff6474',
-  down = '#589fff',
-  gold = '#efca80';
+const up = '#ff666b',
+  down = '#55aaff',
+  gold = '#edce98';
 const color = (bar: PlotBar) => (bar.close >= bar.open ? up : down);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const kstDay = (bar: PlotBar) =>
@@ -222,7 +222,7 @@ export function FuturesPlot({
           })}
           {prices.map((price) => (
             <g key={price}>
-              <line x1={left} x2={right} y1={y(price)} y2={y(price)} stroke="#ffffff16" />
+              <line x1={left} x2={right} y1={y(price)} y2={y(price)} stroke="#ffffff10" />
               {Math.abs(py - y(price)) > 18 && (
                 <text x={width - 5} y={y(price) + 4} textAnchor="end">
                   {n(price, 2)}
@@ -235,7 +235,7 @@ export function FuturesPlot({
               bar = visible[i];
             return (
               <g key={i}>
-                <line x1={x(i)} x2={x(i)} y1={top} y2={floor} stroke="#ffffff0d" />
+                <line x1={x(i)} x2={x(i)} y1={top} y2={floor} stroke="#ffffff09" />
                 <text x={clamp(x(i), left + 19, right - 19)} y={height - 7} textAnchor="middle">
                   {intraday ? bar.time : bar.time.slice(5).replace('-', '/')}
                 </text>
@@ -310,11 +310,11 @@ export function FuturesPlot({
           {active >= 0 && (
             <>
               <line x1={x(active)} x2={x(active)} y1={top} y2={floor} stroke={gold} strokeDasharray="3 3" />
-              <circle cx={x(active)} cy={py} r={3.5} fill={gold} stroke="#151515" />
+              <g><circle cx={x(active)} cy={py} r={8} fill={gold} opacity={0.16}/><circle cx={x(active)} cy={py} r={4} fill={gold} stroke="#151515" /></g>
             </>
           )}
           <line x1={left} x2={right} y1={py} y2={py} stroke={gold} opacity={0.78} strokeDasharray="4 4" />
-          <rect x={right + 1} y={py - 11} width={67} height={22} rx={4} fill={gold} />
+          <rect x={right + 1} y={py - 11} width={67} height={22} rx={6} fill={active >= 0 ? gold : color(chosen)} />
           <text x={right + 34} y={py + 4} textAnchor="middle" style={{ fill: '#1a150f', fontWeight: 700 }}>
             {n(chosen.close, 2)}
           </text>

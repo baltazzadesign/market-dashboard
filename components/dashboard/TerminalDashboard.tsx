@@ -51,7 +51,7 @@ function IndexCard({ candles, quote, label, fallback, rows, onClick }: { candles
   const color = rate == null || rate === 0 ? 'var(--muted)' : rate > 0 ? 'var(--up)' : 'var(--down)';
   const change = quote?.change;
   const asOf = quote?.asOf && Number.isFinite(Date.parse(quote.asOf)) ? kstParts(new Date(quote.asOf)) : null;
-  return <button className={'terminal-panel ' + styles.index + (rows ? '' : ' ' + styles.future)} onClick={onClick} aria-haspopup="dialog">
+  return <button style={{ '--direction':color } as React.CSSProperties} className={'terminal-panel ' + styles.index + (rows ? '' : ' ' + styles.future)} onClick={onClick} aria-haspopup="dialog">
     <span className={styles.label}><span title={quote?.name}>{quote?.name || label}</span>{asOf&&<time title={asOf.date+' '+asOf.clock+' KST 조회'} dateTime={quote?.asOf}>{asOf.time}</time>}<Icon name="northeast" size={16}/></span>
     <strong><MotionValue value={n(quote?.price ?? fallback, 2)} scope={label}/></strong>
     <span className={styles.change} style={{ color }}>

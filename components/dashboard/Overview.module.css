@@ -34,6 +34,7 @@
 .sources { padding:14px 0 2px; gap:8px 18px; font-size:12px; }
 .sources b { color:var(--foreground); }
 .index {
+  background:radial-gradient(ellipse at 95% 100%,color-mix(in srgb,var(--direction,var(--muted)) 9%,transparent),transparent 70%),var(--panel-fill);
   position:relative;
   display:flex;
   flex-direction:column;
@@ -44,14 +45,14 @@
   container-type:inline-size;
   transition:background .2s,border-color .2s;
 }
-.index:hover { border-color:var(--gold-edge); background:var(--raised); }
+.index:hover,.index:focus-visible { border-color:var(--gold-edge); background:var(--raised); }
 .label { display:flex; align-items:center; gap:4px; width:100%; justify-content:space-between; color:var(--muted); font-size:14px; font-weight:600; }
 .label span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .label svg { color:var(--subtle); flex:none; }
 .index:hover .label svg { color:var(--accent); }
-.index>strong { margin:12px 0 9px; font-size:clamp(23px, 13cqw, 33px); line-height:1.13; letter-spacing:-.04em; font-weight:660; }
+.index>strong { margin:12px 0 9px; font-size:clamp(23px, 13cqw, 35px); line-height:1.13; letter-spacing:-.04em; font-weight:710; }
 .change { display:flex; gap:6px; align-items:center; font-size:12px; flex-wrap:wrap; font-weight:520; }
-.change b { padding:2px 7px; border-radius:6px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:13px; font-weight:640; }
+.change b { padding:2px 7px; border-radius:6px; background:color-mix(in srgb, currentColor 12%, transparent); font-size:13px; font-weight:700; }
 .change>span { white-space:nowrap; }
 .spark { position:absolute; width:36%; height:56px; right:12px; bottom:18px; }
 .volume { margin-top:auto; padding-top:10px; font-size:12px; color:var(--muted); }

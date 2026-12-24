@@ -30,9 +30,9 @@
   cursor: pointer;
 }
 .navigation > a:hover, .group > button:hover, .group > button[aria-expanded=true] { background: var(--raised); }
-.navigation > a[aria-current], .group > button[aria-current] { color: var(--accent); font-weight: 700; }
+.navigation > a[aria-current], .group > button[aria-current] { color: var(--accent); font-weight: 700; background:linear-gradient(0deg,#e8c58712,transparent); }
 .navigation { position:relative; }
-.navigation::after { content:'';pointer-events:none;position:absolute;bottom:0;left:0;width:var(--line-width,0px);height:2px;transform:translateX(var(--line-left,0px));background:var(--gold-fill);border-radius:3px;transition:width .23s,transform .24s cubic-bezier(.21,.68,.26,1) }
+.navigation::after { content:'';pointer-events:none;position:absolute;bottom:0;left:0;width:var(--line-width,0px);height:2px;border-radius:2px;box-shadow:0 -3px 14px #dfb77855;transform:translateX(var(--line-left,0px));background:var(--gold-fill);border-radius:3px;transition:width .23s,transform .24s cubic-bezier(.21,.68,.26,1) }
 
 .chevron { width: 6px; height: 6px; opacity: .78; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 [aria-expanded=true] > .chevron, .accordion[open] > summary .chevron { transform: translateY(2px) rotate(225deg); }
@@ -79,7 +79,11 @@ button.mobileButton { display: none; }
 .quickLinks, .accountLinks, .settings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
 .quickLinks { grid-template-columns: repeat(3,minmax(0,1fr)); margin-bottom: 10px; }
 .quickLinks a { justify-content: center; background: var(--raised); border:1px solid var(--border); }
-.settings { border-top: 1px solid var(--border); padding-top: 10px; }
+.settings { border-top: 1px solid var(--border); padding-top: 14px; gap:8px; }
+.settings > :is(button,details) { border:1px solid var(--border); background:var(--surface); border-radius:10px; }
+.settings > details { padding:10px; }
+.settings > details[open],.settings > button[aria-pressed=true] { border-color:var(--gold-edge); box-shadow:inset 3px 0 var(--accent); }
+.settings > button:last-child { color:var(--muted); }
 .settings button { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
 .accordion { border-top: 1px solid var(--border); }
 .accordion summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-inline: 10px; cursor: pointer; list-style: none; font-weight: 600; }

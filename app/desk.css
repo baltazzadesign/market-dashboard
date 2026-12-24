@@ -1,13 +1,3 @@
-:root {
-  --background: #090a0c;
-  --surface: #121417;
-  --foreground: #f2f3f5;
-  --accent: #edcc92;
-  --gold-fill: linear-gradient(108deg, #f5dca8, #d8b574);
-  --subtle: #989da6;
-  --up: #ff5364;
-  --down: #4295ff;
-}
 .ds {
   min-width: 0;
   font-size: 14px;
@@ -111,7 +101,7 @@
 .ds-card,
 .ds-stats {
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--panel-fill);
   border-radius: var(--radius);
   padding: clamp(16px, 2vw, 26px);
   box-shadow: var(--panel-light);

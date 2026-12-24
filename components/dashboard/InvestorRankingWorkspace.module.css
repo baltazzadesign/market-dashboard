@@ -17,6 +17,9 @@
 .tabs button,.filters select,.marketTabs button,.refresh,.notice button { min-height:38px; border-radius:9px; }
 .marketTabs button[aria-pressed=true],.tabs button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); border-color:var(--gold-edge); }
 .list li a { border-radius:9px; }
+.list li:nth-child(-n+3) .rank { color:var(--accent); background:var(--accent-soft); border-radius:6px; }
+.list li a:is(:hover,:focus-visible) { background:var(--raised); box-shadow:inset 2px 0 var(--accent); }
+.list .amount { letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 .list .rowDetail,.list .listMeta { font-size:11px; }
 @media(max-width:620px) {
   .tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; width:100%; }

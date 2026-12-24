@@ -259,5 +259,7 @@
 .page .panel,.page .overview,.page .method,.page .empty { border-radius:var(--radius); }
 
 .metrics article .comparison{margin-top:8px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--foreground,#edeff4);line-height:1.5}
+.panel,.overview { box-shadow:var(--panel-light); }
+.tableWrap th { background:var(--raised); color:var(--foreground); }
 .metrics strong,.tableWrap td {font-variant-numeric:tabular-nums}
 @media(max-width:600px){.tableWrap tr>:first-child{position:sticky;left:0;z-index:1;background:var(--surface,#13161c);box-shadow:1px 0 #ffffff1f}}
