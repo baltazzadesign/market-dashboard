@@ -11,7 +11,7 @@ export function StockLens({rows}:{rows:StockFlowRow[]}){
  <div className="bt-buyers"><strong>수급 구간 분석</strong>{buyers.map((b,i)=><span key={b.key}>{i?'기관':'외인'} <b>{b.streak==null?'미수집':b.streak?b.streak+'일 순매수':'연속 없음'}</b> · 추정 단가 {b.price?won(b.price)+'원':'—'}</span>)}</div>
  <div className="bt-strip">
  {(['both','gap'] as const).map(key=><div key={key}><span>{key==='both'?'동시 매수':'주가 괴리'}</span><svg viewBox={'0 0 '+days.length+' 1'} preserveAspectRatio="none" aria-hidden="true">
- {days.map((day,i)=><rect key={day.date} x={i} width={.95} height="1" fill={i===focus?'white':day[key]==null?'#121720':!day[key]?'#303743':key==='both'?'#e7c482':day.gap===1?'#ff7e78':'#69a7ec'}/>)}</svg></div>)}
+ {days.map((day,i)=><rect key={day.date} x={i} width={.95} height="1" opacity={focus==null||i===focus?1:.6} fill={day[key]==null?'#121720':!day[key]?'#303743':key==='both'?'#e7c482':day.gap===1?'#ff7e78':'#69a7ec'}/>)}</svg></div>)}
  <input type="range" min="0" max={days.length-1} value={focus??days.length-1} onChange={e=>select(+e.target.value)} aria-label="분석 날짜" aria-valuetext={last.date}/>
  <p>{last.date} · {last.both==null?'수급 미수집':last.both?'동시 순매수':'동시 매수 없음'} · {last.gap==null?'괴리 비교 불가':last.gap===1?'주가 하락 / 합산 순매수':last.gap===-1?'주가 상승 / 합산 순매도':'괴리 없음'}</p>
  </div>

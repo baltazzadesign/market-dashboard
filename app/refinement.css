@@ -111,11 +111,18 @@ dialog.modal.bt-quick-sheet[open]{position:fixed;inset:auto 0 0;margin:0 auto;wi
  .modal-title:has(.bt-rotate) h2{min-width:0;font-size:14px}
 }
 dialog.modal.bt-cinema[open]{position:fixed;inset:0;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0;border-radius:0;overflow:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media(orientation:landscape) and (max-height:560px){
+ dialog.bt-cinema .terminal-expanded-chart>.terminal-chart{display:flex!important;flex-direction:column;gap:6px}
+ dialog.bt-cinema .terminal-expanded-chart>.terminal-chart>.chart-plot{order:-1;flex:none;width:100%;height:calc(100dvh - 105px)!important;min-height:180px!important}
+ dialog.bt-cinema .terminal-expanded-chart{padding:4px 10px}
+ dialog.bt-cinema .terminal-segments{margin-block:0 4px}
+ dialog.bt-cinema .modal-title{min-height:38px;padding-block:2px}
+}
 .bt-cinema .terminal-candle-wrap svg{height:calc(100dvh - 120px)!important;min-height:180px}
 .bt-cinema .chart-frame.chart-plot{height:max(198px,62dvh)!important}
 @media(max-width:500px){
  .bt-bars{padding:10px}.bt-bars>button,.bt-bars>div{gap:5px;font-size:11px}
- .bt-range{font-size:10px}.bt-lens,.bt-anniversary{padding:12px}
+ .bt-range{font-size:10px}.bt-range>span:last-child{letter-spacing:-.45px}.bt-lens,.bt-anniversary{padding:12px}
  .bt-anniversary>div{gap:6px;font-size:11px}
 }
 .terminal-dashboard :is(.terminal-panel,.terminal-price-panel),.bt-lens,.bt-bars,.ds-panel{box-shadow:inset 0 1px #ffffff06,0 5px 15px #00000012}
