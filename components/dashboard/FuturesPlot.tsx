@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useId,useEffect, useRef, useState } from 'react';
 import { formatNumber as n } from '@/lib/balta-model';
 import { barKey, chartWindow, type Viewport } from '@/lib/futures-chart';
 import type { PlotBar } from '@/lib/futures-model';
@@ -29,6 +29,7 @@ export function FuturesPlot({
   change: (view: Viewport) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const shade=useId();
   const [{ width, height }, resize] = useState({ width: 600, height: 300 });
   const [focus, select] = useState<string>();
   const pinch = useRef<{ distance: number; count: number; anchor: number; fraction: number } | null>(null);
@@ -123,7 +124,7 @@ export function FuturesPlot({
           ))}
         </div>
       </div>
-      <div ref={box} className={s.plot}>
+      <div ref={box} className={s.plot+' bt-futures-plot'}>
         <svg
           width="100%"
           height="100%"
@@ -276,6 +277,8 @@ export function FuturesPlot({
               )}
             </g>
           ))}
+          {line&&<defs><linearGradient id={shade} x2="0" y2="1"><stop stopColor={gold} stopOpacity=".19"/><stop offset="1" stopColor={gold} stopOpacity=".01"/></linearGradient></defs>}
+          {line&&groups.map(g=>g.length>1&&<polygon key={g[0]} fill={'url(#'+shade+')'} points={[x(g[0])+','+bottom,...g.map(i=>x(i)+','+y(visible[i].close)),x(g[g.length-1])+','+bottom].join(' ')}/>)}
           {line &&
             groups.map((g) =>
               g.length === 1 ? (

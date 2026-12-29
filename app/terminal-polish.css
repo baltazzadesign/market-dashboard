@@ -26,12 +26,12 @@ main tbody tr:hover,.ranked-stock-rows>a:hover,.terminal-table [role=row]:hover{
 .ranked-stock-rows>:nth-child(-n+3) .rank-position{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1px #dec28720}
 .chart-tooltip{border:1px solid #9faaba40;box-shadow:0 10px 30px #0004;border-radius:11px}
 .terminal-candles text,.recharts-cartesian-axis-tick text{font-variant-numeric:tabular-nums;letter-spacing:-.015em}
-html[data-pen=얇게] :is(.recharts-area-curve,.recharts-line-curve,.terminal-candles polyline){stroke-width:1.35px}
-html[data-pen=굵게] :is(.recharts-area-curve,.recharts-line-curve,.terminal-candles polyline){stroke-width:2.9px}
+html[data-pen=얇게] :is(.recharts-area-curve,.recharts-line-curve,.terminal-candles polyline,.bt-futures-plot polyline){stroke-width:1.35px}
+html[data-pen=굵게] :is(.recharts-area-curve,.recharts-line-curve,.terminal-candles polyline,.bt-futures-plot polyline){stroke-width:2.9px}
 html[data-font-size=크게]{--bt-text:15px;--bt-axis:12px}
 html[data-font-size=작게]{--bt-text:12px;--bt-axis:10.5px}
 html:is([data-font-size=작게],[data-font-size=크게]) main :is(td,th,.button,.ds-row,.ds-options button,.terminal-segments button,.chart-tooltip,.terminal-table,.terminal-panel-heading h2,.bt-desk-controls button,.ds p,.ds a,.bt-calendar .bt-days button){font-size:var(--bt-text)}
-html:is([data-font-size=작게],[data-font-size=크게]) main :is(.recharts-cartesian-axis-tick text,.terminal-candles text){font-size:var(--bt-axis)}
+html:is([data-font-size=작게],[data-font-size=크게]) main :is(.recharts-cartesian-axis-tick text,.terminal-candles text,.bt-futures-plot text){font-size:var(--bt-axis)}
 .bt-resize{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:12px}
 .bt-resize label{display:flex;align-items:center;gap:8px}
 .bt-resize input[type=range]{width:clamp(90px,15vw,210px);accent-color:var(--accent);height:32px;cursor:ew-resize;touch-action:pan-y}
@@ -39,6 +39,7 @@ html:is([data-font-size=작게],[data-font-size=크게]) main :is(.recharts-cart
 .bt-resize :is(button,select),.bt-map-read select,.bt-fold{font:inherit;border:1px solid var(--border);border-radius:8px;color:var(--foreground);padding:5px 8px;min-height:34px;background:var(--surface);cursor:pointer}
 .bt-resize :is(button,select):hover{border-color:var(--accent)}
 html .terminal-dashboard .ds-slot .terminal-chart-row[data-resized=true]>.terminal-flow-panel .chart-plot.compact,
+html .terminal-dashboard .ds-slot .terminal-chart-row[data-resized=true] [data-wide=false] .bt-futures-plot,
 html .terminal-dashboard .ds-slot .terminal-chart-row[data-resized=true] .terminal-candles{
  height:var(--plot)!important;min-height:var(--plot)!important;max-height:none!important
 }
@@ -90,4 +91,13 @@ main .chart-skeleton,main .br-skeleton,main .chart-loading{background-image:line
 @media(prefers-reduced-motion:no-preference){
  html:not([data-motion=OFF]) main{animation:bt-in .17s ease-out}
  html:not([data-motion=OFF]):not([data-market-session=closed]) main :is(.chart-skeleton,.br-skeleton,.chart-loading){animation:bt-load 1.55s linear infinite}
+}
+
+@container(max-width:480px){
+  .bt-map-body{height:415px}
+  .bt-map-read select{max-width:64%}
+}
+@media(min-width:1051px){
+ .terminal-dashboard .terminal-chart-row[data-resized=true]>.terminal-flow-panel{align-self:stretch;grid-template-rows:auto auto minmax(var(--plot),1fr) auto}
+ html .terminal-dashboard .ds-slot .terminal-chart-row[data-resized=true]>.terminal-flow-panel .chart-plot.compact{height:100%!important}
 }

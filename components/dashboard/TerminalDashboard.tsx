@@ -202,12 +202,12 @@ export default function TerminalDashboard() {
           </div>
         </section>
         <div className="bt-resize">
-          <label>차트 높이 <input type="range" min={250} max={800} step={10} value={height||(largeFlow?480:360)}
+          <label>차트 높이 <input aria-label="차트 높이" type="range" min={250} max={800} step={10} value={height||(largeFlow?480:360)}
             onChange={e=>{const h=Number(e.target.value);setDragHeight(h);saveHeight(h)}}
             onBlur={()=>setDragHeight(null)} onPointerUp={()=>setDragHeight(null)} onPointerCancel={()=>setDragHeight(null)}/>
             <output>{height?height+'px':'자동'}</output>
           </label>
-          <button onClick={()=>{setDragHeight(null);saveHeight(0);setLargeFlow(false)}}>초기화</button>
+          <button title="차트 높이 자동 맞춤" onClick={()=>{setDragHeight(null);saveHeight(0);setLargeFlow(false)}}>초기화</button>
           <select aria-label="차트 새 창 열기" value="" onChange={e=>{if(e.target.value)window.open('/?screen='+e.target.value,'_blank','popup,noopener,width=1120,height=780')}}>
             <option value="">새 창 ↗</option>
             {(['kospi','kosdaq','flow','breadth'] as const).map(k=><option key={k} value={k}>{chartNames[k]}</option>)}

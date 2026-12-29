@@ -297,6 +297,12 @@ export function Board({
   }
 
   const [folded,fold]=useState<Panel[]>([]);
+  useEffect(()=>{
+    const desktop=matchMedia('(min-width:761px)');
+    const reset=()=>{if(desktop.matches)fold([])};
+    desktop.addEventListener('change',reset);
+    return ()=>desktop.removeEventListener('change',reset);
+  },[]);
   const [focus, zoom] = useState<Panel | null>(null);
   // Keep the event list with the market summary for custom widths, editing and fullscreen.
   const pair = visible.indexOf('context');

@@ -12,13 +12,20 @@ function axisLabel(time: string, range: ChartRange) {
   if (!date) return '—';
   return range === '1Y' ? `${date[1].slice(2)}.${date[2]}` : `${Number(date[2])}/${Number(date[3])}`;
 }
-export function CandlePlot({ previousClose,candles, line = false, height = 228, range = '1D', timeScale = false, priceDigits = 0, liveDate = '', liveTime = '' }: { previousClose?:number;candles: PlotBar[]; line?: boolean; height?: number; range?: ChartRange; timeScale?: boolean; priceDigits?: number; liveDate?: string; liveTime?: string }) {
+export function CandlePlot({ previousClose,candles, line = false, height:baseHeight = 228, range = '1D', timeScale = false, priceDigits = 0, liveDate = '', liveTime = '' }: { previousClose?:number;candles: PlotBar[]; line?: boolean; height?: number; range?: ChartRange; timeScale?: boolean; priceDigits?: number; liveDate?: string; liveTime?: string }) {
   const shade=useId();
+  const [measured,setMeasured]=useState(0);
+  const height=measured||baseHeight;
   const scrub=useScrub(!!liveDate&&range==='1D'&&!timeScale);const [local, setHover] = useState<number | null>(null);
   const container = useRef<HTMLDivElement>(null), [width, setWidth] = useState(760);
   useEffect(() => {
     const node = container.current; if (!node) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, entry.contentRect.width)));
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.max(240, entry.contentRect.width));
+      const svg=node.querySelector('svg.terminal-candles');
+      const pixels=svg?.clientHeight??0;
+      setMeasured(pixels>=180?pixels:0);
+    });
     observer.observe(node); return () => observer.disconnect();
   }, [candles.length > 0]);
   if (!candles.length) return <div ref={container} className="terminal-empty terminal-price-empty">표시할 가격 기록이 없습니다.</div>;
