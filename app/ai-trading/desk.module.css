@@ -207,3 +207,21 @@
 
 .desk .call { border-inline-start:3px solid var(--accent); background:linear-gradient(115deg,var(--accent-soft),var(--surface) 80%); }
 @media(max-width:620px){ .desk .list button,.desk .frames button { min-height:44px; } }
+
+.verdict,.journal{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}
+.verdict{background:var(--raised);border-inline-start:3px solid var(--muted);padding:10px 12px;border-radius:8px}
+.verdict strong{font-size:15px}
+.verdict span{color:var(--muted);font-size:12px}
+.verdict[data-signal=true]{border-color:#69d2aa;background:#469d791a}
+.verdict[data-signal=true] strong{color:#69d2aa}
+.journal a{color:var(--accent);font-size:13px;padding:6px 0}
+.frames [data-dir=up] b{color:#ff7882}
+.frames [data-dir=down] b{color:#78afff}
+.desk .list{scroll-snap-type:x proximity;scrollbar-width:thin}
+.desk .list button{scroll-snap-align:start}
+@media(max-width:780px){
+ .desk .layout>.panel{padding:12px}
+ .desk .list button{padding:8px 11px}
+ .desk .list{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;grid-template-columns:none}
+ .desk .frames{gap:4px}.desk .frames b{font-size:clamp(10px,3vw,13px)}
+}

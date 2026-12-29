@@ -107,7 +107,7 @@ export function ImportantSignal({ events }: { events: MarketEvent[] }) {
     if(seen.current&&seen.current!==event.id&&fresh&&active)tap(true);
     seen.current=event.id;
   },[event,fresh,active]);
-  return <div ref={ref} hidden={!event} className="balta-important-signal" data-motion-scope data-running={active && fresh}><span>{event?.time} · {fresh ? '중요 신호' : '저장 신호'}</span><strong>{event?.label}</strong></div>;
+  return <div ref={ref} hidden={!event} className="balta-important-signal" data-motion-scope data-running={active && fresh}><span><time>{event?.time}</time> · {fresh ? '중요 신호' : '저장 신호'}</span><strong>{event?.label}</strong></div>;
 }
 
 export function ChartLatestPoint({ cx, cy, color, date, time, enabled = true }: { cx?: number; cy?: number; color: string; date: string; time: string; enabled?: boolean }) {

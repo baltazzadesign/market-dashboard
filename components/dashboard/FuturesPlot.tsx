@@ -253,7 +253,7 @@ export function FuturesPlot({
                     y1={y(b.high)}
                     y2={y(b.low)}
                     stroke={color(b)}
-                    strokeWidth={Math.min(1.2, step)}
+                    strokeWidth={Math.min(1.45, step)}
                   />
                   <rect
                     x={x(i) - body / 2}
@@ -285,7 +285,7 @@ export function FuturesPlot({
                   key={g[0]}
                   fill="none"
                   stroke={gold}
-                  strokeWidth={2}
+                  strokeWidth={2.25}
                   strokeLinejoin="round"
                   points={g.map((i) => x(i) + ',' + y(visible[i].close)).join(' ')}
                 />

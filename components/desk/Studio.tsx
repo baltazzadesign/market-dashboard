@@ -76,6 +76,19 @@ type Wire = {
   items: { minute: number; time: string; message: string }[];
 };
 function Strip({ open }: { open: () => void }) {
+  const [folded,fold]=useState(false);
+  const route=usePathname();
+  useEffect(()=>{
+    fold(false);
+    let anchor=window.scrollY;
+    const scroll=()=>{
+      const y=Math.max(0,window.scrollY);
+      if(y<70||y<anchor-12){fold(false);anchor=y}
+      else if(y>anchor+24){fold(true);anchor=y}
+    };
+    window.addEventListener('scroll',scroll,{passive:true});
+    return ()=>window.removeEventListener('scroll',scroll);
+  },[route]);
   const [delay, setDelay] = useState(60000);
   const { data, error, refresh } = useTerminalData<Wire>('/api/desk/atlas?view=wire', delay);
   const [page, go] = useState(0),
@@ -115,17 +128,17 @@ function Strip({ open }: { open: () => void }) {
             : age > 3
               ? age + '분 지연'
               : '장중'
-          : data.phase + ' · ' + data.date.slice(5);
+          : (String(data.phase)==='장마감'?'정규장 마감':data.phase) + ' · ' + data.date.slice(5);
   return (
     <div
-      className="ax-tape"
+      className="ax-tape" data-folded={folded}
       onMouseEnter={() => over(true)}
       onMouseLeave={() => over(false)}
       onFocus={() => over(true)}
       onBlur={() => over(false)}
     >
       <Link href="/atlas" className="ax-brand">
-        BALTA LIVE<small>{state}</small>
+        {live?"BALTA LIVE":"BALTA 기록"}<small>{state}</small>
       </Link>
       {event ? (
         <Link

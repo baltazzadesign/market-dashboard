@@ -57,15 +57,15 @@ export function ReturnStrip({ last, score, children }: { last?: MarketRow; score
         시장 이벤트 <b>{heat(score)}</b>
       </Link>
       {children}
-      {old && details.length > 0 && <small>{old.date.slice(5)} {old.time} 방문 이후　{details.join('　')}</small>}
-      <button type="button" aria-expanded={expanded} aria-controls="market-shortcuts" onClick={()=>setExpanded(!expanded)}>
+      <button type="button" aria-label="바로가기 및 방문 이후 변화" aria-expanded={expanded} aria-controls="market-shortcuts" onClick={()=>setExpanded(!expanded)}>
         <Icon name={expanded ? 'close' : 'grid'} size={15}/><span>바로가기</span>
       </button>
       <nav aria-label="분석 바로가기" id="market-shortcuts">
+        {old && details.length>0 && <small>{old.date.slice(5)} {old.time} 방문 이후　{details.join('　')}</small>}
         <Link href="/compare">종목 비교</Link>
         <Link href="/lab">AI 성적표</Link>
         <Link href="/dna">시장 DNA</Link><Link href="/charts">멀티차트</Link><Link href="/glance">요약</Link><Link href="/atlas">시장 지도</Link>
-        <Link href="/close">결산</Link>
+        <Link href="/close">장 마감</Link>
         <Link href="/updates">업데이트</Link>
       </nav>
     </div>

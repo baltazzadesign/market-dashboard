@@ -29,7 +29,7 @@ export function annual(raw:Archive,year:number,until:string,extra:string[]){
    const flows=list.filter(x=>finite(x.f)&&finite(x.i));
    return {prefix,firstClose:!!start&&!base&&(!finite(start.kp)||!finite(start.qp)),n:list.length,total:slots.length,from:start?.d,to:end?.d,k:rate('k','kp'),q:rate('q','qp'),
     f:flows.length?flows.reduce((s,x)=>s+x.f!,0):null,i:flows.length?flows.reduce((s,x)=>s+x.i!,0):null,flowDays:flows.length,
-    breadth:mean(list.map(x=>x.breadth).filter(finite)),days:list.map(({d,kp,qp})=>({d,kp,qp}))};
+    breadth:mean(list.map(x=>x.breadth).filter(finite)),days:list.map(({d,kp,qp,k,q})=>({d,kp,qp,k,q,continuous:map.has(prev(d))}))};
  }
  const sorted=days.filter(x=>finite(x.kp)).sort((a,b)=>a.kp!-b.kp!);
  const latest=days.at(-1);

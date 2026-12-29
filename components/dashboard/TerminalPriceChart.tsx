@@ -62,7 +62,7 @@ function SpotPriceChart({
         <button onClick={feed.refresh}>다시 조회</button>
       </div>
     ) : (
-      <CandlePlot
+      <CandlePlot priceDigits={2}
         key={market + range}
         candles={candles}
         line={line}

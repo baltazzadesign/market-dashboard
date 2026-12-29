@@ -422,17 +422,21 @@ export default function Desk() {
               {b && <strong>{fmt(b.close)}원</strong>}
             </div>
             {error && <p role="status">{error}</p>}
+            <div className={s.verdict} data-signal={!!d?.live&&!!d.candidate&&!error}>
+              <strong>{error?'조회 오류':!d?'조회 중':!d.live?'저장 기록':d.candidate?'매매 후보':d.blocked?'판단 보류':'관망'}</strong>
+              <span>{error?'다시 조회해 주세요':d?.blocked??(d?.live?'정규장 · 1분 단위':'실시간 판단 대기')}</span>
+            </div>
             <div className="ds-stage" aria-label="분석 진행 상황">
              <span data-lit={!!b}>분봉 수집</span>
              <span data-lit={!!d&&!!b&&!d.blocked}>조건 검증</span>
              <span data-lit={!!d?.candidate}>{d?.candidate?'후보 발견':d?.blocked?'판단 보류':d?'관망':'수신 대기'}</span>
             </div>
-            <a className="ds-logtrade" href={journalLink(stock,!error && d?.live && d.candidate && d.reference && b ?
-              {date:d.date,minute:b.minute,price:d.reference}:undefined)}>매매일지에 기록 ↗</a>
+            <div className={s.journal}><a className="ds-logtrade" href={journalLink(stock,!error && d?.live && d.candidate && d.reference && b ?
+              {date:d.date,minute:b.minute,price:d.reference}:undefined)}>매매일지에 기록 ↗</a><a href="/recap#signals">신호 성과 ↗</a></div>
             {d && b && (
               <>
                 <small>
-                  {d.date} · 분봉 {minuteLabel(b.minute)} · 조회 {d.clock} KST
+                  {d.date}　분봉 {minuteLabel(b.minute)}　조회 {d.clock.slice(0,5)} KST
                 </small>
                 <Chart bars={d.bars} entry={Number(entry)} signal={
                   saved?.code===d.code&&saved.date===d.date&&saved.barMinute!=null
@@ -441,7 +445,7 @@ export default function Desk() {
                 }/>
                 <div className={s.frames}>
                   {periods.map((n, i) => (
-                    <div key={n}>
+                    <div key={n} data-dir={!d.frames[i]?.rate?'flat':d.frames[i]!.rate>0?'up':'down'}>
                       {n}분<b>{d.frames[i] ? pct(d.frames[i]!.rate) : "—"}</b>
                     </div>
                   ))}

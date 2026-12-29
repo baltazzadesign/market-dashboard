@@ -35,3 +35,26 @@
 .daily>div{padding:8px;text-align:center;border-radius:6px;font-size:13px}
 .grid>button{text-align:left;min-width:0}
 .grid>button[aria-pressed=true]{outline:1px solid #d3ae71}
+
+.trend{margin:16px 0 22px;padding:16px;background:#0b111a;border:1px solid #2b3643;border-radius:12px}
+.trend figcaption{font-size:15px;font-weight:650;margin-bottom:10px}
+.trend div,.matches article div{display:flex;justify-content:space-between;font-size:12px;gap:6px;color:#bac6d6}
+.trend svg{display:block;margin:8px 0}
+.leaders{padding:0;list-style:none}
+.leaders li{display:grid;grid-template-columns:18px minmax(95px,1fr) 2fr 40px;gap:10px;align-items:center;padding:7px 0;font-size:13px}
+.leaders span{color:#e7c88a}
+.leaders i,.leaders em{display:block;height:7px;background:#253246;border-radius:6px}
+.leaders em{background:#c7a469}
+.columns{color:#c8b180;font-size:12px}
+.matches{display:none}
+.bar i{height:12px;top:3px;border-radius:3px}
+@media(max-width:620px){
+ .bar{grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;padding:9px 0}
+ .bar span{margin:0}.bar>div{grid-area:2/1}.bar strong{grid-area:1/2;text-align:right}
+ .bar span:nth-child(3){display:block;grid-area:2/2;font-size:11px}
+ .matches{display:grid;gap:8px}.matches article{background:#19232f;border-radius:9px;padding:12px}
+ .matches p{font-size:12px}.matches b{font-size:14px}.scroll{display:none}
+ .page .row{gap:10px}.page .row h2{font-size:16px}
+ .page .cards b{font-size:clamp(14px,4.4vw,18px)}
+ .page .trend{padding:10px}.trend div{font-size:11px}
+}

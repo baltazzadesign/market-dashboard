@@ -7,6 +7,18 @@ const fmt=(x:number|null,unit='%',digits=2)=>finite(x)?(x>0?'+':'')+x.toLocaleSt
 const pct=(x:number|null)=>finite(x)?x.toFixed(1)+'%':'—';
 const color=(x:number|null)=>!x?'#c1c9d4':x>0?'#ff9086':'#88baff';
 const kst=()=>new Date(Date.now()+32400000).getUTCFullYear();
+function Trend({days}:{days:Recap['summary']['days']}){
+ if(days.length<2)return null;
+ const tracks=(['k','q'] as const).map(key=>days.map(day=>100*(day[key]/days[0][key]-1)));
+ const lo=Math.min(0,...tracks.flat()),hi=Math.max(0,...tracks.flat()),y=(v:number)=>9+108*(hi-v)/(hi-lo||1);
+ return <figure className={s.trend}>
+ <figcaption>첫 관측 종가 대비 누적 수익률</figcaption>
+ <div>{tracks.map((a,i)=><span key={i} style={{color:i?'#8cc3fc':'#e7c88a'}}>{i?'KOSDAQ':'KOSPI'} {fmt(a[a.length-1])}</span>)}</div>
+ <svg viewBox="0 0 660 126" preserveAspectRatio="none" width="100%" height="126" role="img" aria-label="첫 관측일 0% 기준 누적 등락률. 미수집 구간은 연결하지 않습니다.">
+ {[0,hi,lo].map((v,i)=><line key={i} x1="0" x2="660" y1={y(v)} y2={y(v)} stroke={i?'#8191a532':'#8191a599'} strokeDasharray="4 4"/>)}
+ {tracks.map((a,i)=><path key={i} stroke={i?'#8cc3fc':'#e7c88a'} strokeWidth="1.9" vectorEffect="non-scaling-stroke" fill="none" d={a.map((v,j)=>(j&&days[j].continuous?'L':'M')+(j*660/(days.length-1)).toFixed(2)+' '+y(v).toFixed(2)).join(' ')}/>)}
+ </svg><div><span>{days[0].d}</span><span>관측일 순서</span><span>{days[days.length-1].d}</span></div></figure>
+}
 export default function RecapPage(){
  const [year,setYear]=useState(0),[data,set]=useState<Recap|null>(null),[err,error]=useState(''),[retry,again]=useState(0);
  const [month,pick]=useState(0);
@@ -51,15 +63,17 @@ export default function RecapPage(){
  {!!data.missing.length&&<p className={s.gold}>미수집 {data.missing.length}일 제외 · 수익률은 확인 가능한 기간 기준입니다.</p>}
  <div className={s.cards}>{([['KOSPI',r.k,'%'],['KOSDAQ',r.q,'%'],['외국인',r.f,'억'],['기관',r.i,'억']] as const).map(([title,val,u])=><div key={title}>{title}<b style={{color:color(val)}}>{fmt(val,u,u==='%'?2:0)}</b></div>)}</div>
  <p>수급 유효 {r.flowDays}일 합계 · 평균 상승 종목 비율 {pct(r.breadth)}</p>
+ <Trend days={r.days}/>
  <div className={s.row}><h2>월별 수익률　{index==='k'?'KOSPI':'KOSDAQ'}</h2><div data-skip="yes">{(['k','q'] as const).map(v=><button key={v} aria-pressed={index===v} onClick={()=>choose(v)}>{v==='k'?'코스피':'코스닥'}</button>)}</div></div>
  <div className={s.grid}>{data.months.map((m,j)=>{
  const x=m[index];return <button type="button" key={m.prefix} onClick={()=>pick(j+1)} aria-pressed={month===j+1} style={{background:finite(x)?'rgba('+(x>=0?'210,78,66':'51,112,200')+','+(.12+Math.min(.42,Math.abs(x)/24))+')':'#171f2a'}}>
  {j+1}월 <b style={{color:color(x)}}>{fmt(x)}</b><span>{m.total?m.n+'/'+m.total+'일':'집계 전'}</span></button>})}</div>
  <p>첫 관측일 전일 종가 대비 마지막 종가 · 전일 기준이 없으면 첫 관측 종가부터 계산 · — 산출 불가</p>
  <div className={s.cards}>{[data.best,data.worst].map((x,i)=><div key={i}>코스피 {i?'최저':'최고'} 등락일<b style={{color:color(x?.kp??null)}}>{fmt(x?.kp??null)}</b>{x?.d??'—'}</div>)}</div>
- <h2>외국인 매수 상위권 등장 일수</h2><p>{data.rankDays}일의 순매수 순위 기준 · {data.leaders.map(x=>x.label+' '+x.n+'일').join('　')||'자료 없음'}</p>
+ <h2>외국인 매수 상위권 등장 일수</h2><p>순매수 순위 {data.rankDays}일 기준</p>
+ <ol className={s.leaders}>{data.leaders.map((x,j)=><li key={x.code}><span>{j+1}</span><strong>{x.label}</strong><i><em style={{width:100*x.n/Math.max(1,data.rankDays)+'%'}}/></i><span>{x.n}일</span></li>)}</ol>
  <h2>AI 종목 연구소</h2>
- <div className={s.lab}>{data.lab.map(x=><div key={x.strategy+x.horizon}><span>{x.strategy==='FLOW_ACCEL_V1'?'수급 가속':x.strategy==='FLOW_V1'?'수급':x.strategy} · D+{x.horizon}</span><span>{x.n}건</span><span>{pct(x.win)}</span><strong style={{color:color(x.avg)}}>{fmt(x.avg)}</strong></div>)}</div>
+ <div className={s.lab}><div className={s.columns}><span>전략 · 평가일</span><span>표본</span><span>승률</span><span>평균</span></div>{data.lab.map(x=><div key={x.strategy+x.horizon}><span>{x.strategy==='FLOW_ACCEL_V1'?'수급 가속':x.strategy==='FLOW_V1'?'수급':x.strategy} · D+{x.horizon}</span><span>{x.n}건</span><span>{pct(x.win)}</span><strong style={{color:color(x.avg)}}>{fmt(x.avg)}</strong></div>)}</div>
  <p>{data.lab.length?'표본 수 · 승률 · 평균 수익률 순서 / 진입일 시가 → 평가일 종가, 비용 제외':'평가 자료 없음'} · 모의 성과</p>
  </div>
  <section><h2>일별 수익률 · {month||Number(r.to?.slice(5,7))||1}월</h2><p>위에서 월을 선택하세요. 각 칸은 관측일과 {index==='k'?'코스피':'코스닥'}의 일간 등락률입니다.</p>
@@ -71,9 +85,11 @@ export default function RecapPage(){
  {data.rotation.length?<><p>{data.sectorDates[0]} ~ {data.sectorDates[4]}　→　{data.sectorDates[5]} ~ {data.sectorDates[9]}</p>
  {data.rotation.map(x=><div className={s.bar} key={x.label}><span>{x.label}</span><div><i style={{background:color(x.delta),left:x.delta<0?'auto':'50%',right:x.delta<0?'50%':'auto',width:48*Math.abs(x.delta)/Math.max(.001,...data.rotation.map(a=>Math.abs(a.delta)))+'%'}}/></div><span>{pct(x.before)} → {pct(x.after)}</span><strong style={{color:color(x.delta)}}>{fmt(x.delta,'%p')}</strong></div>)}</>:<p>공통 업종 자료 10일 필요</p>}</section>
  <section><h2>유사 거래일　·　{r.to??'대기'}</h2><p>코스피·코스닥 등락률 1%p와 상승 종목 비율 10%p를 같은 거리로 계산한 연내 가까운 5일입니다. 이후 5거래일이 모두 확인된 과거 사례만 비교합니다.</p>
+ <div className={s.matches}>{data.matches.map(x=><article key={x.d}><strong>{x.d}</strong><p>코스피 {fmt(x.kp)} · 코스닥 {fmt(x.qp)} · 상승 {pct(x.breadth)}</p>
+ <div>{x.next.map((v,i)=><span key={i}>+{[1,3,5][i]}일 <b style={{color:color(v)}}>{fmt(v)}</b></span>)}</div></article>)}</div>
  <div className={s.scroll}><table><thead><tr>{['거래일','코스피','코스닥','상승 비율','+1일','+3일','+5일'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{data.matches.map(x=><tr key={x.d}><td>{x.d}</td><td>{fmt(x.kp)}</td><td>{fmt(x.qp)}</td><td>{pct(x.breadth)}</td>{x.next.map((v,j)=><td style={{color:color(v)}} key={j}>{fmt(v)}</td>)}</tr>)}</tbody></table></div>
  <p>{data.matches.length?'이후 수익률은 해당일 코스피 종가 기준이며 예측값이 아닙니다.':'비교할 자료가 부족합니다.'}</p></section>
- <section><h2>내 AI 매매 신호 검증</h2>
+ <section id="signals"><h2>내 AI 매매 신호 검증</h2>
  <p>신호 기준가 대비 해당 분봉 종가를 비교합니다. 장 마감 이후 목표와 미수집 가격은 승률에서 제외합니다. {data.limited?'최근 1,000건 기준':''}</p>
  <div className={s.row}><label>조건 <select value={filter} onChange={e=>rule(e.target.value)}>{['전체','강도 120 이상','Pulse 65 이상',...reasons].map(x=><option key={x}>{x}</option>)}</select></label>
  <label>왕복 비용 <input type="number" min="0" max="10" step=".01" value={cost} onChange={e=>fee(Math.min(10,Math.max(0,+e.target.value)))}/>%</label></div>

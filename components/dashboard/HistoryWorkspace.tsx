@@ -5,7 +5,7 @@ import CalendarCloseComparison, { type DateSlot } from "./CalendarCloseCompariso
 import Link from "next/link";
 import { marketClosedReason, maintainedCalendar, monthWeekdaySlots } from "@/lib/market-calendar";
 import dynamic from "next/dynamic";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {Brand,Icon} from "./Icon";
 import {Modal} from "./Modal";
 import MarketCalendarImageButton from "./MarketCalendarImageButton";
@@ -26,13 +26,16 @@ function Stat({label,value,detail,tone=""}:{label:string;value:string;detail?:st
 function DayDetail({date,onClose}:{date:string;onClose:()=>void}){
   const feed=useMarketFeed(date,false,false),[kind,setKind]=useState<ChartKind>("flow"),[domain,setDomain]=useState<Domain>([OPEN_MINUTE,CLOSE_MINUTE]);
   const events=useMemo(()=>buildMarketEvents(feed.rows),[feed.rows]);
-  return <Modal open onClose={onClose} title={date+" · 장중 상세"} wide><div className="history-detail">
+  return <Modal open className="bt-date-sheet ds-sheet" onClose={onClose} title={date+" · 장중 상세"} wide><div className="history-detail">
     <div className="toolbar"><div className="segmented">{([['flow','투자자 수급'],['kospi','KOSPI'],['kosdaq','KOSDAQ'],['breadth','시장폭'],['score','시장폭 점수']] as [ChartKind,string][]).map(([key,label])=><button key={key} onClick={()=>setKind(key)} className={key===kind?"active":""} aria-pressed={key===kind}>{label}</button>)}</div><Link href={"/daily?date="+date} className="button small">일별 분석 열기</Link><Link href={"/daily?date="+date+"#closing-report"} className="button small">일일 리포트</Link><Link href={"/replay?date="+date} className="button small">복기 · 메모</Link><Link href={"/research?date="+date} className="button small">시장 리서치</Link></div>
     {feed.loading?<div className="chart-loading">장중 기록 조회 중</div>:feed.error?<div className="empty-state" role="alert"><strong>{feed.error}</strong><button className="button" onClick={()=>void feed.refresh(true)}>다시 시도</button></div>:!feed.rows.length?<div className="empty-state"><strong>저장된 장중 기록이 없습니다.</strong><p>해당 날짜가 휴장일인지 또는 수집이 누락되었는지 확인해 주세요.</p></div>:<MarketChart rows={feed.rows} kind={kind} domain={domain} onDomainChange={setDomain} events={events} showMarkers onReset={()=>setDomain([OPEN_MINUTE,CLOSE_MINUTE])} dataCaption="저장된 장중 기록"/>}
     <p className="history-footnote">장중 수급은 KOSPI·KOSDAQ 합계입니다. 월간 화면의 시장별 수급과 범위가 다릅니다.</p>
   </div></Modal>;
 }
 export default function HistoryWorkspace({ initialDate, initialTab }: { initialDate: string; initialTab: Tab }){
+  const [cards,setCards]=useChoice<boolean>("calendar.mobileCards",false,isFlag);
+  const [heat,setHeat]=useState<Market>('kospi');
+  const gesture=useRef<{x:number;y:number}|null>(null);
   const [compact,setCompact]=useChoice<boolean>("calendar.compact",false,isFlag);
   const [closedDates,setClosedDates]=useState<Record<string,string>>({});
   const [today,setToday]=useState(initialDate),[month,setMonth]=useState(initialDate.slice(0,7)),[market,setMarket]=useState<Market>("kospi"),[tab,setTab]=useState<Tab>(initialTab);
@@ -103,14 +106,37 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
           <div><h2 className="panel-title">{month.replace("-","년 ")}월</h2>
             <p className="panel-subtitle">{report.days.length}일 기록 · 날짜를 눌러 장중 그래프 확인</p></div>
           <div className="toolbar"><span className="tag">수급·시장폭: 양 시장 합계</span>
-            <button className="button small" aria-pressed={compact} onClick={()=>setCompact(x=>!x)}>{compact?'상세 표시':'간략 표시'}</button>
+            <button className="button small bt-mobile" onClick={()=>setCards(!cards)}>{cards?'월간 보기':'카드 보기'}</button>
+            <button className={'button small '+(!cards?'bt-desktop':'')} aria-pressed={compact} onClick={()=>setCompact(x=>!x)}>{compact?'상세 표시':'간략 표시'}</button>
             <MarketCalendarImageButton month={month} today={today} days={report.days} closedDates={closedDates} asOf={asOf} closes={closes} selection={selection}/>
           </div>
         </div>
+        <details className="bt-compare" open={!!picking||!!selection.A||!!selection.B}>
+          <summary>두 날짜 종가 비교</summary>
         <CalendarCloseComparison selection={selection} closes={closes} picking={picking} onPick={setPicking}
           onClear={() => { setSelection({ A: '', B: '' }); setPicking(null); }}/>
+        </details>
         {missingMarkets.length > 0 && <p className="history-footnote" role="status">{missingMarkets.join(' · ').toUpperCase()} 종가 조회가 지연되고 있습니다. 잠시 후 새로고침해 주세요.</p>}
-        <div className="calendar-scroll" data-compact={compact}><div className="market-calendar">
+        {!cards&&<div className="bt-mobile bt-month">
+          <div className="bt-choice">{(['kospi','kosdaq'] as const).map(k=><button key={k} aria-pressed={heat===k} onClick={()=>setHeat(k)}>{k.toUpperCase()}</button>)}<small>좌우로 월 이동</small></div>
+          <div className="bt-days" onTouchStart={e=>{gesture.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null}}
+            onTouchCancel={()=>gesture.current=null}
+            onTouchEnd={e=>{const g=gesture.current;gesture.current=null;if(!g||e.touches.length||!e.changedTouches[0])return;
+              const dx=e.changedTouches[0].clientX-g.x,dy=e.changedTouches[0].clientY-g.y;
+              if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*2){e.preventDefault();changeMonth(shiftMonth(month,dx>0?-1:1))}}}>
+            {weekdays.map(w=><b key={w}>{w}</b>)}
+            {dates.map((d,j)=>{
+              if(!d)return <span key={j}/>;
+              const closed=closedDates[d]??marketClosedReason(d),q=closes[d],r=q?.[heat]?.changePct??byDate.get(d)?.[heat].changePct??null;
+              const value=closed||d>today?null:r;
+              const mark=selection.A===d?'A':selection.B===d?'B':'';
+              return <button key={d} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))} disabled={!!closed||d>today||!!picking&&!(q?.kospi||q?.kosdaq)}
+                style={value?{background:'rgba('+(value>0?'208,70,70':'46,110,201')+','+(.14+Math.min(.52,Math.abs(value)/7))+')'}:undefined}
+                onClick={()=>selectDay(d)}><strong>{Number(d.slice(-2))} {mark}</strong><span>{closed?'휴장':pct(value)}</span></button>
+            })}
+          </div>
+        </div>}
+        <div className={'calendar-scroll '+(!cards?'bt-desktop':'')} data-compact={compact}><div className="market-calendar">
           <div className="calendar-week">{weekdays.map(d => <div key={d}>{d}</div>)}</div>
           <div className="calendar-days">{dates.map((date,i) => {
             if (!date) return <div className="calendar-blank" key={'blank'+i}/>;

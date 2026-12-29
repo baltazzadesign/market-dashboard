@@ -72,11 +72,11 @@ function MapBoard({ data }: { data: Radar }) {
         )}
       </div>
       <small>
-        상위 {rows.length}종목 · 면적은 누적 거래대금, 색은 등락률입니다.　
+        상위 {rows.length}종목 · 면적은 누적 거래대금, 색은 등락률 · #은 순위입니다.　
         <span className="negative">하락</span>　<span className="positive">상승</span>
       </small>
       {rows.length ? (
-        <div className="ax-map">
+        <div className="ax-map" aria-label="거래대금 순위 · 작은 칸의 #은 순위, 선택하면 아래에 전체 종목명 표시">
           {mosaic(
             rows.map((x) => x.turnover),
             width,
@@ -94,7 +94,7 @@ function MapBoard({ data }: { data: Radar }) {
                   top: (y * 100) / height + '%',
                   width: (w * 100) / width + '%',
                   height: (h * 100) / height + '%',
-                  background: sectorColor(s.rate),
+                  background: 'linear-gradient(155deg,#ffffff0b,#080e2044),'+sectorColor(s.rate),
                 }}
                 onFocus={() => pick(s.code)}
                 onPointerEnter={(e) => {
@@ -102,8 +102,8 @@ function MapBoard({ data }: { data: Radar }) {
                 }}
                 onClick={() => pick(s.code)}
               >
-                <b>{small && w < 69 ? index + 1 : s.name}</b>
-                {(!small || (w >= 69 && h > 51)) && <span>{pct(s.rate)}</span>}
+                <b>{w < (small?64:52) || h<29 ? '#'+(index+1) : s.name}</b>
+                {(w >= (small?64:52) && h > 48) && <span>{pct(s.rate)}</span>}
               </button>
             );
           })}
