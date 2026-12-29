@@ -134,3 +134,30 @@ dialog.modal.bt-cinema[open]{position:fixed;inset:0;width:100vw!important;height
  html:not([data-motion=OFF]) :is(.chart-loading,.chart-skeleton,.br-skeleton,.bt-anniversary [role=status]){background-image:linear-gradient(105deg,transparent 34%,#aba89915 50%,transparent 66%);background-size:240% 100%;animation:btScan 1.75s ease-in-out infinite}
  @keyframes btScan{from{background-position:110% 0}to{background-position:-90% 0}}
 }
+
+/* Give the two dashboard charts comparable plotting space. */
+.terminal-dashboard .terminal-chart-row>.terminal-flow-panel .chart-plot.compact{
+  min-height:clamp(276px,35svh,326px);
+}
+@media (width > 1050px){
+  @container (min-width:921px){
+    .terminal-dashboard .ds-slot .terminal-chart-row{
+      grid-template-columns:minmax(0,51fr) minmax(0,49fr);
+    }
+    .terminal-dashboard .terminal-chart-row .br-plot .terminal-candles{
+      height:clamp(314px,35svh,362px);
+    }
+    .terminal-dashboard .terminal-chart-row>.terminal-flow-panel{
+      grid-template-rows:auto auto minmax(290px,1fr) auto;
+      padding-inline:16px;
+    }
+    .terminal-dashboard .terminal-chart-row>.terminal-flow-panel .chart-plot.compact{
+      min-height:290px;
+    }
+  }
+}
+@media (width <= 1050px){
+  .terminal-dashboard .terminal-chart-row>.terminal-flow-panel .chart-plot.compact{
+    height:clamp(276px,35svh,326px)!important;
+  }
+}

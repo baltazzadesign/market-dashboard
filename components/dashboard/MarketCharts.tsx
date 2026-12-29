@@ -72,8 +72,13 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
   const valueForPlot = useCallback((row: MarketRow | undefined, series: Series) => percent
     ? relativeIndexValue(row, series, baseline) : chartSeriesValue(row, series), [percent, baseline]);
   const axisFor = (series: Series) => percent ? "left" : series.axis ?? "left";
-  const rail=kind==='flow'&&plotWidth>=455?59:0;
-  const leftInset = 66, rightInset = (dualAxis ? 84 : 32)+rail;
+  // The dashboard already shows all three latest amounts above the plot.
+  const overview = kind==='flow' && syncGroup==='terminal-overview' && compact;
+  const rail=kind==='flow'&&!overview&&plotWidth>=455?59:0;
+  const leftAxis = overview ? (plotWidth<400?46:52) : 62;
+  const rightAxis = overview ? (plotWidth<400?38:44) : 52;
+  const marginLeft = overview?0:4, marginRight=overview?(dualAxis?3:20):32+rail;
+  const leftInset = marginLeft+leftAxis, rightInset = marginRight+(dualAxis?rightAxis:0);
   const zones=useMemo(()=>kind==='flow'&&showMarkers&&visible.some(s=>s.key==='foreignFlow')&&visible.some(s=>s.key==='instFlow')?flowZones(rows,...domain):[],[rows,kind,domain,showMarkers,visible]);
   const turns=useMemo(()=>kind==='flow'&&showMarkers?buyingTurns(rows,...domain):[],[rows,kind,domain,showMarkers]);
   const latest = rows.at(-1), fullDomain = domain[0] === OPEN_MINUTE && domain[1] === CLOSE_MINUTE;
@@ -179,12 +184,12 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
       onDoubleClick={reset} onKeyDown={event => { if (event.target !== event.currentTarget || !onDomainChange) return; if (["+", "=", "-", "ArrowLeft", "ArrowRight", "Home", "Escape"].includes(event.key)) event.preventDefault(); if (["+", "="].includes(event.key)) zoom(.5); else if (event.key === "-") zoom(2); else if (event.key === "ArrowLeft") pan(-1); else if (event.key === "ArrowRight") pan(1); else if (event.key === "Home") reset(); else if (event.key === "Escape") { setDrag(null); setHover(null); } }}>
       <span className={styles.axisUnit} aria-hidden="true">{unit}</span>
       {!hasData && <div className={styles.emptyPlot}>{visible.length ? "이 구간에 표시할 기록이 없습니다" : "지표 이름을 눌러 그래프를 표시하세요"}</div>}
-      {kind==='flow'&&currentVisible&&<div className="bt-rail" data-narrow={!rail} hidden={isInspecting} aria-label="최신 순매수 금액">
+      {rail>0&&currentVisible&&<div className="bt-rail" data-narrow={!rail} hidden={isInspecting} aria-label="최신 순매수 금액">
         {visible.filter(s=>s.axis!=='right'&&chartSeriesValue(latest,s)!=null).sort((a,b)=>Number(chartSeriesValue(latest,b))-Number(chartSeriesValue(latest,a))).map(s=><span key={s.key} style={{color:s.color}}>{s.name}<b>{displayValue(latest,s)}</b></span>)}
       </div>}
       {syncGroup==='terminal-overview'&&isInspecting&&<div className="bt-cursor">{minuteLabel(inspectedMinute)} {visible.filter(s=>s.axis!=='right').map(s=><span key={s.key} style={{color:s.color}}>{s.name} {displayValue(inspectedRow,s)}</span>)}</div>}
       <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={value => setPlotWidth(value)}>
-        <ComposedChart data={points} margin={{ top: 20, left: 4, right: 32+rail, bottom: 4 }} syncId={syncGroup} syncMethod="value" accessibilityLayer
+        <ComposedChart data={points} margin={{ top: 20, left: marginLeft, right: marginRight, bottom: overview?0:4 }} syncId={syncGroup} syncMethod="value" accessibilityLayer
           onMouseDown={event => { const m = activeMinute(event); if (onDomainChange && m !== null) { setDrag([m, m]); dragOrigin.current = [...domain]; const rect = plot.current?.getBoundingClientRect(); if (rect) dragBounds.current = { left: rect.left + leftInset, width: Math.max(1, rect.width - leftInset - rightInset) }; } }}
           onMouseMove={(event, mouse) => { const m = activeMinute(event); setHover(m); if (!drag || m === null) return; if (dragMode === "pan" && dragOrigin.current && dragBounds.current) { const fraction = (mouse.clientX - dragBounds.current.left) / dragBounds.current.width; const originMinute = dragOrigin.current[0] + fraction * (dragOrigin.current[1] - dragOrigin.current[0]); onDomainChange?.(panDomain(dragOrigin.current, drag[0] - originMinute)); } else setDrag([drag[0], m]); }}
           onMouseUp={event => { const m = activeMinute(event); if (drag && dragMode === "zoom" && onDomainChange) { const end = m ?? drag[1]; if (Math.abs(end - drag[0]) >= 2) onDomainChange(fitDomain(drag[0], end)); } setDrag(null); }}
@@ -193,9 +198,9 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
           <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .052 : .12}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
           {zones.map(z=><ReferenceArea key={z.start} yAxisId="left" x1={z.start} x2={z.end} fill={z.delta>0?'#ff7169':'#589fff'} stroke="none" fillOpacity={.085}/>)}
           <CartesianGrid vertical={false} stroke="var(--balta-grid,#495260)" strokeOpacity={.52} strokeDasharray="3 5"/>
-          <XAxis dataKey="minute" type="number" domain={domain} ticks={ticks} tickFormatter={minuteLabel} tick={{ fill: "#b2bdca", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#33373e" }} minTickGap={18} height={32} allowDataOverflow />
-          <YAxis yAxisId="left" domain={fixedDomain} tick={{ fill: "#b2bdca", fontSize: 12 }} tickFormatter={axisTick} ticks={kind === "score" ? [-100, -50, 0, 50, 100] : kind === "ratio" ? [0, 25, 50, 75, 100] : undefined} allowDecimals={percent || ["index", "kospi", "kosdaq"].includes(kind)} tickLine={false} axisLine={false} width={62} tickCount={5}/>
-          {dualAxis && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={{ fill: withIndex ? seriesMap[flowIndex][0].color : colors.violet, fontSize: 12 }} tickLine={false} axisLine={false} width={52}/>}
+          <XAxis dataKey="minute" type="number" domain={domain} ticks={ticks} tickFormatter={minuteLabel} tick={{ fill: "#b2bdca", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#33373e" }} minTickGap={18} height={overview?26:32} allowDataOverflow />
+          <YAxis yAxisId="left" domain={fixedDomain} tick={{ fill: "#b2bdca", fontSize: overview&&plotWidth<400?10.5:12 }} tickFormatter={axisTick} ticks={kind === "score" ? [-100, -50, 0, 50, 100] : kind === "ratio" ? [0, 25, 50, 75, 100] : undefined} allowDecimals={percent || ["index", "kospi", "kosdaq"].includes(kind)} tickLine={false} axisLine={false} width={leftAxis} tickCount={5}/>
+          {dualAxis && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={{ fill: withIndex ? seriesMap[flowIndex][0].color : colors.violet, fontSize: overview&&plotWidth<400?10.5:12 }} tickLine={false} axisLine={false} width={rightAxis}/>}
           <Tooltip active={isInspecting} position={plotWidth < 500 ? { x: 8, y: 18 } : undefined} content={props => hideMeta ? null : <ChartTooltip active={props.active} payload={props.payload} label={props.label} series={visible} row={rowByMinute.get(Number(props.label))} percent={percent} baseline={baseline}/>} cursor={false} isAnimationActive={false} wrapperStyle={{ pointerEvents: "none", zIndex: 10 }}/>
           {domain[0] < REGULAR_CLOSE_MINUTE && domain[1] > REGULAR_CLOSE_MINUTE && <ReferenceLine yAxisId="left" x={REGULAR_CLOSE_MINUTE} stroke="#6f7782" strokeOpacity={.45} strokeDasharray="4 5" label={{ value: "정규장 마감", fill: "#8f98a6", fontSize: 10, position: "insideTopRight" }}/>}
           {(percent || !["index", "kospi", "kosdaq"].includes(kind)) && <ReferenceLine yAxisId="left" y={kind === "ratio" ? 50 : 0} stroke={kind === "accel" ? "#64d8ed" : "#717780"} strokeWidth={kind === "accel" ? 2.2 : 1} strokeOpacity={kind === "accel" ? .95 : .6} strokeDasharray={kind === "accel" ? undefined : "4 5"} ifOverflow={kind === "accel" ? "extendDomain" : "discard"} label={kind === "accel" ? { value: "0 기준", position: "insideTopRight", fill: "#8ce6f2", fontSize: 11 } : undefined}/>}
