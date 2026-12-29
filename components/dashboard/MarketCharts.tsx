@@ -1,4 +1,5 @@
 "use client";
+import {flowZones,buyingTurns} from '@/lib/visual-flow';
 import {tap} from '../visual/Haptics';
 import {useScrub} from '../desk/useScrub'
 import {intervalText} from '@/lib/desk'
@@ -71,7 +72,10 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
   const valueForPlot = useCallback((row: MarketRow | undefined, series: Series) => percent
     ? relativeIndexValue(row, series, baseline) : chartSeriesValue(row, series), [percent, baseline]);
   const axisFor = (series: Series) => percent ? "left" : series.axis ?? "left";
-  const leftInset = 66, rightInset = dualAxis ? 84 : 32;
+  const rail=kind==='flow'&&plotWidth>=455?59:0;
+  const leftInset = 66, rightInset = (dualAxis ? 84 : 32)+rail;
+  const zones=useMemo(()=>kind==='flow'&&showMarkers&&visible.some(s=>s.key==='foreignFlow')&&visible.some(s=>s.key==='instFlow')?flowZones(rows,...domain):[],[rows,kind,domain,showMarkers,visible]);
+  const turns=useMemo(()=>kind==='flow'&&showMarkers?buyingTurns(rows,...domain):[],[rows,kind,domain,showMarkers]);
   const latest = rows.at(-1), fullDomain = domain[0] === OPEN_MINUTE && domain[1] === CLOSE_MINUTE;
   const width = domain[1] - domain[0];
   const allPoints = useMemo(() => {
@@ -125,6 +129,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
     const gap = Math.max(3, Math.ceil(width / (compact ? 9 : 16)));
     const selected: { event: MarketEvent; y: number; series: Series }[] = [];
     for (const event of [...events].sort((a, b) => (a.level === "강" ? 0 : 1) - (b.level === "강" ? 0 : 1) || a.minute - b.minute)) {
+      if(kind==="flow"&&event.type==="NET_CROSS"&&turns.some(t=>t.minute===event.minute))continue;
       if (event.minute < domain[0] || event.minute > domain[1]) continue;
       // Legacy score thresholds do not describe the new breadth-balance series.
       if (kind === "score" && event.type.startsWith("SCORE_")) continue;
@@ -138,7 +143,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
       if (value !== null) selected.push({ event, y: value, series });
     }
     return selected;
-  }, [showMarkers, visible, kind, width, compact, events, domain, rowByMinute, valueForPlot,market]);
+  }, [showMarkers, visible, kind, width, compact, events, domain, rowByMinute, valueForPlot,market,turns]);
   const hasData = points.some(point => visible.some(series => point[series.key] !== null && point[series.key] !== undefined));
   const unit = percent ? "%" : kind === "flow" ? "억원" : kind === "ratio" ? "%" : kind === "score" ? "점" : kind === "breadth" ? "개" : kind === "accel" ? "개" : "pt";
   const axisTick = (value: number) => Number(value).toLocaleString("ko-KR", { maximumFractionDigits: percent ? 3 : ["index", "kospi", "kosdaq"].includes(kind) ? 2 : 0 });
@@ -174,14 +179,19 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
       onDoubleClick={reset} onKeyDown={event => { if (event.target !== event.currentTarget || !onDomainChange) return; if (["+", "=", "-", "ArrowLeft", "ArrowRight", "Home", "Escape"].includes(event.key)) event.preventDefault(); if (["+", "="].includes(event.key)) zoom(.5); else if (event.key === "-") zoom(2); else if (event.key === "ArrowLeft") pan(-1); else if (event.key === "ArrowRight") pan(1); else if (event.key === "Home") reset(); else if (event.key === "Escape") { setDrag(null); setHover(null); } }}>
       <span className={styles.axisUnit} aria-hidden="true">{unit}</span>
       {!hasData && <div className={styles.emptyPlot}>{visible.length ? "이 구간에 표시할 기록이 없습니다" : "지표 이름을 눌러 그래프를 표시하세요"}</div>}
+      {kind==='flow'&&currentVisible&&<div className="bt-rail" data-narrow={!rail} hidden={isInspecting} aria-label="최신 순매수 금액">
+        {visible.filter(s=>s.axis!=='right'&&chartSeriesValue(latest,s)!=null).sort((a,b)=>Number(chartSeriesValue(latest,b))-Number(chartSeriesValue(latest,a))).map(s=><span key={s.key} style={{color:s.color}}>{s.name}<b>{displayValue(latest,s)}</b></span>)}
+      </div>}
+      {syncGroup==='terminal-overview'&&isInspecting&&<div className="bt-cursor">{minuteLabel(inspectedMinute)} {visible.filter(s=>s.axis!=='right').map(s=><span key={s.key} style={{color:s.color}}>{s.name} {displayValue(inspectedRow,s)}</span>)}</div>}
       <ResponsiveContainer width="100%" height="100%" minWidth={0} onResize={value => setPlotWidth(value)}>
-        <ComposedChart data={points} margin={{ top: 20, left: 4, right: 32, bottom: 4 }} syncId={syncGroup} syncMethod="value" accessibilityLayer
+        <ComposedChart data={points} margin={{ top: 20, left: 4, right: 32+rail, bottom: 4 }} syncId={syncGroup} syncMethod="value" accessibilityLayer
           onMouseDown={event => { const m = activeMinute(event); if (onDomainChange && m !== null) { setDrag([m, m]); dragOrigin.current = [...domain]; const rect = plot.current?.getBoundingClientRect(); if (rect) dragBounds.current = { left: rect.left + leftInset, width: Math.max(1, rect.width - leftInset - rightInset) }; } }}
           onMouseMove={(event, mouse) => { const m = activeMinute(event); setHover(m); if (!drag || m === null) return; if (dragMode === "pan" && dragOrigin.current && dragBounds.current) { const fraction = (mouse.clientX - dragBounds.current.left) / dragBounds.current.width; const originMinute = dragOrigin.current[0] + fraction * (dragOrigin.current[1] - dragOrigin.current[0]); onDomainChange?.(panDomain(dragOrigin.current, drag[0] - originMinute)); } else setDrag([drag[0], m]); }}
           onMouseUp={event => { const m = activeMinute(event); if (drag && dragMode === "zoom" && onDomainChange) { const end = m ?? drag[1]; if (Math.abs(end - drag[0]) >= 2) onDomainChange(fitDomain(drag[0], end)); } setDrag(null); }}
           onMouseLeave={() => { setDrag(null); setHover(null); }}
           onTouchStart={event => {tap();setHover(activeMinute(event))}} onTouchMove={event => {const m=activeMinute(event);if(m!==null&&m!==inspectedMinute)tap();setHover(m)}} onTouchEnd={() => setHover(null)}>
-          <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .025 : .12}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
+          <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .052 : .12}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
+          {zones.map(z=><ReferenceArea key={z.start} yAxisId="left" x1={z.start} x2={z.end} fill={z.delta>0?'#ff7169':'#589fff'} stroke="none" fillOpacity={.085}/>)}
           <CartesianGrid vertical={false} stroke="var(--balta-grid,#495260)" strokeOpacity={.52} strokeDasharray="3 5"/>
           <XAxis dataKey="minute" type="number" domain={domain} ticks={ticks} tickFormatter={minuteLabel} tick={{ fill: "#b2bdca", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#33373e" }} minTickGap={18} height={32} allowDataOverflow />
           <YAxis yAxisId="left" domain={fixedDomain} tick={{ fill: "#b2bdca", fontSize: 12 }} tickFormatter={axisTick} ticks={kind === "score" ? [-100, -50, 0, 50, 100] : kind === "ratio" ? [0, 25, 50, 75, 100] : undefined} allowDecimals={percent || ["index", "kospi", "kosdaq"].includes(kind)} tickLine={false} axisLine={false} width={62} tickCount={5}/>
@@ -196,6 +206,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
             const y=valueForPlot(extreme,visible[0]);if(y===null)return null
             return <ReferenceDot key={label} x={extreme.minute} y={y} yAxisId={axisFor(visible[0])} r={3} fill={i?'#4295ff':'#ff5364'} label={{value:label+' '+minuteLabel(extreme.minute),position:i?'bottom':'top',fontSize:10,fill:'#c6cad2'}}/>
           })}
+          {turns.map(t=>{const s=visible.find(v=>v.key===t.key);return s?<ReferenceDot key={t.key+t.minute} x={t.minute} y={t.value} yAxisId="left" r={4} shape={p=><g><title>{t.time+' '+s.name+' 순매수 전환'}</title><path transform={'translate('+p.cx+','+p.cy+')'} d="M0 -5 L5 4 H-5 Z" stroke="#0c121b" fill={s.color}/></g>}/>:null})}
           {markerPoints.map(({ event, y, series }) => <ReferenceDot key={event.id} yAxisId={axisFor(series)} x={event.minute} y={y} r={3.5} fill={event.direction === "up" ? colors.red : event.direction === "down" ? colors.blue : colors.yellow} stroke="#0d0f12" strokeWidth={1.5}
             shape={props => <g><title>{event.time + " · " + event.label + " · " + event.message}</title><circle cx={props.cx} cy={props.cy} r={3.5} fill={props.fill} stroke="#0d0f12" strokeWidth={1.5}/></g>}/>)}
           {currentVisible && <ReferenceLine yAxisId="left" x={latest.minute} stroke="#aeb4bf" strokeOpacity={.3} strokeDasharray="2 5"/>}
@@ -205,6 +216,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
         </ComposedChart>
       </ResponsiveContainer>
     </div>
+    {kind==='flow'&&showMarkers&&!compact&&<small className="bt-hint">▲ 주체별 최근 순매수 전환 최대 3회 · 음영은 정규장 10분 단위 외인·기관 합산 순매수 변화폭 상위 3구간 (빨강 증가 / 파랑 감소)</small>}
     {!compact && onDomainChange && <div className="chart-navigator"><div className="navigator-caption"><span>전체 장 탐색</span><span className="num">{minuteLabel(domain[0])}–{minuteLabel(domain[1])} · {width}분</span></div><div className="navigator-frame"><ResponsiveContainer width="100%" height="100%" minWidth={0}><ComposedChart data={allPoints} margin={{ top: 0, left: 0, right: 0, bottom: 0 }}><Brush dataKey="minute" height={40} y={0} travellerWidth={9} startIndex={domain[0] - OPEN_MINUTE} endIndex={domain[1] - OPEN_MINUTE} stroke="#636b77" fill="#101215" tickFormatter={minuteLabel} ariaLabel="조회 시간 범위. 양끝 핸들로 확대하고 선택 영역을 끌어 이동하세요." onChange={value => { if (value.startIndex != null && value.endIndex != null) onDomainChange(fitDomain(OPEN_MINUTE + value.startIndex, OPEN_MINUTE + value.endIndex)); }}><AreaChart data={allPoints}><Area dataKey={allSeries[0].key} stroke={allSeries[0].color} fill={allSeries[0].color} fillOpacity={.06} strokeWidth={1} isAnimationActive={false} connectNulls={false}/></AreaChart></Brush></ComposedChart></ResponsiveContainer></div><div className="navigator-inputs"><label>시작 <input type="range" min={OPEN_MINUTE} max={domain[1] - MIN_WINDOW} value={domain[0]} aria-label="차트 시작 시각" aria-valuetext={minuteLabel(domain[0])} onChange={e => onDomainChange([Number(e.target.value), domain[1]])}/></label><label>끝 <input type="range" min={domain[0] + MIN_WINDOW} max={CLOSE_MINUTE} value={domain[1]} aria-label="차트 종료 시각" aria-valuetext={minuteLabel(domain[1])} onChange={e => onDomainChange([domain[0], Number(e.target.value)])}/></label></div></div>}
   </div>;
 }

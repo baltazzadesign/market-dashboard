@@ -91,6 +91,8 @@ function isCurrent(path: string, href: string) {
 
 export default function TerminalHeader() {
   const path = usePathname();
+  const [quick,showQuick]=useState(false);
+  useEffect(()=>showQuick(false),[path]);
   const [command,openCommand]=useState(false)
  const mobile=useMobileNav(['/login','/setup'].includes(path))
  function launch(){setMenu(null);setExpanded(null);openCommand(true)}
@@ -229,7 +231,18 @@ export default function TerminalHeader() {
     {!menu && <nav className={styles.dock} aria-label="모바일 바로가기">
       {mobile.map(([href,label,icon])=>
         <Link key={href} href={href} aria-current={path===href?'page':undefined}><Icon name={icon} size={18}/>{label}</Link>)}
+      <button type="button" className="bt-quick" aria-haspopup="dialog" onClick={()=>showQuick(true)}><Icon name="grid" size={18}/>빠른 메뉴</button>
     </nav>}
+    <Modal open={quick} onClose={()=>showQuick(false)} title="빠른 메뉴" className="ds-sheet bt-quick-sheet">
+      <div className="bt-actions">
+      <button onClick={()=>{showQuick(false);launch()}}>통합 검색</button>
+      <button onClick={()=>{showQuick(false);openMenu('all')}}>전체 메뉴</button>
+      {mobile.map(([href,label])=><Link key={href} href={href} onClick={()=>showQuick(false)}>{label}</Link>)}
+      <Link href="/history" onClick={()=>showQuick(false)}>캘린더 열기</Link>
+      <button onClick={()=>{showQuick(false);openMenu('account')}}>화면 설정</button>
+      {path==='/'?<button onClick={()=>{showQuick(false);window.dispatchEvent(new Event('bt-edit-board'))}}>하단 메뉴 · 카드 편집</button>:<Link href="/?editDock=1">하단 메뉴 · 카드 편집</Link>}
+      </div>
+    </Modal>
     <Command open={command} close={()=>openCommand(false)} settings={()=>openMenu('account')} all={[...quickLinks,...accountLinks,...groups.flatMap(g=>g.sections.flatMap(s=>s.links))]}/>
     <div className={styles.conditions+' ax-conditions'}>
       <MarketSessionStrip/>

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef, type CSSProperties, type ReactNode } from 'react';
+import {tap} from '../visual/Haptics';
 import { columns, moveCard, resizeCard, widths } from '@/lib/desk-layout';
 import { useDesk } from './Personal';
 import { panels, modes, preset, layoutOf, type Panel, type Layout } from '@/lib/desk';
@@ -32,6 +33,18 @@ export function LayoutButton({ start, arranging }: { start: (x: Layout) => void;
   const [draft, change] = useState<Layout | null>(null),
     [message, tell] = useState(''),
     [saving, busy] = useState(false);
+  useEffect(()=>{
+    if(!ready||arranging)return;
+    const edit=()=>{change(layout);tell('');requestAnimationFrame(()=>document.getElementById('bt-dock-edit')?.scrollIntoView({block:'center'}))};
+    window.addEventListener('bt-edit-board',edit);
+    const url=new URL(location.href);
+    if(url.searchParams.get('editDock')==='1'){
+      url.searchParams.delete('editDock');
+      window.history.replaceState(window.history.state,'',url);
+      edit()
+    }
+    return ()=>window.removeEventListener('bt-edit-board',edit)
+  },[layout,ready,arranging]);
   const dragged = useRef<Panel | null>(null);
   function move(k: Panel, to: number) {
     if (!draft || to < 0 || to >= draft.order.length) return;
@@ -164,7 +177,7 @@ export function LayoutButton({ start, arranging }: { start: (x: Layout) => void;
                 </div>
               ))}
             </div>
-            <h3>모바일 하단 메뉴</h3>
+            <h3 id="bt-dock-edit">모바일 하단 메뉴</h3><p>다섯 칸을 선택하세요. 중복 선택하면 두 메뉴가 서로 바뀝니다.</p>
             <div className="ds-docks">
               {draft.dock.map((v, i) => (
                 <select
@@ -272,7 +285,7 @@ export function Board({
       },
       onPointerUp(e: React.PointerEvent<HTMLButtonElement>) {
         if (action.current?.id !== e.pointerId) return;
-        if (!busy && !resize && target) arrange(moveCard(layout, k, target));
+        if (!busy && !resize && target) {tap();arrange(moveCard(layout, k, target));}
         end();
       },
       onLostPointerCapture: end,
@@ -379,7 +392,7 @@ export function Board({
                 <button
                   {...grip(k, false)}
                   aria-label={panels[k] + ' 이동'}
-                  className="dn-grip"
+                  className="dn-grip" style={{touchAction:"none"}} title="끌어서 순서 변경"
                   disabled={busy}
                 >
                   ⠿　{panels[k]}

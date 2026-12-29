@@ -1,5 +1,7 @@
 import { readMarketDay, requestedDate, marketError } from "@/lib/balta-data";
 
+import { marketClosedReason, parseAdditionalHolidays } from '@/lib/market-calendar';
+import { moveDate } from '@/lib/balta-model';
 export const dynamic = "force-dynamic";
 
 type DayRows = Awaited<ReturnType<typeof readMarketDay>>;
@@ -48,7 +50,15 @@ function pruneCache() {
 
 export async function GET(request: Request) {
   try {
-    const date = requestedDate(request);
+    let date = requestedDate(request);
+    const compare = new URL(request.url).searchParams.get('view') === 'prior-turnover';
+    if (compare) {
+      const holidays = parseAdditionalHolidays(process.env.MARKET_HOLIDAYS);
+      for(let i=0;i<32;i++){
+        date=moveDate(date,-1);
+        if(!marketClosedReason(date,holidays))break;
+      }
+    }
     const now = Date.now();
     const cached = dayCache.get(date);
     let rows: DayRows;
@@ -61,6 +71,7 @@ export async function GET(request: Request) {
       pruneCache();
     }
 
+    if(compare)return Response.json({date,values:Object.fromEntries(rows.filter(r=>r.session==='REGULAR').map(r=>[r.minute,r.turnoverByMarket]))});
     return Response.json({
       ok: true,
       rows,

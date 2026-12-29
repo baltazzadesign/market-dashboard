@@ -16,6 +16,7 @@ export async function GET(request:Request){
     if(!Number.isInteger(months)||months<3||months>24)throw new MarketDataError("조회 기간은 3~24개월입니다.",400);
     const start=shiftMonth(month,-months)+"-01",end=monthEnd(month);
     const holidays = await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
+    if(query.get("view")==="closes")return Response.json(await readCalendarCloses(month,holidays),{headers:{"Cache-Control":"private, max-age=300"}});
     const [days, calendar] = await Promise.all([
       readHistory(start, end, request.signal),
       query.get("closes") === "1" ? readCalendarCloses(month, holidays) : undefined,

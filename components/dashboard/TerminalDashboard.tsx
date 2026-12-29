@@ -1,4 +1,5 @@
 "use client";
+import {SessionRange,usePrior} from './SessionRange';
 import {MiniCandles} from '../visual/Market';
 import {ReturnStrip} from '../desk/Return'
 import {LayoutButton,Board} from '../desk/Board';
@@ -49,7 +50,7 @@ function Spark({ values, color }: { values: (number | null)[]; color: string }) 
   </svg>;
 }
 
-function IndexCard({ candles, quote, label, fallback, rows, onClick }: { candles?: boolean; quote?: Quote; label: string; fallback?: number | null; rows?: (number | null)[]; onClick: () => void }) {
+function IndexCard({ details,candles, quote, label, fallback, rows, onClick }: { details?:React.ReactNode; candles?: boolean; quote?: Quote; label: string; fallback?: number | null; rows?: (number | null)[]; onClick: () => void }) {
   const rate = quote?.rate;
   const color = rate == null || rate === 0 ? 'var(--muted)' : rate > 0 ? 'var(--up)' : 'var(--down)';
   const change = quote?.change;
@@ -59,12 +60,13 @@ function IndexCard({ candles, quote, label, fallback, rows, onClick }: { candles
     <strong><MotionValue value={n(quote?.price ?? fallback, 2)} scope={label}/></strong>
     <span className={styles.change} style={{ color }}>
       {rate == null ? '시세 수신 대기' : <>
-        <b>{n(rate, 2, true)}%</b>
+        <b><MotionValue value={n(rate,2,true)+"%"} scope={label}/></b>
         {change != null && <span>{n(change, 2, true)}</span>}
       </>}
     </span>
     {rows ? candles?<MiniCandles values={rows} className={styles.spark}/>:<Spark values={rows.slice(-90)} color={color}/> : quote?.volume != null &&
       <span className={styles.volume}>거래량 <b>{n(quote.volume)}</b></span>}
+    {details}
   </button>;
 }
 
@@ -79,6 +81,9 @@ export default function TerminalDashboard() {
   useEffect(() => { const tick = () => { const time = new Date(); setDate(kstParts(time).date); setNow(time); }; tick(); const timer = setInterval(tick, 30000); return () => clearInterval(timer); }, []);
   const feed = useMarketFeed(date, false, true), rows = feed.rows, last = rows.at(-1);
   const {market:flowMarket}=useFlowMarket(),flowLast=last?selectMarketFlow(last,flowMarket):undefined;
+  const prior=usePrior(last?.date??'');
+  const previous=rows.at(-2);
+  const prevFlow=previous&&previous.session===last?.session&&previous.minute+1===last.minute?selectMarketFlow(previous,flowMarket):undefined;
   const overlay = seriesMap[flowMarket === 'kosdaq' ? 'kosdaq' : 'kospi'][0];
   const [rankedQuotes, setRankedQuotes] = useState<Quote[]>([]);
   const snapshot = useTerminalData<TerminalSnapshot>('/api/market/terminal');
@@ -137,7 +142,7 @@ export default function TerminalDashboard() {
     </div>
     <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <Board activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes}><IndexCard candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
+    <Board activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes}><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
       ,charts: <div className="terminal-chart-row">
         <TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/>
         <section className={'terminal-panel terminal-flow-panel ' + styles.flow}>
@@ -150,6 +155,7 @@ export default function TerminalDashboard() {
             {seriesMap.flow.map(item => <span key={item.key}>
               <span><i style={{background:item.color}}/>{item.name === '외인' ? '외국인' : item.name}</span>
               <b style={{color:item.color}}>
+                {(()=>{const a=flowLast?.[item.key as keyof MarketRow],b=prevFlow?.[item.key as keyof MarketRow];return typeof a==='number'&&typeof b==='number'?<small title={'직전 1분 대비 '+n(a-b,0,true)+'억'}>{a>b?'↑ ':a<b?'↓ ':'→ '}</small>:null})()}
                 <MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/>
               </b>
             </span>)}

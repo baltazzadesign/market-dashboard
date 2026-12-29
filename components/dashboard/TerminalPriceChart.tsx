@@ -49,7 +49,7 @@ function SpotPriceChart({
   const period = candles.length ? `${candles[0].time} ~ ${candles.at(-1)!.time}` : date;
   const caption =
     range === '1D'
-      ? '5분 관측 캔들 · 시간 (KST)'
+      ? '5분봉 · ◆ 직전 봉 대비 ±0.5% 이상'
       : `${feed.data?.caption || '기간별 지수'} · ${range === '1Y' ? '연/월' : '월/일'}`;
   const plot = (height = 258) =>
     range !== '1D' && feed.loading ? (

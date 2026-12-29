@@ -19,6 +19,20 @@ function Trend({days}:{days:Recap['summary']['days']}){
  {tracks.map((a,i)=><path key={i} stroke={i?'#8cc3fc':'#e7c88a'} strokeWidth="1.9" vectorEffect="non-scaling-stroke" fill="none" d={a.map((v,j)=>(j&&days[j].continuous?'L':'M')+(j*660/(days.length-1)).toFixed(2)+' '+y(v).toFixed(2)).join(' ')}/>)}
  </svg><div><span>{days[0].d}</span><span>관측일 순서</span><span>{days[days.length-1].d}</span></div></figure>
 }
+function MonthBars({months,index,pick}:{months:Recap['months'];index:'k'|'q';pick:(m:number)=>void}){
+ const peak=Math.max(1,...months.flatMap(m=>[Math.abs(m.f??0),Math.abs(m.i??0)]));
+ const price=Math.max(1,...months.map(m=>Math.abs(m[index]??0)));
+ function bar(x:number|null,max:number,ink:string,unit:string){
+  const size=Math.abs(x??0)*50/max;
+  return <span><i><em style={{background:ink,left:(x&&x<0?50-size:50)+'%',width:size+'%'}}/></i>{fmt(x,unit,unit?2:0)}</span>
+ }
+ return <section className="bt-bars"><h2>월별 수익률과 누적 순매수</h2>
+ <p>가운데가 0입니다. 좌측은 하락·순매도, 우측은 상승·순매수입니다. 금액 단위는 억원입니다.</p>
+ <div><b>월</b><b>{index==='k'?'KOSPI':'KOSDAQ'}</b><b>외국인</b><b>기관</b></div>
+ {months.map((m,i)=><button key={m.prefix} onClick={()=>pick(i+1)} title={'유효 수급 '+m.flowDays+'일'}><b>{i+1}</b>
+ {bar(m[index],price,color(m[index]),'%')}{bar(m.f,peak,'#78adfa','')}{bar(m.i,peak,'#f78e80','')}</button>)}
+ </section>
+}
 export default function RecapPage(){
  const [year,setYear]=useState(0),[data,set]=useState<Recap|null>(null),[err,error]=useState(''),[retry,again]=useState(0);
  const [month,pick]=useState(0);
@@ -76,6 +90,7 @@ export default function RecapPage(){
  <div className={s.lab}><div className={s.columns}><span>전략 · 평가일</span><span>표본</span><span>승률</span><span>평균</span></div>{data.lab.map(x=><div key={x.strategy+x.horizon}><span>{x.strategy==='FLOW_ACCEL_V1'?'수급 가속':x.strategy==='FLOW_V1'?'수급':x.strategy} · D+{x.horizon}</span><span>{x.n}건</span><span>{pct(x.win)}</span><strong style={{color:color(x.avg)}}>{fmt(x.avg)}</strong></div>)}</div>
  <p>{data.lab.length?'표본 수 · 승률 · 평균 수익률 순서 / 진입일 시가 → 평가일 종가, 비용 제외':'평가 자료 없음'} · 모의 성과</p>
  </div>
+ <MonthBars months={data.months} index={index} pick={pick}/>
  <section><h2>일별 수익률 · {month||Number(r.to?.slice(5,7))||1}월</h2><p>위에서 월을 선택하세요. 각 칸은 관측일과 {index==='k'?'코스피':'코스닥'}의 일간 등락률입니다.</p>
  <div className={s.daily}>{data.months[(month||Number(r.to?.slice(5,7))||1)-1].days.map(d=>{const x=index==='k'?d.kp:d.qp;return <div key={d.d} style={{background:finite(x)?'rgba('+(x>0?'210,78,66':'51,112,200')+','+(.1+Math.min(.5,Math.abs(x)/6))+')':'#171f2a'}}>{d.d.slice(-2)}일<br/>{fmt(x)}</div>})}</div>
  {!data.months[(month||Number(r.to?.slice(5,7))||1)-1].n&&<p>수집된 마감 자료가 없습니다.</p>}</section>

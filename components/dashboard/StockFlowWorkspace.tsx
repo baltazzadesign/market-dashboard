@@ -3,6 +3,7 @@ import { useChoice, isFlag } from '../desk/Device';
 import {FlowCalendar} from '../visual/Research';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { stockFlowCSV, stockFlowSeries, stockFlowTotals, stockInvestors, stockRanges, type StockFlowMode, type StockFlowResponse, type StockFlowUnit, type StockInvestor, type StockRange } from '@/lib/stock-flow-model';
+import {StockLens} from './StockLens';
 import StockFlowChart, { flowNumber } from './StockFlowChart';
 import StockChartImageButton from './StockChartImageButton';
 import WatchlistButton from './WatchlistButton';
@@ -95,6 +96,7 @@ export default function StockFlowWorkspace({initialCode='',initialQuery='',initi
     {error&&<div className={s.notice} role="alert"><Icon name="warning"/>{error}{visible&&<span> · 마지막 성공 자료 {visible.end} 기준</span>}<button onClick={()=>setRefresh(v=>v+1)}>다시 조회</button></div>}
     {visible?.warnings.map(w=><div className={s.notice} key={w}><Icon name="help" size={16}/>{w}</div>)}
     <div className="toolbar" style={{marginBottom:12}}><a className="button" href={'/cash-flow?code='+code}>기업 현금흐름 ↗</a><StockChartImageButton data={visible} selected={selected} mode={mode} unit={unit} split={split} showPrice={showPrice} loading={loading} showCash={showCash} cashData={cash.data} cashView={cashView} cashLoading={cash.loading} cashError={cash.error} chartHeight={chartSize.size[heightKey]} cashHeight={chartSize.size.cash} disclosureDays={showDisclosures&&disclosures.data?disclosureDays:undefined} disclosureWarnings={showDisclosures?(disclosures.data?.warnings??[disclosures.error||(disclosures.loading?"공시 조회 중":"")]).filter(Boolean):[]}/><button type="button" className="button" onClick={chartSize.reset} title="차트 너비와 높이를 모두 기본값으로 되돌립니다">기본 크기</button><span className={s.resizeHint}>경계를 드래그해 차트 크기를 조절하세요</span></div>
+    {!!rows.length&&<StockLens key={code+range} rows={rows}/>}
     {!!rows.length&&<Positions key={code} rows={rows} code={code}/>}
     <div className={s.layout} ref={layoutRef} style={{'--stock-chart-share':chartSize.size.share+'fr','--stock-side-share':(100-chartSize.size.share)+'fr'} as React.CSSProperties}><section className={s.chartCard} aria-label="주가와 수급 분석">
       <div className={s.chartHeading}><h2>주가 + 투자자 수급</h2><div className={s.segment} aria-label="조회 기간">{stockRanges.map(r=><button key={r} aria-pressed={range===r} onClick={()=>setRange(r)}>{periods[r]}</button>)}</div><span className={s.daily}>일봉</span><div className={s.segment} aria-label="차트 배치"><button aria-pressed={!split} onClick={()=>setSplit(false)}>겹쳐보기</button><button aria-pressed={split} onClick={()=>setSplit(true)}>분리보기</button></div></div>

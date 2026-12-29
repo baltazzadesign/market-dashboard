@@ -1,4 +1,5 @@
 "use client";
+import {tap} from '../visual/Haptics';
 import {useScrub} from '../desk/useScrub';
 import {timeToMinute as timeAt} from '@/lib/balta-model';
 import { ChartLatestPoint } from './LiveEffects';
@@ -38,12 +39,12 @@ export function CandlePlot({ candles, line = false, height = 228, range = '1D', 
   const tickCount = Math.min(candles.length, width < 450 ? 4 : 5);
   const tickIndices = Array.from({ length: tickCount }, (_, i) => Math.round(i * (candles.length - 1) / Math.max(1, tickCount - 1)));
   const m=scrub.locked??scrub.other
-  const hover=m==null?local:candles.reduce((a,b,i)=>Math.abs(timeAt(b.time)-m)<Math.abs(timeAt(candles[a].time)-m)?i:a,0)
+  const hover=m==null?local:candles.findIndex(c=>Math.floor(timeAt(c.time)/5)===Math.floor(m/5))
   const lastPrice=candles[candles.length-1].close;
   const after=range==='1D'&&!timeScale&&liveDate?candles.findIndex(c=>/^\d\d:\d\d$/.test(c.time)&&timeAt(c.time)>930):-1;
   const highAt=candles.findIndex(c=>c.high===max), lowAt=candles.findIndex(c=>c.low===min);
-  const selected = hover == null ? null : candles[Math.min(hover, candles.length - 1)];
-  return <div ref={container} className="terminal-candle-wrap"><svg className="terminal-candles" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="가격 차트" onPointerDown={e=>{const box=e.currentTarget.getBoundingClientRect();if(range==='1D')scrub.down(e,x=>{const m=timeAt(candles[nearest((x-box.left)/box.width*width)].time);return m>=0?m:null})}} onPointerUp={scrub.cancel} onPointerCancel={scrub.cancel} onPointerLeave={() => {setHover(null);scrub.send(scrub.locked)}} onPointerMove={event => { const rect = event.currentTarget.getBoundingClientRect(); const i=nearest((event.clientX - rect.left) / rect.width * width);setHover(i);if(!scrub.locked)scrub.send(timeAt(candles[i].time)); }}>
+  const selected = hover == null || hover<0 ? null : candles[Math.min(hover, candles.length - 1)];
+  return <div ref={container} className="terminal-candle-wrap"><svg className="terminal-candles" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label="가격 차트" onPointerDown={e=>{const box=e.currentTarget.getBoundingClientRect();if(range==='1D')scrub.down(e,x=>{const m=timeAt(candles[nearest((x-box.left)/box.width*width)].time);return m>=0?m:null})}} onPointerUp={scrub.cancel} onPointerCancel={scrub.cancel} onPointerLeave={() => {setHover(null);scrub.send(scrub.locked)}} onPointerMove={event => { const rect = event.currentTarget.getBoundingClientRect(); const i=nearest((event.clientX - rect.left) / rect.width * width);if(event.pointerType==='touch'&&i!==local)tap();setHover(i);if(!scrub.locked)scrub.send(timeAt(candles[i].time)); }}>
     {after>=0&&<g pointerEvents="none"><rect x={x(after)-bar/2} y={top} width={Math.max(0,width-right-x(after)+bar/2)} height={graphHeight} fill="#c3a36916"/><line x1={x(after)-bar/2} x2={x(after)-bar/2} y1={top} y2={height-bottom} stroke="#cfac67" strokeDasharray="3 4"/>{width-right-x(after)>40&&<text x={x(after)+3} y={14} fontSize="10" fill="#d3b57f">장후</text>}</g>}
     {groups.map((group,j) => {const first=candles[group[0]]; if(!first.session)return null; const a=x(group[0]),b=x(group.at(-1)!);return <g key={'session'+j}><rect x={Math.max(left,a-bar)} y={top} width={Math.max(bar*2,b-a+bar*2)} height={height-top-bottom} fill={first.session==='NIGHT'?'#8e76b313':'#dcb4630b'}/>{group.length>10&&<text x={a+5} y={top+10} fill={first.session==='NIGHT'?'#a69ab9':'#bba471'} fontSize="9">{first.session==='NIGHT'?'야간':'주간'}</text>}</g>;})}
     {Array.from({ length: 5 }, (_, i) => { const value = upper - (upper - lower) * i / 4, py = y(value); return <g key={i}><line x1={left} y1={py} x2={width - right} y2={py} stroke="#8896ae29"/><text x={width - right + 10} y={py + 4} opacity={Math.abs(py-y(lastPrice))<16?0:1} fill="#b9c2cf" fontSize="11.5">{n(value, priceDigits)}</text></g>; })}
@@ -56,8 +57,14 @@ export function CandlePlot({ candles, line = false, height = 228, range = '1D', 
       <rect x={width-right+1} y={y(lastPrice)-10} width={right-1} height={20} rx="4" fill="#e4c68a"/>
       <text x={width-right/2} y={y(lastPrice)+4} fontWeight="700" fontSize="11" textAnchor="middle" fill="#171611">{n(lastPrice,priceDigits)}</text>
     </g>
+    {liveDate&&!timeScale&&range==='1D'&&candles.map((c,i)=>{
+      const prev=candles[i-1];if(!prev||timeAt(c.time)-timeAt(prev.time)>5||prev.close<=0)return null;
+      const pct=(c.close/prev.close-1)*100;
+      if(Math.abs(pct)<.5)return null;
+      return <g key={'move'+i} transform={'translate('+x(i)+','+y(c.close)+')'}><title>{c.time+' 5분봉 등락 '+n(pct,2,true)+'%'}</title><path d="M0 -5 L5 0 0 5 -5 0Z" stroke="#131821" fill={pct>0?'#ff867e':'#79b6ff'}/></g>
+    })}
     {liveDate && <ChartLatestPoint cx={x(candles.length-1)} cy={y(candles.at(-1)!.close)} color="#e2be70" date={liveDate} time={liveTime}/>}
     {selected && hover != null && <><line x1={left} x2={width-right} y1={y(selected.close)} y2={y(selected.close)} stroke="#b7c0cd" strokeDasharray="3 4"/><line x1={x(hover)} x2={x(hover)} y1={top} y2={height - bottom} stroke="#d6ba77" strokeDasharray="3 4"/><circle cx={x(hover)} cy={y(selected.close)} r="3" fill="#e9c47a"/></>}
-  </svg>{scrub.locked!=null&&<button className="button small" onClick={scrub.reset}>시각 고정 해제 ×</button>}{selected && <div className="terminal-candle-tooltip"><b>{selected.timestamp ? new Date(selected.timestamp).toLocaleString('ko-KR', {timeZone:'Asia/Seoul'}) : selected.time}{selected.session ? ` · ${selected.session==='DAY'?'주간':'야간'}` : ''}{selected.contract_code ? ` · ${selected.contract_code}` : ''}</b><span>시 {n(selected.open, 2)} · 고 {n(selected.high, 2)} · 저 {n(selected.low, 2)} · 종 {n(selected.close, 2)}</span></div>}</div>;
+  </svg>{scrub.locked!=null&&<button className="button small" onClick={scrub.reset}>시각 고정 해제 ×</button>}{selected && <div className="terminal-candle-tooltip"><b>{m!=null&&!timeScale?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+' · 5분봉 ':''}{selected.timestamp ? new Date(selected.timestamp).toLocaleString('ko-KR', {timeZone:'Asia/Seoul'}) : selected.time}{selected.session ? ` · ${selected.session==='DAY'?'주간':'야간'}` : ''}{selected.contract_code ? ` · ${selected.contract_code}` : ''}</b><span>시 {n(selected.open, 2)} · 고 {n(selected.high, 2)} · 저 {n(selected.low, 2)} · 종 {n(selected.close, 2)}</span></div>}</div>;
 }
 

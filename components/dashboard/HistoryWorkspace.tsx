@@ -1,4 +1,5 @@
 "use client";
+import {SameDay} from './SameDay';
 import {useChoice,isFlag} from '../desk/Device';
 import {calendarPulse,calendarTone,calendarBackground,type CalendarCloses,type CalendarSelection} from "@/lib/calendar-presentation";
 import CalendarCloseComparison, { type DateSlot } from "./CalendarCloseComparison";
@@ -23,11 +24,17 @@ const tabNames:Record<Tab,string>={calendar:"시장 캘린더",review:"월간 �
 function pct(value:number|null){return value===null?"—":n(value,2,true)+"%";}
 function money(value:number|null){return value===null?"—":Math.abs(value)>=10000?n(value/10000,2,true)+"조":n(value,0,true)+"억";}
 function Stat({label,value,detail,tone=""}:{label:string;value:string;detail?:string;tone?:string}){return <div className="history-stat"><span>{label}</span><strong className={"num "+tone}>{value}</strong>{detail&&<small>{detail}</small>}</div>;}
+function eventIcon(k?:number|null,q?:number|null){
+ const x=Math.max(k??0,q??0),y=Math.min(k??0,q??0);
+ const label=x>=2&&y<=-2?'양 지수 엇갈림':x>=2?'2% 이상 상승':y<=-2?'2% 이상 하락':'';
+ return label?<span title={label} aria-label={label} style={{color:x>=2&&y<=-2?'#efd391':x>=2?'#ff9a8e':'#89beff'}}> {x>=2&&y<=-2?'◆':x>=2?'▲':'▼'}</span>:null;
+}
 function DayDetail({date,onClose}:{date:string;onClose:()=>void}){
   const feed=useMarketFeed(date,false,false),[kind,setKind]=useState<ChartKind>("flow"),[domain,setDomain]=useState<Domain>([OPEN_MINUTE,CLOSE_MINUTE]);
   const events=useMemo(()=>buildMarketEvents(feed.rows),[feed.rows]);
   return <Modal open className="bt-date-sheet ds-sheet" onClose={onClose} title={date+" · 장중 상세"} wide><div className="history-detail">
     <div className="toolbar"><div className="segmented">{([['flow','투자자 수급'],['kospi','KOSPI'],['kosdaq','KOSDAQ'],['breadth','시장폭'],['score','시장폭 점수']] as [ChartKind,string][]).map(([key,label])=><button key={key} onClick={()=>setKind(key)} className={key===kind?"active":""} aria-pressed={key===kind}>{label}</button>)}</div><Link href={"/daily?date="+date} className="button small">일별 분석 열기</Link><Link href={"/daily?date="+date+"#closing-report"} className="button small">일일 리포트</Link><Link href={"/replay?date="+date} className="button small">복기 · 메모</Link><Link href={"/research?date="+date} className="button small">시장 리서치</Link></div>
+    <SameDay key={date} date={date}/>
     {feed.loading?<div className="chart-loading">장중 기록 조회 중</div>:feed.error?<div className="empty-state" role="alert"><strong>{feed.error}</strong><button className="button" onClick={()=>void feed.refresh(true)}>다시 시도</button></div>:!feed.rows.length?<div className="empty-state"><strong>저장된 장중 기록이 없습니다.</strong><p>해당 날짜가 휴장일인지 또는 수집이 누락되었는지 확인해 주세요.</p></div>:<MarketChart rows={feed.rows} kind={kind} domain={domain} onDomainChange={setDomain} events={events} showMarkers onReset={()=>setDomain([OPEN_MINUTE,CLOSE_MINUTE])} dataCaption="저장된 장중 기록"/>}
     <p className="history-footnote">장중 수급은 KOSPI·KOSDAQ 합계입니다. 월간 화면의 시장별 수급과 범위가 다릅니다.</p>
   </div></Modal>;
@@ -111,7 +118,8 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
             <MarketCalendarImageButton month={month} today={today} days={report.days} closedDates={closedDates} asOf={asOf} closes={closes} selection={selection}/>
           </div>
         </div>
-        <details className="bt-compare" open={!!picking||!!selection.A||!!selection.B}>
+        <small className="bt-hint">▲ 2% 이상 상승　▼ 2% 이상 하락　◆ 양 지수 엇갈림(각 ±2% 이상)</small>
+          <details className="bt-compare" open={!!picking||!!selection.A||!!selection.B}>
           <summary>두 날짜 종가 비교</summary>
         <CalendarCloseComparison selection={selection} closes={closes} picking={picking} onPick={setPicking}
           onClear={() => { setSelection({ A: '', B: '' }); setPicking(null); }}/>
@@ -132,7 +140,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
               const mark=selection.A===d?'A':selection.B===d?'B':'';
               return <button key={d} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))} disabled={!!closed||d>today||!!picking&&!(q?.kospi||q?.kosdaq)}
                 style={value?{background:'rgba('+(value>0?'208,70,70':'46,110,201')+','+(.14+Math.min(.52,Math.abs(value)/7))+')'}:undefined}
-                onClick={()=>selectDay(d)}><strong>{Number(d.slice(-2))} {mark}</strong><span>{closed?'휴장':pct(value)}</span></button>
+                onClick={()=>selectDay(d)}><strong>{Number(d.slice(-2))}{mark||eventIcon(value)}</strong><span>{closed?'휴장':pct(value)}</span></button>
             })}
           </div>
         </div>}
@@ -156,7 +164,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
               className={['calendar-day', (day || hasQuote) && 'has-data', date === today && 'is-today', closure && 'is-closed', marked && 'compare-marked'].filter(Boolean).join(' ')}
               disabled={future || Boolean(closure) || (picking !== null && !hasQuote)} onClick={() => selectDay(date)}
               aria-label={date + (day||hasQuote? " 코스피 "+pct(change("kospi"))+" 코스닥 "+pct(change("kosdaq")):"") + (closure ? ' '+closure+' 휴장' : picking ? ' 선택 '+picking : day ? ' 시장 기록 상세' : ' 기록 조회') + (marked ? ' · '+marked : '')}>
-              <span className="calendar-date"><strong>{Number(date.slice(8))}<span className="calendar-weekday">{weekdays[i % 5]}</span>{marked && <span className="calendar-mark">{marked}</span>}</strong><small>{status}</small></span>
+              <span className="calendar-date"><strong>{Number(date.slice(8))}{eventIcon(change("kospi"),change("kosdaq"))}<span className="calendar-weekday">{weekdays[i % 5]}</span>{marked && <span className="calendar-mark">{marked}</span>}</strong><small>{status}</small></span>
               {(day || hasQuote) && (['kospi','kosdaq'] as const).map(market =>
                 <span className="calendar-index calendar-close-row" key={market}>
                   <span>{market.toUpperCase()}</span><strong aria-label="종가">{n(quotes?.[market]?.price,2)}</strong>

@@ -8,6 +8,7 @@ export type MarketSession = "REGULAR" | "AFTER_HOURS_CLOSE" | "OLD_AFTER_HOURS_S
 export type RawRecord = Record<string, unknown>;
 export type SignalLevel = "강" | "중" | "약";
 export type MarketRow = {
+  turnoverByMarket?: Record<"kospi"|"kosdaq",number|null>;
   marketBreadth?: Record<"kospi"|"kosdaq",{up:number|null;down:number|null;flat:number|null}>;
   marketFlows?: Record<"kospi"|"kosdaq",import("./market-flow-selection").MarketFlowValues>;
   id: number; date: string; time: string; minute: number; session: MarketSession;
@@ -109,6 +110,10 @@ export function normalizeRow(value: unknown, date: string): MarketRow {
     id: n("id") ?? 0, date, time, minute, session, up, down, flat, diff, accel: n("accel") ?? 0,
     upRatio, downRatio, kospi: (n("kospi") ?? 0) > 0 ? n("kospi") : null, kosdaq: (n("kosdaq") ?? 0) > 0 ? n("kosdaq") : null,
     priceSources: { kospi: String(record(marketData.kospi).priceSource ?? record(r.priceSources).kospi ?? 'UNKNOWN'), kosdaq: String(record(marketData.kosdaq).priceSource ?? record(r.priceSources).kosdaq ?? 'UNKNOWN') },
+    turnoverByMarket: {
+      kospi:numeric(record(marketData.kospi).turnover ?? record(r.turnoverByMarket).kospi),
+      kosdaq:numeric(record(marketData.kosdaq).turnover ?? record(r.turnoverByMarket).kosdaq)
+    },
     marketBreadth, marketFlows, foreignFlow, instFlow, indivFlow, flowPower, flowTrend: flow(r.flowTrend ?? r.flowtrend), flowMomentum: flow(r.flowMomentum ?? r.flowmomentum),
     flowSource, breadthSource, marketState: state, marketTone: String(r.marketTone ?? r.markettone ?? ""),
     marketScore: Math.max(-100, Math.min(100, numeric(r.marketScore ?? r.marketscore) ?? calcScore(diff, upRatio, downRatio))),
