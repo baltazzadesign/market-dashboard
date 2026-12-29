@@ -135,6 +135,9 @@ export default function TerminalDashboard() {
         <span>1월 4일(월) 선물 09:45 · 주식 10:00 개장</span>
       </aside>
     )}
+    <a href="/recap" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:'12px 16px',borderRadius:10,border:'1px solid #bfa16644',color:'inherit',fontSize:13}}>
+      <strong style={{color:'#c6a567'}}>BALTA · 연간 결산</strong><span>시장 히트맵 · 수급 · AI 성과 ↗</span>
+    </a>
     <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
     <Board activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes}><IndexCard candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>

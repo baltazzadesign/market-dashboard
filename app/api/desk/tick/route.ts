@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       )
     ).filter((x) => validRules(x.payload) && x.payload.enabled);
     if (!accounts.length) return output({ ok: true });
-    if(minute>=545&&minute<=547)after(async()=>{try{await sendEntries(accounts,date,minute)}catch{await measure('server')}});
+    if(minute>=openMinute(date)+5&&minute<=openMinute(date)+7)after(async()=>{try{await sendEntries(accounts,date,minute)}catch{await measure('server')}});
     const [day, sector] = await Promise.all([
       readMarketDay(date).catch(() => []),
       getSectors(date).catch(() => null),
@@ -106,7 +106,7 @@ export async function POST(request: Request) {
               latest?.minute === minute - 1 &&
               fresh.some((n) => n.id.endsWith('-ai' + item.code))
             )
-              await recordSignal(id, item.code, date, latest.minute, latest.close);
+              await recordSignal(id, item.code, date, latest.minute, latest.close, tape as Parameters<typeof recordSignal>[5]);
           }
           const planned = fresh.filter((n) => pushNow(rules, n, minute));
           if (planned.length) await deliver(id, planned.length);

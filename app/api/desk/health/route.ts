@@ -1,7 +1,8 @@
 import { db, requireMember, input, output, failure, throttle, MemberError } from '@/lib/member-store';
 import { measure, release } from '@/lib/measure';
 import { kstParts, moveDate, timeToMinute } from '@/lib/balta-model';
-import { marketClosedReason, parseAdditionalHolidays } from '@/lib/market-calendar';
+import { exchangeClosures } from '@/lib/futures-store';
+import { openMinute, marketClosedReason, parseAdditionalHolidays } from '@/lib/market-calendar';
 
 export async function POST(req: Request) {
   try {
@@ -21,8 +22,8 @@ export async function GET(req: Request) {
   try {
     await requireMember(req, true);
     const now = kstParts(),
-      holidays = parseAdditionalHolidays(process.env.MARKET_HOLIDAYS);
-    let day = now.minute < 540 ? moveDate(now.date, -1) : now.date;
+      holidays = await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
+    let day = now.minute < openMinute(now.date) ? moveDate(now.date, -1) : now.date;
     while (marketClosedReason(day, holidays)) day = moveDate(day, -1);
     const end = day === now.date ? Math.min(930, now.minute - 2) : 930;
     const [minute, radar, industry, edition, metrics, capacity] = await Promise.all([
@@ -53,7 +54,7 @@ export async function GET(req: Request) {
       check(
         '정규장 분봉',
         minute.map((x) => timeToMinute(x.time)),
-        540,
+        openMinute(day),
         1,
       ),
     ];
@@ -62,7 +63,7 @@ export async function GET(req: Request) {
         check(
           '거래대금 순위',
           radar.map((x) => x.minute),
-          545,
+          openMinute(day)+5,
           5,
         ),
       );
@@ -79,7 +80,7 @@ export async function GET(req: Request) {
           market,
           latest,
           count: group.length,
-          stale: day >= '2026-12-14' && end >= 555 && (!latest || end - timeToMinute(latest) > 12),
+          stale: day >= '2026-12-14' && end >= openMinute(day)+15 && (!latest || end - timeToMinute(latest) > 12),
         };
       }),
       edition: edition[0]?.trade_date,

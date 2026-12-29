@@ -5,13 +5,13 @@ import type { Tape } from './desk-signals';
 import { auditPatch, dueWindows, type Audit } from './market-dna';
 import { measure } from './measure';
 import { kstParts } from './balta-model';
-export async function recordSignal(id: string, code: string, date: string, minute: number, price: number) {
+export async function recordSignal(id: string, code: string, date: string, minute: number, price: number, snapshot?: {reasons?:string[];checks?:unknown;f?:unknown;market?:unknown;ratio?:number|null; estimated?:boolean}) {
   if (!price || price <= 0 || !Number.isFinite(price) || minute < openMinute(date) || minute >= 930) return;
   try {
     await db(
       'balta_signal_audit',
       'POST',
-      { member_id: id, trade_date: date, minute, code, price },
+      { member_id: id, trade_date: date, minute, code, price, conditions:snapshot?{reasons:snapshot.reasons,checks:snapshot.checks,f:snapshot.f,market:snapshot.market,ratio:snapshot.ratio,estimated:snapshot.estimated}:null },
       'ignore',
     );
   } catch {
