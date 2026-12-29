@@ -225,3 +225,17 @@
  .desk .list{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;grid-template-columns:none}
  .desk .frames{gap:4px}.desk .frames b{font-size:clamp(10px,3vw,13px)}
 }
+
+.arrows{display:none}
+.readPrice{text-align:right;font-variant-numeric:tabular-nums;display:grid;gap:4px}
+.desk .readPrice small{font:500 11px/1.35 var(--font-ui);color:var(--muted)}
+@media(max-width:780px){
+ .desk .arrows{display:flex;gap:6px}
+ .desk .arrows button{font-size:20px;padding:0;min-width:38px;min-height:38px}
+ .desk .list{scrollbar-width:none;gap:7px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-block:3px}
+ .list::-webkit-scrollbar{display:none}
+ .desk .list button{border:1px solid var(--border);background:var(--raised);border-radius:10px;display:grid;text-align:left;gap:4px;min-width:86px}
+ .desk .list button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+ .desk>p{font-size:12px;margin-block:6px 12px}
+ .desk .layout{gap:10px}
+}

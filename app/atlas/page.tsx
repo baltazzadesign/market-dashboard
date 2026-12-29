@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { anomalies, mosaic, narration, phases, rotation, type FlowLens, type SectorFrame } from '@/lib/atlas';
 import { type Radar, type Sample } from '@/lib/radar';
-import { formatNumber as n, minuteLabel, kstParts } from '@/lib/balta-model';
+import { formatNumber as n, minuteLabel, timeToMinute, kstParts } from '@/lib/balta-model';
 import { sectorColor } from '@/lib/sector-map-model';
 import { useTerminalData } from '@/components/dashboard/useTerminalData';
 import Loading from '../loading';
@@ -150,7 +150,19 @@ function MapBoard({ data }: { data: Radar }) {
 function Rotation({ date }: { date: string }) {
   const [market, set] = useState('kospi');
   const { data, error } = useTerminalData<{ frames: SectorFrame[] }>('/api/desk/atlas?date=' + date, 300000);
-  const cols = rotation((data?.frames || []).filter((f) => f.market === market));
+  const history=rotation((data?.frames||[]).filter(f=>f.market===market));
+  const [period,range]=useState(60),[offset,move]=useState(0),[count,fit]=useState(4);
+  const [chosen,choose]=useState('');
+  useEffect(()=>{
+    const compact=()=>fit(innerWidth<620?4:innerWidth<1000?8:12);
+    compact();window.addEventListener('resize',compact);return ()=>window.removeEventListener('resize',compact)
+  },[]);
+  const end=history.at(-1)?.time;
+  const filtered=period&&end?history.filter(c=>timeToMinute(end)-timeToMinute(c.time)<period):history;
+  const skip=Math.max(0,Math.min(offset,filtered.length-1));
+  const stop=filtered.length-skip;
+  const cols=filtered.slice(Math.max(0,stop-count),stop);
+  function jump(n:number){move(Math.max(0,n));choose('')}
   const all = [
     ...new Set(
       cols
@@ -159,7 +171,6 @@ function Rotation({ date }: { date: string }) {
         .flatMap((x) => x.rows.slice(0, 5).map((s) => s.name)),
     ),
   ];
-  const [chosen, choose] = useState('');
   const slot = cols.find((x) => x.time === chosen) || cols.at(-1);
   return (
     <div className="ds-card ds-stack">
@@ -167,7 +178,7 @@ function Rotation({ date }: { date: string }) {
         <h2>업종 순환 지도</h2>
         <div className="ds-options">
           {['kospi', 'kosdaq'].map((x) => (
-            <button key={x} aria-pressed={x === market} onClick={() => set(x)}>
+            <button key={x} aria-pressed={x === market} onClick={() => {set(x);jump(0)}}>
               {x.toUpperCase()}
             </button>
           ))}
@@ -177,12 +188,18 @@ function Rotation({ date }: { date: string }) {
         시점별 거래대금 비중이 큰 업종일수록 진하게 표시됩니다. 간격이 8분을 넘으면 누적 기준으로 다시
         시작합니다. 자금 순유입을 의미하지 않습니다.
       </small>
-      {cols.length > 1 && (
-        <div className="ax-scroll">
+      {!!history.length&&<div className="bt-rotation-tools">
+        <div className="ds-options">{[30,60,0].map(p=><button key={p} aria-pressed={period===p} onClick={()=>{range(p);jump(0)}}>{p?p+'분':'전체'}</button>)}</div>
+        <div><button aria-label="이전 시간대" disabled={stop<=count} onClick={()=>jump(skip+count)}>‹</button>
+        <span>{cols[0]?.time} – {cols.at(-1)?.time} · {Math.floor(skip/count)+1}/{Math.ceil(filtered.length/count)}</span>
+        <button aria-label="다음 시간대" disabled={!skip} onClick={()=>jump(skip-count)}>›</button></div>
+      </div>}
+      {!!cols.length && (
+        <div className="ax-scroll bt-rotation">
           <table className="ax-rotation">
             <thead>
               <tr>
-                <th>상위 진입</th>
+                <th>업종 · %</th>
                 {cols
                   .slice()
                   .reverse()
@@ -208,10 +225,12 @@ function Rotation({ date }: { date: string }) {
                       return (
                         <td key={t.time}>
                           <button
+                            aria-label={a+' '+t.time+' '+(p==null?'미수집':n(p,1)+'%')}
+                            aria-pressed={slot===t}
                             onClick={() => choose(t.time)}
                             style={{
                               background:
-                                p == null ? 'transparent' : 'rgba(219,167,82,' + Math.min(0.64, p / 40) + ')',
+                                p == null ? 'transparent' : 'rgba(219,167,82,' + Math.min(0.76, 0.045+Math.sqrt(p/100)*1.45) + ')',
                             }}
                           >
                             {p == null ? '—' : n(p, 1)}
@@ -241,8 +260,8 @@ function Rotation({ date }: { date: string }) {
         </div>
       ))}
       {error && <p role="alert">{error}</p>}
-      {slot && <Trails key={market} cols={cols} slot={slot}/>}
-      {cols.length < 2 && <small>여러 시점이 기록되면 시간별 순환 지도가 열립니다.</small>}
+      {slot && <Trails key={market} cols={history} slot={slot}/>}
+      {history.length < 2 && <small>여러 시점이 기록되면 시간별 순환 지도가 열립니다.</small>}
     </div>
   );
 }

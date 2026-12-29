@@ -77,14 +77,20 @@ type Wire = {
 };
 function Strip({ open }: { open: () => void }) {
   const [folded,fold]=useState(false);
+  const [reveal,display]=useState(false);
+  useEffect(()=>{
+    const toggle=()=>{display(v=>!v);fold(false)};
+    window.addEventListener('bt-tape',toggle);
+    return ()=>window.removeEventListener('bt-tape',toggle);
+  },[]);
   const route=usePathname();
   useEffect(()=>{
-    fold(false);
+    fold(false);display(false);
     let anchor=window.scrollY;
     const scroll=()=>{
       const y=Math.max(0,window.scrollY);
       if(y<70||y<anchor-12){fold(false);anchor=y}
-      else if(y>anchor+24){fold(true);anchor=y}
+      else if(y>anchor+24){fold(true);display(false);anchor=y}
     };
     window.addEventListener('scroll',scroll,{passive:true});
     return ()=>window.removeEventListener('scroll',scroll);
@@ -131,12 +137,13 @@ function Strip({ open }: { open: () => void }) {
           : (String(data.phase)==='장마감'?'정규장 마감':data.phase) + ' · ' + data.date.slice(5);
   return (
     <div
-      className="ax-tape" data-folded={folded}
+      className="ax-tape" data-open={reveal} data-folded={folded}
       onMouseEnter={() => over(true)}
       onMouseLeave={() => over(false)}
       onFocus={() => over(true)}
       onBlur={() => over(false)}
     >
+      <button className="bt-tape-close" aria-label="시장 소식 접기" onClick={()=>display(false)}>×</button>
       <Link href="/atlas" className="ax-brand">
         {live?"BALTA LIVE":"BALTA 기록"}<small>{state}</small>
       </Link>
@@ -303,6 +310,8 @@ export function Studio() {
   }, [path]);
   useEffect(() => {
     const open = () => set(true);
+    const exit = () => set(false);
+    window.addEventListener('balta-unfocus',exit);
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) set(false);
     };
@@ -344,6 +353,7 @@ export function Studio() {
     return () => {
       cancel();
       window.removeEventListener('balta-focus', open);
+      window.removeEventListener('balta-unfocus',exit);
       window.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', hold);
       document.removeEventListener('pointermove', move);

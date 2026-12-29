@@ -186,6 +186,9 @@ export function Watch() {
     [page, go] = useState(0),
     start = Math.min(page * 5, Math.floor(Math.max(0, rows.length - 1) / 5) * 5);
   const subset = rows.slice(start, start + 5);
+  const directions=useTerminalData<{items:{code:string;f:number;i:number;estimate:boolean;date:string;time:string}[]}>(
+    subset.length?'/api/desk/quotes?view=direction&codes='+subset.map(x=>x.code).join(','):null,120000
+  );
   const feed = useTerminalData<{ items: Tape[] }>(
     subset.length ? '/api/desk/quotes?codes=' + subset.map((x) => x.code).join(',') : null,
     120000,
@@ -241,14 +244,18 @@ export function Watch() {
       ) : (
         <div className="ds-quotes">
           {subset.map((s) => {
+            const flow=directions.data?.items.find(x=>x.code===s.code);
             const bars = feed.data?.items.find((t) => t.code === s.code)?.bars ?? [],
               b = bars.at(-1);
             return (
               <Link data-stock-code={s.code} href={'/stock-flow?code=' + s.code} key={s.code} className="ds-row">
                 <strong>
                   {s.name} <small>{s.code}</small>
+                  <small className="bt-watch-sign" title={flow?flow.date+' '+flow.time+' 조회 · 외인 '+n(flow.f,0,true)+'주 / 기관 '+n(flow.i,0,true)+'주':'수급 자료 없음'}>
+                    {flow?<>{flow.estimate?'추정':'일별'} {(['f','i'] as const).map(k=><span key={k} style={{color:flow[k]>0?'var(--up)':flow[k]<0?'var(--down)':'inherit'}}>{k==='f'?'외인':'기관'}{flow[k]>0?'↑':flow[k]<0?'↓':'–'} </span>)}</>:'수급 대기'}
+                  </small>
                 </strong>
-                <Trace values={bars.map((b) => b.close)} />
+                <span className="bt-watch-trace" style={{color:!b||b.close===bars[0]?.close?'var(--muted)':b.close>bars[0].close?'var(--up)':'var(--down)'}}><Trace values={bars.map((b) => b.close)} /></span>
                 <span>
                   {b ? <><b>{n(b.close)}원</b><small>{minuteLabel(b.minute)}</small></> : feed.loading ? '조회 중' : '분봉 대기'}
                 </span>
@@ -257,7 +264,7 @@ export function Watch() {
           })}
         </div>
       )}
-      {rows.length > 0 && <small>{feed.error || '당일 최근 확정 분봉 · 정규장 기준'}</small>}
+      {rows.length > 0 && <small>{feed.error || '정규장 분봉 · 수량 기준 ↑ 순매수 ↓ 순매도 · 장중 추정, 2분마다 조회'}</small>}
     </div>
   );
 }
@@ -292,11 +299,13 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
             url: '/stock-flow?code=' + t.code,
           }))
       : sectors.map((s) => ({
+          market:s.sources.map(k=>k.toUpperCase()).join("·"),
           label: s.name,
           value: s.change,
           amount: s.turnoverRaw ?? 0,
           url: '/research',
         }));
+  const total=items.reduce((sum,x)=>sum+x.amount,0);
   const max = Math.max(1, ...items.map((t) => t.amount));
   return (
     <div className="ds ds-stack ds-card">
@@ -317,7 +326,7 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
       ) : (
         <small>
           {stock ? '현재 순위 종목 · 거래량' : '상위 업종 · 거래대금 ' + (snapshot?.time ?? '')}에 따라 면적이
-          달라집니다. 색의 농도는 등락률입니다.
+          달라집니다. 색의 농도는 등락률입니다.{!stock&&" 비중은 표시된 업종 거래대금 합계 기준입니다."}
         </small>
       )}
       {items.length ? (
@@ -332,15 +341,17 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
                   'color-mix(in srgb, ' +
                   (t.value > 0 ? 'var(--up)' : t.value < 0 ? 'var(--down)' : 'var(--muted)') +
                   ' ' +
-                  Math.min(64, 9 + Math.abs(t.value) * (investor ? 55 / max : 7)) +
+                  Math.min(70, 10 + Math.abs(t.value) * (investor ? 60 / max : 11)) +
                   '%, var(--surface))',
               }}
             >
+              {'market' in t&&typeof t.market==='string'&&<small className="bt-exchange">{t.market}</small>}
               {t.label}
               <b>
                 {n(t.value, 2, true)}
                 {investor ? '억' : '%'}
               </b>
+              {'market' in t&&<small className="bt-share">비중 {total&&t.amount?n(t.amount/total*100,1)+'%':'—'}</small>}
             </Link>
           ))}
         </div>

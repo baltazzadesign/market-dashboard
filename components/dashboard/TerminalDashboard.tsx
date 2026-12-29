@@ -41,12 +41,13 @@ function Spark({ values, color }: { values: (number | null)[]; color: string }) 
   const points = valid.map((v, i) => `${i / (valid.length - 1) * 110},${y(v)}`).join(' ');
   return <svg viewBox="-1 0 116 54" preserveAspectRatio="none" aria-hidden="true" className={styles.spark} style={{ color }}>
     <defs><linearGradient id={gradient} x2="0" y2="1">
-      <stop stopColor="currentColor" stopOpacity=".19"/>
+      <stop stopColor="currentColor" stopOpacity=".32"/>
       <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
     </linearGradient></defs>
     <line x1="0" x2="110" y1={y(valid[0])} y2={y(valid[0])} stroke="currentColor" strokeOpacity=".32" strokeDasharray="2 3"/>
     <polygon points={'0,54 ' + points + ' 110,54'} fill={'url(#' + gradient + ')'}/>
     <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+    {spread>0&&[min,Math.max(...valid)].map((v,i)=><circle key={i} cx={valid.indexOf(v)*110/(valid.length-1)} cy={y(v)} r="2.35" fill={i?'#ff988c':'#8dbfff'} stroke="var(--surface)" strokeWidth=".9"/>)}
     <circle cx="110" cy={y(valid[valid.length - 1])} r="2.45" fill="currentColor"/>
   </svg>;
 }
@@ -57,7 +58,7 @@ function IndexCard({ details,candles, quote, label, fallback, rows, onClick }: {
   const change = quote?.change;
   const asOf = quote?.asOf && Number.isFinite(Date.parse(quote.asOf)) ? kstParts(new Date(quote.asOf)) : null;
   return <button className={styles.index + (rows ? '' : ' ' + styles.future)} onClick={onClick} aria-haspopup="dialog">
-    <span className={styles.label}><span title={quote?.name}>{quote?.name || label}</span>{asOf&&<time title={asOf.date+' '+asOf.clock+' KST 조회'} dateTime={quote?.asOf}>{asOf.time}</time>}<Icon name="northeast" size={16}/></span>
+    <span className={styles.label}><span title={quote?.name}>{quote?.name || label}</span>{asOf&&<time title={asOf.date+' '+asOf.clock+' KST 조회'} dateTime={quote?.asOf}>조회 {asOf.time}</time>}<Icon name="northeast" size={16}/></span>
     <strong><MotionValue value={n(quote?.price ?? fallback, 2)} scope={label}/></strong>
     <span className={styles.change} style={{ color }}>
       {rate == null ? '시세 수신 대기' : <>
@@ -65,13 +66,20 @@ function IndexCard({ details,candles, quote, label, fallback, rows, onClick }: {
         {change != null && <span>{n(change, 2, true)}</span>}
       </>}
     </span>
-    {rows ? candles?<MiniCandles values={rows} className={styles.spark}/>:<Spark values={rows.slice(-90)} color={color}/> : quote?.volume != null &&
+    {rows ? candles?<MiniCandles values={rows} className={styles.spark}/>:<Spark values={rows} color={color}/> : quote?.volume != null &&
       <span className={styles.volume}>거래량 <b>{n(quote.volume)}</b></span>}
     {details}
   </button>;
 }
 
 export default function TerminalDashboard() {
+  const [focused,focus]=useState(false);
+  useEffect(()=>{
+    const sync=()=>focus(document.documentElement.dataset.focus==='true');
+    const observer=new MutationObserver(sync);
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-focus']});
+    sync();return ()=>observer.disconnect()
+  },[]);
   const [largeFlow,setLargeFlow]=useChoice<boolean>('dashboard-flow-large',false,isFlag);
   const [draft,arrange]=useState<Layout|null>(null);
   const [date, setDate] = useState(''), [now, setNow] = useState<Date | null>(null), [modal, setModal] = useState<'chart' | 'board' | 'future' | null>(null), [kind, setKind] = useState<ChartKind>('kospi');
@@ -135,6 +143,11 @@ export default function TerminalDashboard() {
         </div>
       </details>
     </header>
+    <div className="bt-desk-controls">
+      <button disabled={!!draft} aria-pressed={focused} title="트레이딩 집중 모드" onClick={()=>{window.dispatchEvent(new Event(focused?'balta-unfocus':'balta-focus'));window.scrollTo({top:0,behavior:'instant'})}}>{focused?'일반 모드':'집중 모드'}</button>
+      <button className="bt-jump" onClick={()=>{const el=document.querySelector('.terminal-chart-row .terminal-price-panel');if(el)el.scrollIntoView({block:'start'});else expand('kospi')}}>지수·선물 ↓</button>
+      <button className="bt-jump" onClick={()=>{const el=document.querySelector('.terminal-chart-row .terminal-flow-panel');if(el)el.scrollIntoView({block:'start'});else expand('flow')}}>수급 ↓</button>
+    </div>
     <div className="bt-notices">
       {date >= '2026-12-29' && date <= '2027-01-04' && <details>
         <summary>1.4 개장　선물 09:45 · 주식 10:00</summary>
@@ -144,8 +157,13 @@ export default function TerminalDashboard() {
     </div>
     <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <Board activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes}><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
+    <Board trading={focused} activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes} data-quotes="market"><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
       ,charts: <div className="terminal-chart-row" data-large-flow={largeFlow}>
+        <div className="bt-chart-float" role="group" aria-label="차트 빠른 도구">
+          <button onClick={()=>setLargeFlow(v=>!v)} aria-pressed={largeFlow}>{largeFlow?'기본':'확대'}</button>
+          <button onClick={()=>expand('flow')}>수급 상세</button>
+          <button onClick={()=>{setHoverMinute(null);setModal('board')}}>비교</button>
+        </div>
         <TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/>
         <section className={'terminal-panel terminal-flow-panel ' + styles.flow}>
           <div className="terminal-panel-heading">

@@ -228,11 +228,13 @@ export function LayoutButton({ start, arranging }: { start: (x: Layout) => void;
   );
 }
 export function Board({
+  trading=false,
   cards,
   activity,
   draft,
   arrange,
 }: {
+  trading?: boolean;
   cards: Record<Panel, ReactNode>;
   activity: ReactNode;
   draft: Layout | null;
@@ -240,7 +242,8 @@ export function Board({
 }) {
   const { layout: stored, save } = useDesk();
   const layout = draft ?? stored;
-  const visible = layout.order.filter((k) => !layout.hidden.includes(k));
+  const normal=layout.order.filter((k)=>!layout.hidden.includes(k));
+  const visible:Panel[]=trading&&!draft?['charts',...normal.filter(k=>k!=='charts')]:normal;
   const [busy, lock] = useState(false);
   const [note, tell] = useState('');
   const [target, aim] = useState<Panel | null>(null);

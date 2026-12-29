@@ -3,7 +3,7 @@ import { FestivalScene, FestivalPin } from '../desk/Festival';
 import {WorkTools,ToolSettings} from '../desk/WorkTools'
 import {Studio,DisplayTools} from '../desk/Studio'
 import {StockDrawer} from '../desk/Detail'
-import {DisplaySettings,Frequent,Visit} from '../desk/Settings'
+import {RecentPages,DisplaySettings,Frequent,Visit} from '../desk/Settings'
 import { Command,useMobileNav } from '../desk/Command';
 import PredictionNotifications from './PredictionNotifications';
 import WeatherWidget from './WeatherWidget';
@@ -91,6 +91,12 @@ function isCurrent(path: string, href: string) {
 
 export default function TerminalHeader() {
   const path = usePathname();
+  const [slim,shrink]=useState(false);
+  useEffect(()=>{
+    const sync=()=>{if(scrollY>100)shrink(true);else if(scrollY<38)shrink(false)};
+    sync();window.addEventListener('scroll',sync,{passive:true});
+    return ()=>window.removeEventListener('scroll',sync)
+  },[path]);
   const [quick,showQuick]=useState(false);
   useEffect(()=>showQuick(false),[path]);
   const [command,openCommand]=useState(false)
@@ -197,7 +203,7 @@ export default function TerminalHeader() {
 
   return <>
     <Visit/><StockDrawer/><Studio/><WorkTools/>
-    <header className={'terminal-header ' + styles.header}>
+    <header data-slim={slim} className={'terminal-header ' + styles.header}>
       <div className={'terminal-header-inner ' + styles.frame}>
         <Link href="/" className="terminal-brand-link" aria-label="발타툴 대시보드" onClick={closeNavigation}><Brand /><FestivalPin /></Link>
         <nav ref={navRef} className={styles.navigation} aria-label="주요 메뉴">
@@ -238,7 +244,8 @@ export default function TerminalHeader() {
       <button onClick={()=>{showQuick(false);launch()}}>통합 검색</button>
       <button onClick={()=>{showQuick(false);openMenu('all')}}>전체 메뉴</button>
       {mobile.map(([href,label])=><Link key={href} href={href} onClick={()=>showQuick(false)}>{label}</Link>)}
-      <Link href="/history" onClick={()=>showQuick(false)}>캘린더 열기</Link>
+      <button className="bt-tape-toggle" onClick={()=>{showQuick(false);window.dispatchEvent(new Event('bt-tape'))}}>시장 소식 열기·닫기</button>
+      {!mobile.some(([url])=>url==='/history')&&<Link href="/history" onClick={()=>showQuick(false)}>캘린더 열기</Link>}
       <button onClick={()=>{showQuick(false);openMenu('account')}}>화면 설정</button>
       {path==='/'?<button onClick={()=>{showQuick(false);window.dispatchEvent(new Event('bt-edit-board'))}}>하단 메뉴 · 카드 편집</button>:<Link href="/?editDock=1">하단 메뉴 · 카드 편집</Link>}
       </div>
@@ -260,6 +267,7 @@ export default function TerminalHeader() {
               <div>{sections(group)}</div>
             </details>)}
           </nav>
+          <RecentPages favorites={mobile.map(([href,label])=>({href,label}))} links={[...quickLinks,...utilityLinks,...accountLinks,...groups.flatMap(g=>g.sections.flatMap(s=>s.links))]} close={closeNavigation}/>
         </>}
         {menu === 'all' ? <details className={styles.accordion}>
           <summary>내 정보 · 더보기<span className={styles.chevron} aria-hidden="true"/></summary>

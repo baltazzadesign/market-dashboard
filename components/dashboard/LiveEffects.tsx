@@ -1,6 +1,6 @@
 'use client';
 import {tap} from '../visual/Haptics';
-import {sessionProgress} from '@/lib/visuals';
+import {openMinute} from '@/lib/market-calendar';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MarketPulse } from '@/lib/market-pulse';
@@ -62,8 +62,11 @@ export function MarketSessionStrip() {
   }, [visible, inView, nearOpen]);
   const remaining = opening ? Math.max(0, Math.ceil((opening - Math.max(now, tick)) / 1000)) : 0;
   const countdown = `${String(Math.floor(remaining / 3600)).padStart(2, '0')}:${String(Math.floor(remaining / 60) % 60).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-  const progress=status?.session==='REGULAR'?sessionProgress(status.time):null;
-  return <div className="balta-session-strip" ref={ref} data-motion-scope><span><i/>{status ? status.closedReason || (status.theme === 'preopen' ? '개장 준비' : status.label) : '시장 세션 확인 중'}</span><span>{status?.theme === 'preopen' && opening ? `정규장 개장까지 ${countdown}` : status?.session === 'REGULAR' ? 'KRX 09:00–15:30' : opening ? `다음 정규장 ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(opening)} 09:00` : '거래일 일정 확인 필요'} · KST</span>{progress&&<span className="balta-session-progress"><progress aria-label="정규장 진행률" max="390" value={progress.elapsed}/>{progress.percent}% · 마감 {progress.remaining}분 전</span>}</div>;
+  const start=status?openMinute(status.tradeDate):540;
+  const duration=930-start;
+  const elapsed=status?Math.max(0,Math.min(duration,Number(status.time.slice(0,2))*60+Number(status.time.slice(3,5))-start)):0;
+  const progress=status?.session==='REGULAR'?{elapsed,remaining:duration-elapsed,percent:Math.floor(100*elapsed/duration)}:null;
+  return <div className="balta-session-strip" ref={ref} data-motion-scope><span><i/>{status ? status.closedReason || (status.theme === 'preopen' ? '개장 준비' : status.label) : '시장 세션 확인 중'}</span><span>{status?.theme === 'preopen' && opening ? `정규장 개장까지 ${countdown}` : status?.session === 'REGULAR' ? 'KRX '+status.regularOpenTime+'–15:30' : opening ? `다음 정규장 ${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' }).format(opening)} ${new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(opening)}` : '거래일 일정 확인 필요'} · KST</span>{progress&&<span className="balta-session-progress"><progress aria-label="정규장 진행률" max={duration} value={progress.elapsed}/>{progress.percent}% · 마감 {progress.remaining}분 전</span>}</div>;
 }
 
 const quoteTime = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});

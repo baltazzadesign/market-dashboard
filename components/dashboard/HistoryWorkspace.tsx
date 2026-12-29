@@ -97,6 +97,16 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
   const byDate=useMemo(()=>new Map(report.days.map(d=>[d.date,d])),[report.days]);
   const dates=useMemo(()=>monthWeekdaySlots(month),[month]);
   const summary=report.current;
+  const todayTarget=useRef<HTMLButtonElement>(null);
+  const centered=useRef('');
+  useEffect(()=>{
+    if(tab!=='calendar'||cards||loadedCalendarMonth!==month||month!==today.slice(0,7)){centered.current='';return}
+    const el=todayTarget.current;
+    if(!el||!el.offsetWidth||centered.current===today||!matchMedia('(max-width:760px)').matches)return;
+    centered.current=today;
+    const box=el.getBoundingClientRect();
+    if(box.bottom>innerHeight-80&&window.scrollY<100)window.scrollBy({top:box.bottom-innerHeight+90,behavior:'instant'})
+  },[month,loadedCalendarMonth,today,cards,tab,loading]);
   function changeMonth(value:string){if(validMonth(value)&&value<=today.slice(0,7))setMonth(value);}
   return <div className="workspace history-workspace">
     <a className="skip-link" href="#main-content">본문으로 이동</a>
@@ -108,7 +118,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
       {month&&(!maintainedCalendar(month)||(tab==="positions"&&start&&!maintainedCalendar(start)))&&<div className="notice" role="status"><Icon name="calendar"/><span>2026~2027년 외의 기간은 주말·고정 휴일만 기본 반영됩니다. 대체·음력·임시 휴장일은 해당 연도 목록을 추가로 설정해야 합니다.</span></div>}
       {error?<div className="notice" role="alert"><Icon name="warning"/><span>{error}</span><button className="button small" onClick={()=>setReload(v=>v+1)}>다시 시도</button></div>:(includeCloses ? !month || loadedCalendarMonth !== month : loading)?<div className="chart-loading" role="status"><Icon name="refresh" className="spin"/>시장 기록을 불러오는 중</div>:<>
       {!days.length&&<div className="notice" role="status"><Icon name="calendar"/><span>조회 기간에 저장된 장중 기록이 없습니다.</span></div>}
-      {tab === "calendar" && <section className="panel">
+      {tab === "calendar" && <section className="panel bt-calendar">
         <div className="panel-header">
           <div><h2 className="panel-title">{month.replace("-","년 ")}월</h2>
             <p className="panel-subtitle">{report.days.length}일 기록 · 날짜를 눌러 장중 그래프 확인</p></div>
@@ -118,7 +128,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
             <MarketCalendarImageButton month={month} today={today} days={report.days} closedDates={closedDates} asOf={asOf} closes={closes} selection={selection}/>
           </div>
         </div>
-        <small className="bt-hint">▲ 2% 이상 상승　▼ 2% 이상 하락　◆ 양 지수 엇갈림(각 ±2% 이상)</small>
+
           <details className="bt-compare" open={!!picking||!!selection.A||!!selection.B}>
           <summary>두 날짜 종가 비교</summary>
         <CalendarCloseComparison selection={selection} closes={closes} picking={picking} onPick={setPicking}
@@ -126,7 +136,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
         </details>
         {missingMarkets.length > 0 && <p className="history-footnote" role="status">{missingMarkets.join(' · ').toUpperCase()} 종가 조회가 지연되고 있습니다. 잠시 후 새로고침해 주세요.</p>}
         {!cards&&<div className="bt-mobile bt-month">
-          <div className="bt-choice">{(['kospi','kosdaq'] as const).map(k=><button key={k} aria-pressed={heat===k} onClick={()=>setHeat(k)}>{k.toUpperCase()}</button>)}<small>좌우로 월 이동</small></div>
+          <div className="bt-choice">{(['kospi','kosdaq'] as const).map(k=><button key={k} aria-pressed={heat===k} onClick={()=>setHeat(k)}>{k.toUpperCase()}</button>)}<button className="bt-today" onClick={()=>{if(month!==today.slice(0,7))changeMonth(today.slice(0,7));else todayTarget.current?.scrollIntoView({block:'center'})}}>오늘</button><small>좌우로 월 이동</small></div>
           <div className="bt-days" onTouchStart={e=>{gesture.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null}}
             onTouchCancel={()=>gesture.current=null}
             onTouchEnd={e=>{const g=gesture.current;gesture.current=null;if(!g||e.touches.length||!e.changedTouches[0])return;
@@ -138,12 +148,13 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
               const closed=closedDates[d]??marketClosedReason(d),q=closes[d],r=q?.[heat]?.changePct??byDate.get(d)?.[heat].changePct??null;
               const value=closed||d>today?null:r;
               const mark=selection.A===d?'A':selection.B===d?'B':'';
-              return <button key={d} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))} disabled={!!closed||d>today||!!picking&&!(q?.kospi||q?.kosdaq)}
+              return <button key={d} ref={d===today?todayTarget:undefined} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))} disabled={!!closed||d>today||!!picking&&!(q?.kospi||q?.kosdaq)}
                 style={value?{background:'rgba('+(value>0?'208,70,70':'46,110,201')+','+(.14+Math.min(.52,Math.abs(value)/7))+')'}:undefined}
                 onClick={()=>selectDay(d)}><strong>{Number(d.slice(-2))}{mark||eventIcon(value)}</strong><span>{closed?'휴장':pct(value)}</span></button>
             })}
           </div>
         </div>}
+        <small className="bt-hint">▲ 2% 이상 상승　▼ 2% 이상 하락　◆ 양 지수 엇갈림(각 ±2% 이상)</small>
         <div className={'calendar-scroll '+(!cards?'bt-desktop':'')} data-compact={compact}><div className="market-calendar">
           <div className="calendar-week">{weekdays.map(d => <div key={d}>{d}</div>)}</div>
           <div className="calendar-days">{dates.map((date,i) => {

@@ -3,7 +3,7 @@ import { openMinute } from '@/lib/market-calendar';
 import { marketClosedReason } from '@/lib/market-calendar';
 import { useHolidays } from '@/components/dashboard/LiveInterface';
 import { journalLink } from "@/lib/journal-link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { periods, type Bar, type Factors, type assess } from "@/lib/intraday";
 import { kstParts, minuteLabel } from "@/lib/balta-model";
 import s from "./desk.module.css";
@@ -357,6 +357,12 @@ export default function Desk() {
       document.removeEventListener("visibilitychange", load);
     };
   }, [stock.code, version, holidays]);
+  const rail=useRef<HTMLDivElement>(null);
+  function slide(by:number){
+    const el=rail.current;
+    if(el)el.scrollBy({left:by*Math.max(96,el.clientWidth*.74),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  }
+  useEffect(()=>{if(rail.current)rail.current.scrollLeft=0},[query]);
   const d = snap?.code === stock.code ? snap : null,
     b = d?.bars.at(-1);
   const gain =
@@ -384,7 +390,8 @@ export default function Desk() {
       </p>
       <div className={s.layout}>
         <section className={s.panel}>
-          <h2>{query ? "종목 검색" : "거래대금 상위"}</h2>
+          <div className={s.row}><h2>{query ? "종목 검색" : "거래대금 상위"}</h2>
+          {list.length>1&&<div className={s.arrows}><button aria-label="이전 종목 목록" onClick={()=>slide(-1)}>‹</button><button aria-label="다음 종목 목록" onClick={()=>slide(1)}>›</button></div>}</div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -400,7 +407,7 @@ export default function Desk() {
             />
           </form>
           <small>{notice || "조회 " + time + " KST"}</small>
-          <div className={s.list}>
+          <div ref={rail} className={s.list}>
             {list.map((x) => (
               <button
                 key={x.code}
@@ -419,7 +426,7 @@ export default function Desk() {
               <h2>
                 {stock.name} <small>{stock.code}</small>
               </h2>
-              {b && <strong>{fmt(b.close)}원</strong>}
+              {d&&b && <strong className={s.readPrice}>{fmt(b.close)}원<small>{d.date.slice(5)} · {minuteLabel(b.minute)} 분봉 종가</small></strong>}
             </div>
             {error && <p role="status">{error}</p>}
             <div className={s.verdict} data-signal={!!d?.live&&!!d.candidate&&!error}>
