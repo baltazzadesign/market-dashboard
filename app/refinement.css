@@ -173,10 +173,16 @@ dialog.modal.bt-cinema[open]{position:fixed;inset:0;width:100vw!important;height
 .bt-flow-footer button:is([aria-pressed=true],:hover){background:#d9b86a18;border-color:var(--accent)}
 .terminal-dashboard .terminal-chart-row[data-large-flow=true]>.terminal-flow-panel .chart-plot.compact{
   height:clamp(396px,52svh,640px)!important;
-  min-height:396px;
+  min-height:clamp(396px,52svh,640px);
 }
 @media (width > 1050px){
   @container (min-width:921px){
+    .terminal-dashboard .terminal-chart-row[data-large-flow=true]>.terminal-flow-panel{
+      grid-template-rows:auto auto minmax(clamp(396px,52svh,640px),1fr) auto;
+    }
+    .terminal-dashboard .ds-slot .terminal-chart-row[data-large-flow=true]>.terminal-flow-panel .chart-plot.compact{
+      height:100%!important;
+    }
     .terminal-dashboard .terminal-chart-row[data-large-flow=true] .br-plot .terminal-candles{
       height:calc(clamp(396px,52svh,640px) + 48px);
     }
