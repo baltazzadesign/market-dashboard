@@ -5,7 +5,7 @@ export type ChartKind = "breadth" | "score" | "flow" | "index" | "kospi" | "kosd
 export type Domain = [number, number];
 export type Series = { key: keyof MarketRow | "breadthScore"; name: string; color: string; unit?: string; axis?: string; digits?: number; signed?: boolean };
 export const MIN_WINDOW = 5;
-export const chartColors = { blue: "#5294ff", red: "#ff545f", yellow: "#f2ce53", green: "#40c990", violet: "#aa92ed", mint: "#74c9b8" };
+export const chartColors = { blue: "#5294ff", red: "#ff545f", yellow: "#f2ce53", green: "#38cfa0", violet: "#aa92ed", mint: "#74c9b8" };
 export const chartNames: Record<ChartKind, string> = {
   breadth: "시장 폭", ratio: "상승·하락 비율", flow: "투자자 수급", kospi: "KOSPI", kosdaq: "KOSDAQ", score: "시장폭 점수", index: "시장 지수 비교", accel: "가속도",
 };

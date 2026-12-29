@@ -9,7 +9,7 @@ import { Modal } from '../dashboard/Modal';
 import { useTerminalData } from '../dashboard/useTerminalData';
 import { kstParts } from '@/lib/balta-model';
 
-const initial = { density: '표준', privacy: false, ticker: true, sync: true };
+const initial = { density: '표준', size:'표준', pen:'표준', privacy: false, ticker: true, sync: true };
 function useDisplay() {
   const [prefs, set] = useState(initial);
   useEffect(() => {
@@ -46,10 +46,13 @@ export function DisplayTools({ close }: { close: () => void }) {
       <div className="ds-options">
         {['여유롭게', '표준', '고밀도'].map((d) => (
           <button key={d} aria-pressed={prefs.density === d} onClick={() => update({ density: d })}>
-            {d}
+            {d==='고밀도'?'컴팩트':d}
           </button>
         ))}
       </div>
+      {(['size','pen'] as const).map(k=><div key={k} className="ds-row"><span>{k==='size'?'글자 크기':'차트 선'}</span><div className="ds-options">
+        {(k==='size'?['작게','표준','크게']:['얇게','표준','굵게']).map(v=><button key={v} aria-pressed={prefs[k]===v} onClick={()=>update({[k]:v})}>{v}</button>)}
+      </div></div>)}
       {(['privacy', 'ticker', 'sync'] as const).map((k, i) => (
         <label key={k} className="ds-row">
           {['매매일지·모의 계좌 숨기기', 'BALTA LIVE 표시', '분봉 차트 시점 연결'][i]}
@@ -294,13 +297,15 @@ export function Studio() {
   useEffect(() => {
     const r = document.documentElement;
     r.dataset.density = prefs.density;
+    r.dataset.fontSize=prefs.size;
+    r.dataset.pen=prefs.pen;
     r.dataset.private = String(prefs.privacy);
     r.dataset.sync = String(prefs.sync);
     r.dataset.focus = String(focus);
     return () => {
       delete r.dataset.focus;
       delete r.dataset.private;
-      delete r.dataset.density;
+      delete r.dataset.density;delete r.dataset.fontSize;delete r.dataset.pen;
       delete r.dataset.sync;
     };
   }, [prefs, focus]);

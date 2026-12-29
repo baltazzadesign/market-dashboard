@@ -213,7 +213,7 @@ export default function TerminalHeader() {
               aria-expanded={expanded === group.id} aria-controls={'nav-panel-' + group.id}
               aria-current={activeGroup?.id === group.id ? 'true' : undefined}
               onClick={() => setExpanded(current => current === group.id ? null : group.id)}>
-              {group.label}<span className={styles.chevron} aria-hidden="true"/>
+              <span className="bt-nav-icon"><Icon name={group.id==='market'?'activity':group.id==='flow'?'compare':group.id==='stock'?'radar':'lab'} size={15}/></span>{group.label}<span className={styles.chevron} aria-hidden="true"/>
             </button>
             <div id={'nav-panel-' + group.id} className={styles.dropdown} hidden={expanded !== group.id}>
               {sections(group)}
@@ -221,7 +221,7 @@ export default function TerminalHeader() {
           </div>)}
           {quickLinks.slice(1).map(pageLink)}
         </nav>
-        <button className="terminal-search ds-trigger" aria-label="통합 검색" aria-keyshortcuts="/ Meta+k Control+k" onClick={launch}><Icon name="search" size={16}/>종목 · 메뉴 검색<kbd>/</kbd></button>
+        <button className="terminal-search ds-trigger" aria-label="통합 검색" aria-keyshortcuts="/ Meta+k Control+k" onClick={launch}><Icon name="search" size={16}/>종목 · 메뉴 검색<kbd>Ctrl K</kbd></button>
         <div className="terminal-header-actions">
           <OnlinePresence/><Link href="/alerts" aria-label="알림센터" className="terminal-icon-button ds-bell" onClick={closeNavigation}><Icon name="bell" size={20}/></Link>
           <button className="terminal-icon-button terminal-mobile-search" aria-label="통합 검색" onClick={launch}><Icon name="search"/></button>

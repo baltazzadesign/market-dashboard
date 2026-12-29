@@ -2,7 +2,7 @@
 import { useDesk } from '../desk/Personal';
 import { MotionValue } from './LiveEffects';
 import { useMemo, useState } from 'react';
-import { formatNumber as n, type MarketRow } from '@/lib/balta-model';
+import { kstParts, formatNumber as n, type MarketRow } from '@/lib/balta-model';
 import { sampleCandles, type Candle, type Quote } from '@/lib/terminal-model';
 import { Icon } from './Icon';
 import { Modal } from './Modal';
@@ -62,7 +62,7 @@ function SpotPriceChart({
         <button onClick={feed.refresh}>다시 조회</button>
       </div>
     ) : (
-      <CandlePlot priceDigits={2}
+      <CandlePlot priceDigits={2} previousClose={range==='1D'&&q?.price!=null&&q.change!=null&&q.asOf&&Number.isFinite(Date.parse(q.asOf))&&kstParts(new Date(q.asOf)).date===rows.at(-1)?.date?q.price-q.change:undefined}
         key={market + range}
         candles={candles}
         line={line}

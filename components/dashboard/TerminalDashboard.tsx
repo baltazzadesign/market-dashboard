@@ -1,11 +1,11 @@
 "use client";
-import {isFlag,useChoice} from '../desk/Device';
+import {isFlag,useChoice,useDevice} from '../desk/Device';
 import {SessionRange,usePrior} from './SessionRange';
 import {MiniCandles} from '../visual/Market';
 import {ReturnStrip} from '../desk/Return'
 import {LayoutButton,Board} from '../desk/Board';
 import {Watch,Heat,Context,MarketEvents} from '../desk/Insights';
-import {transitions,type Layout} from '@/lib/desk';
+import {pulseSeries,transitions,type Layout} from '@/lib/desk';
 import styles from './Overview.module.css';
 import {useFlowMarket} from './FlowMarketContext';
 import {selectMarketFlow,flowMarketNames} from '@/lib/market-flow-selection';
@@ -80,6 +80,9 @@ export default function TerminalDashboard() {
     observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-focus']});
     sync();return ()=>observer.disconnect()
   },[]);
+  const [savedHeight,saveHeight,saveError]=useDevice('plot-height',0);
+  const [dragHeight,setDragHeight]=useState<number|null>(null);
+  const height=dragHeight??(Number.isInteger(savedHeight)&&savedHeight>=250&&savedHeight<=800?savedHeight:0);
   const [largeFlow,setLargeFlow]=useChoice<boolean>('dashboard-flow-large',false,isFlag);
   const [draft,arrange]=useState<Layout|null>(null);
   const [date, setDate] = useState(''), [now, setNow] = useState<Date | null>(null), [modal, setModal] = useState<'chart' | 'board' | 'future' | null>(null), [kind, setKind] = useState<ChartKind>('kospi');
@@ -98,6 +101,11 @@ export default function TerminalDashboard() {
   const [rankedQuotes, setRankedQuotes] = useState<Quote[]>([]);
   const snapshot = useTerminalData<TerminalSnapshot>('/api/market/terminal');
   const { pulse,snapshot:sectors } = useMarketPulse(rows, date, feed.fetchedAt);
+  const delta=useMemo(()=>{
+    const series=pulseSeries(rows,pulse.market,sectors);
+    const prior=series.find(r=>r.minute===(series.at(-1)?.minute??0)-5)?.pulse.score;
+    return prior!=null&&pulse.score!=null?pulse.score-prior:null
+  },[rows,pulse.market,pulse.score,sectors]);
   const events = useMemo(() => [...buildMarketEvents(rows.filter(r => r.session === 'REGULAR')),...transitions(rows)], [rows]);
   const quotes = snapshot.data?.quotes ?? [];
   const status = dataStatus(last, date, feed.error, now ?? new Date(0));
@@ -120,7 +128,11 @@ export default function TerminalDashboard() {
   useEffect(()=>{const k=new URLSearchParams(location.search).get('screen');if(k&&['kospi','kosdaq','flow','breadth'].includes(k))detach(k as ChartKind)},[])
   const [windowRange,resize]=useState<Domain|null>(null)
   const miniButton=<button className={styles.miniToggle} aria-pressed={candles} title="지수 미니 차트 · 관측값 6개씩 묶은 요약 캔들" onClick={()=>{change(!candles);try{localStorage.setItem('balta.candles',candles?'0':'1')}catch{}}}>{candles?'미니 선 보기':'미니 캔들 보기'}</button>;
-  if(screen)return <main className="ds ds-page ds-screen"><div className="ds-line"><h1>{chartNames[screen]}</h1><a href="/">대시보드 ↗</a></div><p>{date} · {status.label}</p>{rows.length?<MarketChart rows={rows} kind={screen} domain={windowRange??chartDomain} events={events} onDomainChange={resize} onReset={()=>resize(null)}/>:<p>{feed.error||'시장 기록 대기'}</p>}</main>
+  const prevClose=(k:string)=>{
+    const q=quotes.find(q=>q.code===(k==='kospi'?'0001':'1001'));
+    return (k==='kospi'||k==='kosdaq')&&q?.price!=null&&q.change!=null&&q.asOf&&Number.isFinite(Date.parse(q.asOf))&&kstParts(new Date(q.asOf)).date===last?.date?q.price-q.change:undefined;
+  }
+  if(screen)return <main className="ds ds-page ds-screen"><div className="ds-line"><h1>{chartNames[screen]}</h1><a href="/">대시보드 ↗</a></div><p>{date} · {status.label}</p>{rows.length?<MarketChart rows={rows} kind={screen} previousClose={prevClose(screen)} domain={windowRange??chartDomain} events={events} onDomainChange={resize} onReset={()=>resize(null)}/>:<p>{feed.error||'시장 기록 대기'}</p>}</main>
   return <main className="terminal-dashboard" id="main-content" data-climate={pulse.score==null?'':pulse.score>=65?'warm':pulse.score<=35?'cool':'neutral'}>
     <header className={styles.overview}>
       <h1>시장 대시보드</h1>
@@ -157,10 +169,10 @@ export default function TerminalDashboard() {
     </div>
     <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
-    <Board trading={focused} activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes} data-quotes="market"><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
-      ,charts: <div className="terminal-chart-row" data-large-flow={largeFlow}>
+    <Board trading={focused} activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes} data-quotes="market"><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse} delta={delta}/></div>
+      ,charts: <div className="terminal-chart-row" data-large-flow={largeFlow} data-resized={!!height} style={height?{'--plot':height+'px'} as React.CSSProperties:undefined}>
         <div className="bt-chart-float" role="group" aria-label="차트 빠른 도구">
-          <button onClick={()=>setLargeFlow(v=>!v)} aria-pressed={largeFlow}>{largeFlow?'기본':'확대'}</button>
+          <button onClick={()=>{saveHeight(0);setLargeFlow(v=>!v)}} aria-pressed={largeFlow}>{largeFlow?'기본':'확대'}</button>
           <button onClick={()=>expand('flow')}>수급 상세</button>
           <button onClick={()=>{setHoverMinute(null);setModal('board')}}>비교</button>
         </div>
@@ -185,17 +197,30 @@ export default function TerminalDashboard() {
             : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}
           <div className="terminal-chart-caption bt-flow-footer">
             <span>{last ? last.time+' 기준' : '수급 기록 대기'}</span>
-            <button type="button" aria-pressed={largeFlow} onClick={()=>setLargeFlow(v=>!v)}>{largeFlow?'기본 크기':'크게 보기'}</button>
+            <button type="button" aria-pressed={largeFlow} onClick={()=>{saveHeight(0);setLargeFlow(v=>!v)}}>{largeFlow?'기본 크기':'크게 보기'}</button>
             <Link href="/flow">수급 상세 ›</Link>
           </div>
         </section>
+        <div className="bt-resize">
+          <label>차트 높이 <input type="range" min={250} max={800} step={10} value={height||(largeFlow?480:360)}
+            onChange={e=>{const h=Number(e.target.value);setDragHeight(h);saveHeight(h)}}
+            onBlur={()=>setDragHeight(null)} onPointerUp={()=>setDragHeight(null)} onPointerCancel={()=>setDragHeight(null)}/>
+            <output>{height?height+'px':'자동'}</output>
+          </label>
+          <button onClick={()=>{setDragHeight(null);saveHeight(0);setLargeFlow(false)}}>초기화</button>
+          <select aria-label="차트 새 창 열기" value="" onChange={e=>{if(e.target.value)window.open('/?screen='+e.target.value,'_blank','popup,noopener,width=1120,height=780')}}>
+            <option value="">새 창 ↗</option>
+            {(['kospi','kosdaq','flow','breadth'] as const).map(k=><option key={k} value={k}>{chartNames[k]}</option>)}
+          </select>
+          {saveError&&<small>{saveError}</small>}
+        </div>
       </div>
       ,context:<Context rows={rows} pulse={pulse} snapshot={sectors}/>,watch:<Watch/>,heat:<Heat snapshot={sectors} stocks={rankedQuotes}/>,capital:<CapitalFlow rows={rows} market={flowMarket} rate={flowMarket === 'combined' ? null : quotes.find(q => q.code === (flowMarket === 'kospi' ? '0001' : '1001'))?.rate}/>
       ,flows:<InvestorFlowPanel rows={rows} date={date} loading={feed.loading}/>
       ,ranks:<div className="terminal-summary-row"><IndicatorTable rows={indicators}/><StockRanking onQuotes={setRankedQuotes}/><NewsPanel/></div>
       ,links:<section className="terminal-shortcuts" aria-label="빠른 메뉴">{shortcuts.map(item => { const contents = <><Icon name={item.icon} size={29}/><div><strong>{item.title}</strong><p>{item.description}</p></div><span className="terminal-shortcut-arrow"><Icon name="right" size={14}/></span></>; return item.href ? <Link key={item.title} href={item.href} className={'terminal-shortcut ' + item.art}>{contents}</Link> : <button key={item.title} onClick={item.click} className={'terminal-shortcut ' + item.art}>{contents}</button>; })}</section>
     }}/>{(snapshot.error || snapshot.data?.warnings.length) ? <p className="terminal-source" role="status">{snapshot.error || snapshot.data?.warnings.join(' · ')} · 미수신 시세는 —로 표시합니다.</p> : null}<QuoteTicker quotes={[...quotes,...rankedQuotes.slice(0,5)]}/><footer className="terminal-footer"><Link href="/" aria-label="발타툴 홈"><Brand/></Link><small>GOOD DATA. BETTER DECISIONS.</small><nav><a href="/baltagyeong.html">발타경</a><Link href="/balta-jungyong">발타 중용</Link><Link href="/disclaimer">책임면책고지</Link></nav></footer><InvestmentDisclaimer/>
-    <Modal open={modal === 'chart'} onClose={() => { setModal(returnToBoard ? 'board' : null); setReturnToBoard(false); setHoverMinute(null); }} title="차트 상세" wide><div className="terminal-expanded-chart"><div className="terminal-segments">{(['kospi', 'kosdaq', 'flow', 'breadth'] as ChartKind[]).map(v => <button key={v} className={kind === v ? 'active' : ''} onClick={() => setKind(v)}>{v === 'flow' ? '수급' : v === 'breadth' ? '시장폭' : v.toUpperCase()}</button>)}</div><MarketChart rows={rows} kind={kind} domain={domain} onDomainChange={value => { setDomain(value); if (returnToBoard) setBoardRange("custom"); }} events={events} showMarkers={returnToBoard ? boardMarkers : true} onReset={() => setDomain(chartDomain)}/></div></Modal>
+    <Modal open={modal === 'chart'} onClose={() => { setModal(returnToBoard ? 'board' : null); setReturnToBoard(false); setHoverMinute(null); }} title="차트 상세" wide><div className="terminal-expanded-chart"><div className="terminal-segments">{(['kospi', 'kosdaq', 'flow', 'breadth'] as ChartKind[]).map(v => <button key={v} className={kind === v ? 'active' : ''} onClick={() => setKind(v)}>{v === 'flow' ? '수급' : v === 'breadth' ? '시장폭' : v.toUpperCase()}</button>)}</div><MarketChart rows={rows} kind={kind} previousClose={prevClose(kind)} domain={domain} onDomainChange={value => { setDomain(value); if (returnToBoard) setBoardRange("custom"); }} events={events} showMarkers={returnToBoard ? boardMarkers : true} onReset={() => setDomain(chartDomain)}/></div></Modal>
     <Modal open={modal === 'board'} onClose={() => setModal(null)} title={"차트 전체보기 · " + date} full>
       <div className="segmented" aria-label="차트 보드 종류"><button aria-pressed={!boardInvestors} className={!boardInvestors?"active":""} onClick={()=>{setBoardInvestors(false);setHoverMinute(null);}}>기본 차트</button><button aria-pressed={boardInvestors} className={boardInvestors?"active":""} onClick={()=>{setBoardInvestors(true);setHoverMinute(null);}}>세부 수급</button></div>
       <div className={chartStyles.boardToolbar}><div className={chartStyles.boardActions}><div className="segmented" aria-label="차트 시간 범위">{[{value:'data',label:'수집 구간'},{value:'60',label:'1시간'},{value:'30',label:'30분'},{value:'all',label:'전체 장'}].map(item=><button key={item.value} className={boardRange===item.value?'active':''} aria-pressed={boardRange===item.value} onClick={()=>{setBoardRange(item.value);setHoverMinute(null);}}>{item.label}</button>)}</div><button className="button small" onClick={resetBoard}>초기화</button><MarketChartImageButton rows={rows} date={date} domain={boardDomain} events={events} markers={boardMarkers} loading={feed.loading} warning={feed.error||feed.warning}/></div><div className={chartStyles.boardActions} style={boardInvestors?{display:"none"}:undefined}><button className="button small" aria-pressed={boardMarkers} onClick={()=>setBoardMarkers(value=>!value)}>신호 {boardMarkers?'켜짐':'꺼짐'}</button><div className={'segmented '+chartStyles.columnPicker} aria-label="전체보기 열 수">{([2,3] as const).map(value=><button key={value} className={boardColumns===value?'active':''} aria-pressed={boardColumns===value} onClick={()=>setBoardColumns(value)}>{value}열</button>)}</div></div></div>

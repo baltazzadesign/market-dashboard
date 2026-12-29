@@ -20,11 +20,12 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
   const { level } = useMotion();
   useEffect(() => {
     const before = previous.current; previous.current = { value, scope };
-    if (!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
+    if (document.documentElement.dataset.marketSession==='closed'||!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
     const parse = (s:string) => Number(s.replace(/[,%+]/g,''));
     const diff=parse(value)-parse(before.value);
     const jump=Math.abs(diff)>=Math.max(1,Math.abs(parse(before.value))*.005);
-    const flash=Number.isFinite(diff)&&diff!==0?ref.current?.animate([{backgroundColor:diff>0?'#ff53642b':'#4295ff2b'},{backgroundColor:'transparent'}],{duration:jump&&level==='HIGH'?780:410}):null;
+    const reverse=parse(before.value)*parse(value)<0;
+    const flash=Number.isFinite(diff)&&diff!==0?ref.current?.animate([{backgroundColor:reverse?(diff>0?'#ff586855':'#528eff55'):diff>0?'#ff53642b':'#4295ff2b'},{backgroundColor:'transparent'}],{duration:reverse?900:jump&&level==='HIGH'?780:410}):null;
     const high = level === 'HIGH';
     const options = { duration: high ? 240 : 150, easing: 'cubic-bezier(.2,.7,.3,1)' };
     const old = outgoing.current;

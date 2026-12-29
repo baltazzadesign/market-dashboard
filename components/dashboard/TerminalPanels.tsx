@@ -10,7 +10,7 @@ import type { NewsFeed, Quote, Ranking, StockDirectory } from '@/lib/terminal-mo
 import { Icon } from './Icon';
 import { useTerminalData } from './useTerminalData';
 
-export function PulseDial({ pulse }: { pulse: MarketPulse }) {
+export function PulseDial({ pulse,delta }: { pulse: MarketPulse;delta?:number|null }) {
   const score = pulse.score == null ? null : Math.max(0, Math.min(100, pulse.score));
   const arc = useId();
   const path = "M28 91 A46 46 0 1 1 92 91";
@@ -28,6 +28,8 @@ export function PulseDial({ pulse }: { pulse: MarketPulse }) {
         <path d={path} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round"/>
         {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
         {Array.from({length:21},(_,i)=><path key={i} d="M60 2v4" stroke="var(--subtle)" opacity={i%5 ? .35 : .95} transform={'rotate('+(-136+i*13.6)+' 60 58)'}/>)}
+        {score!=null&&<circle cx="60" cy="12" r="3.8" stroke="#161a22" strokeWidth="1.4" fill="#ffe2a9" transform={'rotate('+(-136+score*2.72)+' 60 58)'}/>}
+        {delta!=null&&<text x="60" y="104" fontSize="11" fontWeight="600" textAnchor="middle" fill={delta>0?'var(--up)':delta<0?'var(--down)':'var(--muted)'}>5분 {n(delta,1,true)}p</text>}
         <text x="60" y="61" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text>
         <text x="60" y="83" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>
       </svg>
@@ -60,7 +62,7 @@ export function StockRanking({ expanded = false, initialQuery = '', onQuotes }: 
     <div className="terminal-segments">{[['up', '상승률'], ['down', '하락률'], ['turnover', '거래대금'], ['volume', '거래량']].map(([key, label]) => <button key={key} onClick={() => setSort(key)} className={sort === key ? 'active' : ''} aria-pressed={sort === key}>{label}</button>)}</div>
     {expanded && <div className="terminal-scanner-tools"><label><Icon name="search"/><input aria-label="종목 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="전체 종목명 또는 코드 검색" maxLength={60}/></label>{query && <button className="button small" onClick={() => setQuery('')}>검색 지우기</button>}<select value={market} aria-label="시장 선택" onChange={e => setMarket(e.target.value)}><option value="all">전체 시장</option><option value="kospi">KOSPI</option><option value="kosdaq">KOSDAQ</option></select></div>}
     {searching ? <div className="terminal-stock-table terminal-directory"><div className="terminal-table-header"><span>코드</span><span>종목명</span><span>시장</span><span>상세</span></div>{debounced !== query.trim() || directory.loading ? <div className="terminal-empty">종목 검색 중…</div> : directory.error ? <div className="terminal-empty" role="status"><span>{directory.error}</span><button onClick={directory.refresh}>다시 조회</button></div> : !directory.data?.rows.length ? <div className="terminal-empty">일치하는 종목이 없습니다.</div> : directory.data.rows.map(row => <a data-stock-code={row.code} className="terminal-stock-row" key={row.code} href={'https://finance.naver.com/item/main.naver?code=' + row.code} target="_blank" rel="noopener noreferrer"><span>{row.code}</span><strong>{row.name}</strong><span>{row.market.toUpperCase()}</span><span>퀵뷰 ↗</span></a>)}</div> : <div className="terminal-stock-table"><div className="terminal-table-header"><span>순위</span><span>종목명</span><span>현재가</span><span>{sort === 'volume' ? '거래량' : sort === 'turnover' ? '거래대금' : '등락률'}</span></div>
-    {feed.loading && !feed.data ? <div className="terminal-empty">종목 조회 중…</div> : feed.error ? <div className="terminal-empty" role="status"><span>{feed.error}</span><button onClick={feed.refresh}>다시 조회</button></div> : !rows.length ? <div className="terminal-empty">{query ? '조회된 순위 내 일치하는 종목이 없습니다.' : '조회된 종목이 없습니다.'}</div> : feed.data && <RankedStocks key={market+sort} data={feed.data} sort={sort} expanded={expanded}/>}</div>
+    {feed.loading && !feed.data ? <div className="terminal-empty br-skeleton">종목 조회 중…</div> : feed.error ? <div className="terminal-empty" role="status"><span>{feed.error}</span><button onClick={feed.refresh}>다시 조회</button></div> : !rows.length ? <div className="terminal-empty">{query ? '조회된 순위 내 일치하는 종목이 없습니다.' : '조회된 종목이 없습니다.'}</div> : feed.data && <RankedStocks key={market+sort} data={feed.data} sort={sort} expanded={expanded}/>}</div>
     }
     <p className="terminal-source">{searching ? 'KIS 전체 KOSPI·KOSDAQ 종목 목록 · 최대 30건 · 종목 퀵뷰' : 'KIS · KRX 순위 · 종목을 누르면 퀵뷰 열기'}</p>
   </section>;

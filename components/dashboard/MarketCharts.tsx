@@ -42,13 +42,14 @@ function ChartTooltip({ active, payload, label, series, row, percent, baseline }
   </div>;
 }
 type ChartProps = {
+  previousClose?:number;
   flowMarketOverride?: InvestorMarket; flowOverlay?: boolean;
   rows: MarketRow[]; kind: ChartKind; domain: Domain; onDomainChange?: (domain: Domain) => void;
   selectedMinute?: number | null; events?: MarketEvent[]; showMarkers?: boolean; compact?: boolean; autoScale?: boolean; syncGroup?: string;
   hoverMinute?: number | null; onHoverMinute?: (minute: number | null) => void; onExpand?: () => void; onReset?: () => void; onLatest?: () => void;
   dataCaption?: string; refreshing?: boolean; hideMeta?: boolean; plotHeight?: number;
 };
-function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, domain, onDomainChange, selectedMinute, events = [], showMarkers = true, compact = false, autoScale = true, syncGroup = "balta-main", hoverMinute = null, onHoverMinute, onExpand, onReset, onLatest, dataCaption = "", refreshing = false, hideMeta = false, plotHeight }: ChartProps) {
+function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOverlay, kind, domain, onDomainChange, selectedMinute, events = [], showMarkers = true, compact = false, autoScale = true, syncGroup = "balta-main", hoverMinute = null, onHoverMinute, onExpand, onReset, onLatest, dataCaption = "", refreshing = false, hideMeta = false, plotHeight }: ChartProps) {
   const sharedMarket=useFlowMarket().market,market=flowMarketOverride??sharedMarket;
   const rows=useMemo(()=>['flow','breadth','ratio','score','accel'].includes(kind)?selectMarketRows(sourceRows,market):sourceRows,[sourceRows,kind,market]);
   const [overlay,setOverlay]=useState(true),[combinedIndex,setCombinedIndex]=useState<'kospi'|'kosdaq'>('kospi');
@@ -99,6 +100,7 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
   const inspectedRow = inspectedMinute === null ? undefined : rowByMinute.get(inspectedMinute);
   const isInspecting = inspectedMinute !== null;
   const readoutRow = isInspecting ? inspectedRow : latest;
+  const cross=visible[0]&&inspectedRow?valueForPlot(inspectedRow,visible[0]):null;
   const referenceMinute = inspectedMinute ?? selectedMinute;
   const setHover = (minute: number | null) => { scrub.send(scrub.locked??minute);setLocalHover(minute); onHoverMinute?.(minute); };
   const reset = () => { setHover(null); if (onReset) onReset(); else onDomainChange?.(observedDomain(rows)); };
@@ -195,12 +197,15 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
           onMouseUp={event => { const m = activeMinute(event); if (drag && dragMode === "zoom" && onDomainChange) { const end = m ?? drag[1]; if (Math.abs(end - drag[0]) >= 2) onDomainChange(fitDomain(drag[0], end)); } setDrag(null); }}
           onMouseLeave={() => { setDrag(null); setHover(null); }}
           onTouchStart={event => {tap();setHover(activeMinute(event))}} onTouchMove={event => {const m=activeMinute(event);if(m!==null&&m!==inspectedMinute){scrub.cancel();tap()}setHover(m)}} onTouchEnd={() => setHover(null)}>
-          <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .052 : .12}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
+          <defs>{allSeries.map(s => <linearGradient key={s.key} id={id + s.key} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={kind === "flow" || kind === "index" ? .065 : .18}/><stop offset="100%" stopColor={s.color} stopOpacity={.008}/></linearGradient>)}</defs>
+          {domain[1]>REGULAR_CLOSE_MINUTE&&<ReferenceArea yAxisId="left" x1={Math.max(domain[0],REGULAR_CLOSE_MINUTE)} x2={domain[1]} fill="#8995c6" stroke="none" fillOpacity={.064}/>}
+          {previousClose!=null&&<ReferenceLine yAxisId="left" y={previousClose} stroke="#aab6ca" strokeDasharray="5 5" ifOverflow="extendDomain" label={{value:'전일 '+previousClose.toFixed(2),fill:'#bdc6d5',position:'insideTopLeft',fontSize:11}}/>}
+          {cross!=null&&<ReferenceLine yAxisId={axisFor(visible[0])} y={cross} stroke="#b5c0cf" strokeDasharray="3 4" strokeOpacity={.66}/>}
           {zones.map(z=><ReferenceArea key={z.start} yAxisId="left" x1={z.start} x2={z.end} fill={z.delta>0?'#ff7169':'#589fff'} stroke="none" fillOpacity={.085}/>)}
-          <CartesianGrid vertical={false} stroke="var(--balta-grid,#495260)" strokeOpacity={.52} strokeDasharray="3 5"/>
+          <CartesianGrid vertical={false} stroke="var(--balta-grid,#495260)" strokeOpacity={.42} strokeDasharray="2 5"/>
           <XAxis dataKey="minute" type="number" domain={domain} ticks={ticks} tickFormatter={minuteLabel} tick={{ fill: "#b2bdca", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#33373e" }} minTickGap={18} height={overview?26:32} allowDataOverflow />
-          <YAxis yAxisId="left" domain={fixedDomain} tick={{ fill: "#b2bdca", fontSize: overview&&plotWidth<400?10.5:12 }} tickFormatter={axisTick} ticks={kind === "score" ? [-100, -50, 0, 50, 100] : kind === "ratio" ? [0, 25, 50, 75, 100] : undefined} allowDecimals={percent || ["index", "kospi", "kosdaq"].includes(kind)} tickLine={false} axisLine={false} width={leftAxis} tickCount={5}/>
-          {dualAxis && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={{ fill: withIndex ? seriesMap[flowIndex][0].color : colors.violet, fontSize: overview&&plotWidth<400?10.5:12 }} tickLine={false} axisLine={false} width={rightAxis}/>}
+          <YAxis yAxisId="left" domain={fixedDomain} tick={{ fill: "#b2bdca", fontSize: overview&&plotWidth<400?11:12.5 }} tickFormatter={axisTick} ticks={kind === "score" ? [-100, -50, 0, 50, 100] : kind === "ratio" ? [0, 25, 50, 75, 100] : undefined} allowDecimals={percent || ["index", "kospi", "kosdaq"].includes(kind)} tickLine={false} axisLine={false} width={leftAxis} tickCount={5}/>
+          {dualAxis && <YAxis yAxisId="right" orientation="right" domain={["auto", "auto"]} tick={{ fill: withIndex ? seriesMap[flowIndex][0].color : colors.violet, fontSize: overview&&plotWidth<400?11:12.5 }} tickLine={false} axisLine={false} width={rightAxis}/>}
           <Tooltip active={isInspecting} position={plotWidth < 500 ? { x: 8, y: 18 } : undefined} content={props => hideMeta ? null : <ChartTooltip active={props.active} payload={props.payload} label={props.label} series={visible} row={rowByMinute.get(Number(props.label))} percent={percent} baseline={baseline}/>} cursor={false} isAnimationActive={false} wrapperStyle={{ pointerEvents: "none", zIndex: 10 }}/>
           {domain[0] < REGULAR_CLOSE_MINUTE && domain[1] > REGULAR_CLOSE_MINUTE && <ReferenceLine yAxisId="left" x={REGULAR_CLOSE_MINUTE} stroke="#6f7782" strokeOpacity={.45} strokeDasharray="4 5" label={{ value: "정규장 마감", fill: "#8f98a6", fontSize: 10, position: "insideTopRight" }}/>}
           {(percent || !["index", "kospi", "kosdaq"].includes(kind)) && <ReferenceLine yAxisId="left" y={kind === "ratio" ? 50 : 0} stroke={kind === "accel" ? "#64d8ed" : "#717780"} strokeWidth={kind === "accel" ? 2.2 : 1} strokeOpacity={kind === "accel" ? .95 : .6} strokeDasharray={kind === "accel" ? undefined : "4 5"} ifOverflow={kind === "accel" ? "extendDomain" : "discard"} label={kind === "accel" ? { value: "0 기준", position: "insideTopRight", fill: "#8ce6f2", fontSize: 11 } : undefined}/>}
@@ -209,11 +214,12 @@ function MarketChart({ rows:sourceRows, flowMarketOverride, flowOverlay, kind, d
             const valid=rows.filter(r=>r.minute>=domain[0]&&r.minute<=domain[1]&&r[kind]!=null);if(valid.length<2||!visible[0])return null;
             const extreme=valid.reduce((a,b)=>(i?b[kind]!<a[kind]!:b[kind]!>a[kind]!)?b:a);
             const y=valueForPlot(extreme,visible[0]);if(y===null)return null
-            return <ReferenceDot key={label} x={extreme.minute} y={y} yAxisId={axisFor(visible[0])} r={3} fill={i?'#4295ff':'#ff5364'} label={{value:label+' '+minuteLabel(extreme.minute),position:i?'bottom':'top',fontSize:10,fill:'#c6cad2'}}/>
+            return <ReferenceDot key={label} x={extreme.minute} y={y} yAxisId={axisFor(visible[0])} r={3} fill={i?'#4295ff':'#ff5364'} label={{value:label+' '+y.toFixed(2)+' · '+minuteLabel(extreme.minute),position:i?'bottom':'top',fontSize:10,fill:'#c6cad2'}}/>
           })}
           {turns.map(t=>{const s=visible.find(v=>v.key===t.key);return s?<ReferenceDot key={t.key+t.minute} x={t.minute} y={t.value} yAxisId="left" r={4} shape={p=><g><title>{t.time+' '+s.name+' 순매수 전환'}</title><path transform={'translate('+p.cx+','+p.cy+')'} d="M0 -5 L5 4 H-5 Z" stroke="#0c121b" fill={s.color}/></g>}/>:null})}
           {markerPoints.map(({ event, y, series }) => <ReferenceDot key={event.id} yAxisId={axisFor(series)} x={event.minute} y={y} r={3.5} fill={event.direction === "up" ? colors.red : event.direction === "down" ? colors.blue : colors.yellow} stroke="#0d0f12" strokeWidth={1.5}
             shape={props => <g><title>{event.time + " · " + event.label + " · " + event.message}</title><circle cx={props.cx} cy={props.cy} r={3.5} fill={props.fill} stroke="#0d0f12" strokeWidth={1.5}/></g>}/>)}
+          {currentVisible&&!isInspecting&&(kind==='kospi'||kind==='kosdaq')&&latest[kind]!=null&&visible.length>0&&<ReferenceLine yAxisId="left" y={latest[kind]!} stroke={visible[0].color} strokeOpacity={.56} strokeDasharray="4 5" label={{value:latest[kind]!.toFixed(2),position:"insideRight",fill:visible[0].color,fontWeight:700,fontSize:12,stroke:'#10141a',strokeWidth:3,paintOrder:'stroke'}}/>}
           {currentVisible && <ReferenceLine yAxisId="left" x={latest.minute} stroke="#aeb4bf" strokeOpacity={.3} strokeDasharray="2 5"/>}
           {currentVisible && visible.map(s => { const value = valueForPlot(latest, s); return value === null ? null : <ReferenceDot key={s.key} yAxisId={axisFor(s)} x={latest.minute} y={value} r={3} fill={s.color} stroke="#0d0f12" strokeWidth={1.5} shape={props => <g>{s.axis === "right" && <circle cx={props.cx} cy={props.cy} r={5.5} fill={s.color} fillOpacity={0.18}/>}<ChartLatestPoint cx={props.cx} cy={props.cy} color={s.color} date={latest.date} time={latest.time} enabled={latest.session === "REGULAR" && (s.key.includes("Flow") ? latest.flowSource === "LIVE" : ["up", "down", "breadthScore", "diff", "upRatio", "downRatio"].includes(s.key) ? latest.breadthSource === "LIVE" : true)}/></g>}/>; })}
           {referenceMinute != null && referenceMinute >= domain[0] && referenceMinute <= domain[1] && <ReferenceLine yAxisId="left" x={referenceMinute} stroke="#ccd0d6" strokeDasharray="3 4" label={{ value: minuteLabel(referenceMinute), position: "insideTopRight", fill: "#dbe2ec", fontSize: 10 }}/>}

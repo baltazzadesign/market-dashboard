@@ -149,7 +149,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
               const value=closed||d>today?null:r;
               const mark=selection.A===d?'A':selection.B===d?'B':'';
               return <button key={d} ref={d===today?todayTarget:undefined} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))} disabled={!!closed||d>today||!!picking&&!(q?.kospi||q?.kosdaq)}
-                style={value?{background:'rgba('+(value>0?'208,70,70':'46,110,201')+','+(.14+Math.min(.52,Math.abs(value)/7))+')'}:undefined}
+                style={value?{background:'rgba('+(value>0?'240,81,103':'74,139,246')+','+(.095+Math.min(.48,Math.round(Math.abs(value)*2)*.066))+')'}:undefined}
                 onClick={()=>selectDay(d)}><strong>{Number(d.slice(-2))}{mark||eventIcon(value)}</strong><span>{closed?'휴장':pct(value)}</span></button>
             })}
           </div>

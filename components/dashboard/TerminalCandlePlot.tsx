@@ -3,7 +3,7 @@ import {tap} from '../visual/Haptics';
 import {useScrub} from '../desk/useScrub';
 import {timeToMinute as timeAt} from '@/lib/balta-model';
 import { ChartLatestPoint } from './LiveEffects';
-import { useEffect, useRef, useState } from 'react';
+import { useId,useEffect, useRef, useState } from 'react';
 import { formatNumber as n } from '@/lib/balta-model';
 import type { PlotBar, FutureRange as ChartRange } from '@/lib/futures-model';
 function axisLabel(time: string, range: ChartRange) {
@@ -12,7 +12,8 @@ function axisLabel(time: string, range: ChartRange) {
   if (!date) return '—';
   return range === '1Y' ? `${date[1].slice(2)}.${date[2]}` : `${Number(date[2])}/${Number(date[3])}`;
 }
-export function CandlePlot({ candles, line = false, height = 228, range = '1D', timeScale = false, priceDigits = 0, liveDate = '', liveTime = '' }: { candles: PlotBar[]; line?: boolean; height?: number; range?: ChartRange; timeScale?: boolean; priceDigits?: number; liveDate?: string; liveTime?: string }) {
+export function CandlePlot({ previousClose,candles, line = false, height = 228, range = '1D', timeScale = false, priceDigits = 0, liveDate = '', liveTime = '' }: { previousClose?:number;candles: PlotBar[]; line?: boolean; height?: number; range?: ChartRange; timeScale?: boolean; priceDigits?: number; liveDate?: string; liveTime?: string }) {
+  const shade=useId();
   const scrub=useScrub(!!liveDate&&range==='1D'&&!timeScale);const [local, setHover] = useState<number | null>(null);
   const container = useRef<HTMLDivElement>(null), [width, setWidth] = useState(760);
   useEffect(() => {
@@ -49,6 +50,12 @@ export function CandlePlot({ candles, line = false, height = 228, range = '1D', 
     {groups.map((group,j) => {const first=candles[group[0]]; if(!first.session)return null; const a=x(group[0]),b=x(group.at(-1)!);return <g key={'session'+j}><rect x={Math.max(left,a-bar)} y={top} width={Math.max(bar*2,b-a+bar*2)} height={height-top-bottom} fill={first.session==='NIGHT'?'#8e76b313':'#dcb4630b'}/>{group.length>10&&<text x={a+5} y={top+10} fill={first.session==='NIGHT'?'#a69ab9':'#bba471'} fontSize="9">{first.session==='NIGHT'?'야간':'주간'}</text>}</g>;})}
     {Array.from({ length: 5 }, (_, i) => { const value = upper - (upper - lower) * i / 4, py = y(value); return <g key={i}><line x1={left} y1={py} x2={width - right} y2={py} stroke="#8896ae29"/><text x={width - right + 10} y={py + 4} opacity={Math.abs(py-y(lastPrice))<16?0:1} fill="#b9c2cf" fontSize="11.5">{n(value, priceDigits)}</text></g>; })}
     {tickIndices.map((index, i) => { const px = elapsed ? left + (i / Math.max(1,tickIndices.length-1)) * (graphWidth-bar) + bar/2 : x(index); const tickTime = elapsed ? timestamps[0] + (timestamps.at(-1)!-timestamps[0]) * i / Math.max(1,tickIndices.length-1) : candles[index].timestamp; return <g key={index}><line x1={px} y1={top} x2={px} y2={height - bottom} stroke="#8896ae29"/><text className="terminal-time-tick" x={px} y={height - 5} fill="#b2bdca" textAnchor={i === 0 ? 'start' : i === tickIndices.length - 1 ? 'end' : 'middle'} fontSize="10">{timeScale && candles[index].timestamp ? new Date(tickTime!).toLocaleString('en-GB',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',', '') : axisLabel(candles[index].time, range)}</text></g>; })}
+    {previousClose!=null&&<g pointerEvents="none">
+      {previousClose>=lower&&previousClose<=upper&&<line x1={left} x2={width-right} y1={y(previousClose)} y2={y(previousClose)} stroke="#a1b1c8" strokeDasharray="5 4" opacity=".65"/>}
+      <text x={left+3} y={Math.min(top+graphHeight-4,Math.max(top+11,y(previousClose)-4))} fill="#b8c5d7" stroke="#111419" strokeWidth="2" paintOrder="stroke" fontSize="11">{previousClose<lower?'↓ ':previousClose>upper?'↑ ':''}전일 {n(previousClose,priceDigits)}</text>
+    </g>}
+    {line&&<defs><linearGradient id={shade} x2="0" y2="1"><stop stopColor="#e2c58b" stopOpacity=".21"/><stop offset="1" stopColor="#e2c58b" stopOpacity=".01"/></linearGradient></defs>}
+    {line&&groups.map((g,j)=>g.length>1&&<polygon key={j} fill={'url(#'+shade+')'} points={[x(g[0])+','+(top+graphHeight),...g.map(i=>x(i)+','+y(candles[i].close)),x(g[g.length-1])+','+(top+graphHeight)].join(' ')}/>)}
     {line ? groups.map((group,j) => group.length===1 ? <circle key={j} cx={x(group[0])} cy={y(candles[group[0]].close)} r="2" fill="#e2be70"/> : <polyline key={j} fill="none" stroke="#e2be70" strokeWidth="2" vectorEffect="non-scaling-stroke" points={group.map(i => `${x(i)},${y(candles[i].close)}`).join(' ')}/>) : candles.map((c, i) => { const color = c.close >= c.open ? '#ff5364' : '#4295ff'; return <g key={c.time + i}><line x1={x(i)} x2={x(i)} y1={y(c.high)} y2={y(c.low)} stroke={color} strokeWidth={1.25}/><rect x={x(i) - bar / 2} y={Math.min(y(c.open), y(c.close))} width={bar} height={Math.max(1.5, Math.abs(y(c.open) - y(c.close)))} fill={color}/></g>; })}
     {volume && candles.map((c, i) => c.volume == null ? null : <rect key={i} x={x(i) - bar / 2} y={height - bottom - c.volume / maxVolume * (volumeHeight - 5)} width={bar} height={c.volume / maxVolume * (volumeHeight - 5)} fill={c.close >= c.open ? '#a74c3f' : '#2c7869'}/>)}
     <g pointerEvents="none">

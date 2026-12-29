@@ -296,6 +296,7 @@ export function Board({
     };
   }
 
+  const [folded,fold]=useState<Panel[]>([]);
   const [focus, zoom] = useState<Panel | null>(null);
   // Keep the event list with the market summary for custom widths, editing and fullscreen.
   const pair = visible.indexOf('context');
@@ -451,8 +452,9 @@ export function Board({
                 </button>
               </div>
             )}
-            {cards[k]}
-            {k === (pairWatch ? 'watch' : 'context') && activity}
+            {!draft&&!focus&&!['stats','links','charts'].includes(k)&&<button className="bt-fold" aria-expanded={!folded.includes(k)} onClick={()=>fold(xs=>xs.includes(k)?xs.filter(x=>x!==k):[...xs,k])}>{panels[k]} {folded.includes(k)?'펼치기 ＋':'접기 −'}</button>}
+            {(draft||focus||!folded.includes(k))&&cards[k]}
+            {(draft||focus||!folded.includes(k))&&k === (pairWatch ? 'watch' : 'context') && activity}
           </section>
         ))}
       </div>

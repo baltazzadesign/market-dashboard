@@ -1,5 +1,6 @@
 'use client';
 import {Thermometer} from '../visual/Market';
+import {TurnoverMap} from './TurnoverMap';
 import {mapSectors} from '@/lib/sector-map-model'
 import type {Sector} from '@/lib/market-research'
 import type { RankingResponse } from '@/lib/investor-ranking';
@@ -305,8 +306,6 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
           amount: s.turnoverRaw ?? 0,
           url: '/research',
         }));
-  const total=items.reduce((sum,x)=>sum+x.amount,0);
-  const max = Math.max(1, ...items.map((t) => t.amount));
   return (
     <div className="ds ds-stack ds-card">
       <div className="ds-line">
@@ -330,31 +329,7 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
         </small>
       )}
       {items.length ? (
-        <div className="ds-heat">
-          {items.map((t, i) => (
-            <Link
-              key={i}
-              href={t.url}
-              style={{
-                flexGrow: 1 + 4 * Math.sqrt(Math.max(0, t.amount) / max),
-                background:
-                  'color-mix(in srgb, ' +
-                  (t.value > 0 ? 'var(--up)' : t.value < 0 ? 'var(--down)' : 'var(--muted)') +
-                  ' ' +
-                  Math.min(70, 10 + Math.abs(t.value) * (investor ? 60 / max : 11)) +
-                  '%, var(--surface))',
-              }}
-            >
-              {'market' in t&&typeof t.market==='string'&&<small className="bt-exchange">{t.market}</small>}
-              {t.label}
-              <b>
-                {n(t.value, 2, true)}
-                {investor ? '억' : '%'}
-              </b>
-              {'market' in t&&<small className="bt-share">비중 {total&&t.amount?n(t.amount/total*100,1)+'%':'—'}</small>}
-            </Link>
-          ))}
-        </div>
+        <TurnoverMap key={view} items={items} mode={view}/>
       ) : (
         <p>
           {investor

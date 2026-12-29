@@ -21,4 +21,4 @@ export function calendarTone(kospi:number|null,kosdaq:number|null) {
   if(kospi*kosdaq<0)return 'mixed';
   return 'neutral';
 }
-export const calendarBackground={up:'#30181d',mixed:'#302415',down:'#14263b',neutral:'#162011'};
+export const calendarBackground={up:'#39202a',mixed:'#31281d',down:'#192c47',neutral:'#191f29'};
