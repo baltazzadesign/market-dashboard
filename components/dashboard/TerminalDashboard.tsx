@@ -1,4 +1,5 @@
 "use client";
+import {isFlag,useChoice} from '../desk/Device';
 import {SessionRange,usePrior} from './SessionRange';
 import {MiniCandles} from '../visual/Market';
 import {ReturnStrip} from '../desk/Return'
@@ -71,6 +72,7 @@ function IndexCard({ details,candles, quote, label, fallback, rows, onClick }: {
 }
 
 export default function TerminalDashboard() {
+  const [largeFlow,setLargeFlow]=useChoice<boolean>('dashboard-flow-large',false,isFlag);
   const [draft,arrange]=useState<Layout|null>(null);
   const [date, setDate] = useState(''), [now, setNow] = useState<Date | null>(null), [modal, setModal] = useState<'chart' | 'board' | 'future' | null>(null), [kind, setKind] = useState<ChartKind>('kospi');
   const [domain, setDomain] = useState<Domain>([540, 930]);
@@ -143,7 +145,7 @@ export default function TerminalDashboard() {
     <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
     <Board activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes}><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse}/></div>
-      ,charts: <div className="terminal-chart-row">
+      ,charts: <div className="terminal-chart-row" data-large-flow={largeFlow}>
         <TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/>
         <section className={'terminal-panel terminal-flow-panel ' + styles.flow}>
           <div className="terminal-panel-heading">
@@ -163,8 +165,9 @@ export default function TerminalDashboard() {
           {rows.length
             ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact events={events} syncGroup="terminal-overview" onExpand={() => expand('flow')}/>
             : <div className={'terminal-empty terminal-price-empty' + (feed.loading ? ' chart-skeleton' : '')}>{feed.loading ? '수급 기록 조회 중…' : '저장된 수급 기록이 없습니다.'}</div>}
-          <div className="terminal-chart-caption">
-            <span>{last ? last.time+' 기준 · 누적 순매수' : '수급 기록 대기'}</span>
+          <div className="terminal-chart-caption bt-flow-footer">
+            <span>{last ? last.time+' 기준' : '수급 기록 대기'}</span>
+            <button type="button" aria-pressed={largeFlow} onClick={()=>setLargeFlow(v=>!v)}>{largeFlow?'기본 크기':'크게 보기'}</button>
             <Link href="/flow">수급 상세 ›</Link>
           </div>
         </section>
