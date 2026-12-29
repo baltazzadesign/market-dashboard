@@ -1,4 +1,5 @@
 "use client";
+import { openMinute } from '@/lib/market-calendar';
 import { marketClosedReason } from '@/lib/market-calendar';
 import { useHolidays } from '@/components/dashboard/LiveInterface';
 import { journalLink } from "@/lib/journal-link";
@@ -298,7 +299,7 @@ export default function Desk() {
         ? undefined
         : setInterval(() => {
             const t = kstParts();
-            if (!marketClosedReason(t.date,holidays) && t.minute >= 540 && t.minute <= 930) load();
+            if (!marketClosedReason(t.date,holidays) && t.minute >= openMinute(t.date) && t.minute <= 930) load();
           }, 60000);
     return () => {
       clearInterval(i);
@@ -326,7 +327,7 @@ export default function Desk() {
         if (!j.live && (j.notice || j.blocked === "정규장 종료")) {
           const t=kstParts();
           delay = marketClosedReason(t.date,holidays)||t.minute>=930 ? 900000 :
-            Math.min(300000,Math.max(10000,(540-t.minute)*60000-Date.now()%60000+2000));
+            Math.min(300000,Math.max(10000,(openMinute(t.date)-t.minute)*60000-Date.now()%60000+2000));
         }
         show(j.bars?.length ? j : null);
         warn(

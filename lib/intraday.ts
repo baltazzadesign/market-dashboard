@@ -1,3 +1,4 @@
+import { openMinute } from './market-calendar';
 export const periods = [1, 3, 5, 15, 60] as const;
 export type Bar = {
   minute: number;
@@ -45,7 +46,7 @@ export function barsOf(
       r.cntg_vol,
     ].map((x) => numberOf(x) ?? NaN);
     if (
-      minute < 540 ||
+      minute < openMinute(date) ||
       minute >= Math.min(before, 931) ||
       !(
         volume > 0 &&

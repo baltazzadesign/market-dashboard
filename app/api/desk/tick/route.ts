@@ -1,3 +1,5 @@
+import { exchangeClosures } from '@/lib/futures-store';
+import { openMinute } from '@/lib/market-calendar';
 import {sendEntries} from '@/lib/screen-push';
 import { after } from 'next/server';
 import { settle, recordSignal } from '@/lib/desk-audit';
@@ -30,9 +32,9 @@ export async function POST(request: Request) {
     const now = kstParts(),
       { date, minute } = now;
     if (
-      minute < 540 ||
+      minute < openMinute(date) ||
       minute > 959 ||
-      marketClosedReason(date, parseAdditionalHolidays(process.env.MARKET_HOLIDAYS))
+      marketClosedReason(date, await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)))
     )
       return output({ ok: true });
     const lock = 'tick-' + date + '-' + minute;

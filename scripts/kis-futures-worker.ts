@@ -7,7 +7,7 @@ import path from 'node:path';
 import { FUTURES_KIS, resolveFront, minuteBars, dayQuote } from '../lib/kis-futures';
 import { kisTerminal, outputRows } from '../lib/kis-terminal';
 import { normalizedDate, type FutureContract, type FutureBar, type FutureQuote } from '../lib/futures-model';
-import { configuredCalendar, contractTradable, kstParts, kstInstant, FUTURES_SESSION, sessionAt, type FutureCalendar } from '../lib/futures-session';
+import { addDate, configuredCalendar, contractTradable, kstParts, kstInstant, FUTURES_SESSION, sessionAt, type FutureCalendar } from '../lib/futures-session';
 import { acquireFuturesLease, persistFutures, futuresDb, upsertFutures, storedCalendar } from '../lib/futures-store';
 import { MinuteAggregator, parseFuturesFrame } from '../lib/futures-stream';
 import { retryIO, transportIssue } from './collector-retry';
@@ -93,6 +93,12 @@ async function calendarRefresh(){
     const b=await kisTerminal('/uapi/domestic-stock/v1/quotations/chk-holiday','CTCA0903R',{BASS_DT:today.replaceAll('-',''),CTX_AREA_FK:'',CTX_AREA_NK:''},86400000);
     const rows=outputRows(b.output).flatMap(r=>{const date=normalizedDate(r.bass_dt);return date&&['Y','N'].includes(String(r.opnd_yn))?[{date,open:r.opnd_yn==='Y',updated_at:new Date().toISOString()}]:[];});
     if(!rows.length)throw Error('영업일 응답이 비어 있습니다.');
+    const covered=new Set(rows.map(r=>r.date));
+    const missing=Array.from({length:7},(_,i)=>addDate(today,i)).filter(d=>!covered.has(d));
+    if(missing.length){
+      console.warn('[futures] KIS 영업일 누락, 기존 일정 유지:',missing.join(','));
+      calendarRetryAt=Date.now()+3600000;
+    }
     calendar=configuredCalendar({...calendar,...Object.fromEntries(rows.map(r=>[r.date,{open:r.open}]))});
     await retryIO('futures:영업일 저장',()=>upsertFutures('futures_calendar',rows,'date'),()=>stopping);
   }catch(e){

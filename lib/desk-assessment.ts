@@ -1,3 +1,4 @@
+import { openMinute } from './market-calendar';
 import { kisTerminal, outputRows } from './kis-terminal';
 import { kstParts, minuteLabel, timeToMinute } from './balta-model';
 import { barsOf, assess, numberOf } from './intraday';
@@ -22,7 +23,7 @@ export async function assessSymbol(
       .catch(() => []);
   const end = Math.min(930, now.minute);
   const pages = [0, 30, 60]
-    .filter((offset) => end - offset >= 540)
+    .filter((offset) => end - offset >= openMinute(date))
     .map((offset) =>
       quote(
         'inquire-time-itemchartprice',
@@ -77,7 +78,7 @@ export async function assessSymbol(
     regime: String(pulse?.regime ?? '판정 대기'),
     time: pulse?.time,
     breadth: pulse?.factors?.[0]?.detail,
-    fresh: pulse?.date === date && fresh(pulse.time) && timeToMinute(pulse.time) >= 540,
+    fresh: pulse?.date === date && fresh(pulse.time) && timeToMinute(pulse.time) >= openMinute(date),
   };
   const result = assess(bars, f, market, now.minute);
   const contiguous=bars.length>=5&&bars.slice(-5).every((b,i)=>b.minute===now.minute-5+i);

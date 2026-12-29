@@ -30,7 +30,7 @@ export async function storedDaily(product:FutureProduct,mode:SessionMode,start:s
 let calendarCache:{until:number;value:FutureCalendar}|null=null;
 export async function storedCalendar():Promise<FutureCalendar> {
   if(calendarCache&&calendarCache.until>Date.now())return calendarCache.value;
-  const rows=await futuresDb<{date:string;open:boolean}[]>('futures_calendar?select=date,open&limit=1000');
+  const rows=await futuresDb<{date:string;open:boolean}[]>('futures_calendar?select=date,open&order=date.desc&limit=1000');
   const value=Object.fromEntries(rows.map(r=>[r.date,{open:r.open}]));calendarCache={until:Date.now()+3600000,value};return value;
 }
 export function acquireFuturesLease(owner:string) {return futuresDb<boolean>('rpc/futures_lease',{method:'POST',body:JSON.stringify({p_owner:owner})});}
@@ -41,3 +41,16 @@ export async function lastNightQuote(product:FutureProduct) {
 export type CollectorHealth={connected:boolean;updated_at:string;last_error:string|null;last_message_at:string|null};
 export async function collectorHealth(){return (await futuresDb<CollectorHealth[]>('futures_collector?select=connected,updated_at,last_error,last_message_at&id=eq.main&limit=1'))[0]??null;}
 export type {FutureSession};
+
+ 
+// KIS chk-holiday is refreshed daily by the existing futures worker.
+// Only add closures. An open row must never cancel a configured holiday.
+export async function exchangeClosures(configured:string[]) {
+  try {
+    const calendar=await storedCalendar();
+    const extra=Object.keys(calendar).filter(d=>calendar[d].open===false && ![0,6].includes(new Date(d+'T00:00Z').getUTCDay()));
+    return [...new Set([...configured,...extra])];
+  } catch {
+    return configured;
+  }
+}

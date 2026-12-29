@@ -1,3 +1,4 @@
+import { openMinute } from './market-calendar';
 import { db, MemberError } from './member-store';
 import { kstParts, minuteLabel } from './balta-model';
 import { kisTerminal, outputRows } from './kis-terminal';
@@ -37,7 +38,7 @@ export async function readTape(code: string,through=930) {
   if (!/^\d{6}$/.test(code)) throw new MemberError('종목코드를 확인해 주세요.');
   const now = kstParts(),
     end = Math.min(930, now.minute,through);
-  if (end <= 540) return { code, date: now.date, bars: [] };
+  if (end <= openMinute(now.date)) return { code, date: now.date, bars: [] };
   const result = await kisTerminal(
     '/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice',
     'FHKST03010200',

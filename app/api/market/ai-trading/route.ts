@@ -1,3 +1,5 @@
+import { exchangeClosures } from '@/lib/futures-store';
+import { openMinute } from '@/lib/market-calendar';
 import {after} from 'next/server'
 import {recordSignal} from '@/lib/desk-audit'
 import { currentMember } from "@/lib/member-store";
@@ -27,10 +29,10 @@ export async function GET(request: Request) {
     date = now.date;
   const closed = marketClosedReason(
     date,
-    parseAdditionalHolidays(process.env.MARKET_HOLIDAYS),
+    await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)),
   );
-  const live = !closed && now.minute >= 540 && now.minute < 930;
-  if (closed || now.minute < 540)
+  const live = !closed && now.minute >= openMinute(date) && now.minute < 930;
+  if (closed || now.minute < openMinute(date))
     return response({
       date,
       code,

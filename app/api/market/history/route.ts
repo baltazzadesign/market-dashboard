@@ -1,3 +1,4 @@
+import { exchangeClosures } from '@/lib/futures-store';
 import { monthClosedDates, parseAdditionalHolidays } from "@/lib/market-calendar";
 import { readHistory } from "@/lib/market-history-data";
 import { validMonth, shiftMonth, monthEnd } from "@/lib/market-history-model";
@@ -14,11 +15,11 @@ export async function GET(request:Request){
     const months=Number(query.get("months")??3);
     if(!Number.isInteger(months)||months<3||months>24)throw new MarketDataError("조회 기간은 3~24개월입니다.",400);
     const start=shiftMonth(month,-months)+"-01",end=monthEnd(month);
-    const holidays = parseAdditionalHolidays(process.env.MARKET_HOLIDAYS);
+    const holidays = await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
     const [days, calendar] = await Promise.all([
       readHistory(start, end, request.signal),
       query.get("closes") === "1" ? readCalendarCloses(month, holidays) : undefined,
     ]);
-    return Response.json({ok:true,month,start,end,days,calendar,closedDates:monthClosedDates(month,holidays),holidayCalendarYear:2026,asOf:kstParts().clock},{headers:{"Cache-Control":"private, no-store"}});
+    return Response.json({ok:true,month,start,end,days,calendar,closedDates:monthClosedDates(month,holidays),holidayCalendarYear:Number(month.slice(0,4)),asOf:kstParts().clock},{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){return marketError(error);}
 }

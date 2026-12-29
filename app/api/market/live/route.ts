@@ -1,3 +1,4 @@
+import { exchangeClosures } from '@/lib/futures-store';
 import { parseSectors } from "@/lib/market-research";
 import { indexSnapshot } from "@/lib/kis-history";
 import { buildInvestorFlows, parseInvestorBreakdown, type InvestorBreakdown } from "@/lib/investor-flow";
@@ -1802,7 +1803,7 @@ export async function GET(req: Request) {
     const createdat = getKstDateString(now);
     const minuteKey = `${createdat} ${timeStr}`;
     const parts = kstParts(now);
-    const extraHolidays = parseAdditionalHolidays(process.env.MARKET_HOLIDAYS);
+    const extraHolidays = await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
     const marketStatus = getKrxMarketStatus(now, extraHolidays);
     const isMarketTime = isRegularObservation(createdat, timeStr, extraHolidays);
     const recordSession = isMarketTime ? "REGULAR" : marketStatus.session;

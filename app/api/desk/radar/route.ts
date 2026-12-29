@@ -1,3 +1,5 @@
+import { exchangeClosures } from '@/lib/futures-store';
+import { openMinute } from '@/lib/market-calendar';
 import { leaderSummary } from '@/lib/market-dna';
 import { marketDate, ranksFor } from '@/lib/desk-market';
 import { measure } from '@/lib/measure';
@@ -33,10 +35,10 @@ export async function POST(request: Request) {
       return deny();
     const { date, minute } = kstParts();
     if (
-      minute < 545 ||
+      minute < openMinute(date) + 5 ||
       minute > 930 ||
       minute % 5 ||
-      marketClosedReason(date, parseAdditionalHolidays(process.env.MARKET_HOLIDAYS))
+      marketClosedReason(date, await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)))
     )
       return output({ skipped: true });
     if (
@@ -140,7 +142,7 @@ export async function GET(request: Request) {
       selected = new URL(request.url).searchParams.get('date');
     if (selected && (!isValidDate(selected) || selected > now.date))
       return output({ error: '날짜를 확인하세요.' }, 400);
-    const closed = marketClosedReason(now.date, parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
+    const closed = marketClosedReason(now.date, await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)));
     const date = selected || (await marketDate(now));
     if (new URL(request.url).searchParams.get('view') === 'leaders') {
       const live = date === now.date;
@@ -161,7 +163,7 @@ export async function GET(request: Request) {
         ? '기록'
         : closed
           ? '휴장'
-          : now.minute < 540
+          : now.minute < openMinute(now.date)
             ? '장전'
             : now.minute < 930
               ? '장중'

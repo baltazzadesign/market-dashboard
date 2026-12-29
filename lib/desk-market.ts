@@ -1,3 +1,5 @@
+import { exchangeClosures } from './futures-store';
+import { openMinute } from './market-calendar';
 import { unstable_cache } from 'next/cache';
 import { db } from './member-store';
 import { marketClosedReason, parseAdditionalHolidays } from './market-calendar';
@@ -11,15 +13,15 @@ const recentClose = unstable_cache(
         before +
         '&order=createdat.desc&select=createdat&limit=24',
     );
-    const holidays = parseAdditionalHolidays(process.env.MARKET_HOLIDAYS);
+    const holidays = await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
     return dates.find((x) => !marketClosedReason(x.createdat, holidays))?.createdat ?? '';
   },
   ['desk-recent-close-v2'],
   { revalidate: 300 },
 );
 export async function marketDate(now: { date: string; minute: number }) {
-  const closed = marketClosedReason(now.date, parseAdditionalHolidays(process.env.MARKET_HOLIDAYS));
-  if (!closed && now.minute >= 540) return now.date;
+  const closed = marketClosedReason(now.date, await exchangeClosures(parseAdditionalHolidays(process.env.MARKET_HOLIDAYS)));
+  if (!closed && now.minute >= openMinute(now.date)) return now.date;
   return (await recentClose(now.date)) || now.date;
 }
 async function readFrames(date: string) {

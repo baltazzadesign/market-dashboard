@@ -1,3 +1,4 @@
+import {marketClosedReason, openMinute, specialOpenings} from './market-calendar';
 export const TZ = "Asia/Seoul";
 
 export function getKstNow() {
@@ -52,7 +53,7 @@ export const HOLIDAYS_2026 = new Set([
 ]);
 
 export function isHoliday(date: Date) {
-  return HOLIDAYS_2026.has(formatDateKst(date));
+  return !!marketClosedReason(formatDateKst(date));
 }
 
 export function getSessionType(date: Date): "NXT" | "REG" | "CLOSED" {
@@ -60,10 +61,12 @@ export function getSessionType(date: Date): "NXT" | "REG" | "CLOSED" {
 
   const nxtStart = 8 * 60 + 50;   // 08:50
   const nxtEnd = 9 * 60;          // 09:00
-  const regStart = 9 * 60;        // 09:00
+  const day = formatDateKst(date);
+  if (marketClosedReason(day)) return "CLOSED";
+  const regStart = openMinute(day);
   const regEnd = 15 * 60 + 30;    // 15:30
 
-  if (mins >= nxtStart && mins < nxtEnd) return "NXT";
+  if (!specialOpenings[day]?.noPreMarket && mins >= nxtStart && mins < nxtEnd) return "NXT";
   if (mins >= regStart && mins <= regEnd) return "REG";
   return "CLOSED";
 }

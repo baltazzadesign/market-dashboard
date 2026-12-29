@@ -1,4 +1,4 @@
-import { marketClosedReason, parseAdditionalHolidays } from './market-calendar';
+import { specialOpenings, marketClosedReason, parseAdditionalHolidays } from './market-calendar';
 export type FutureSession = 'DAY' | 'NIGHT';
 export type SessionMode = FutureSession | 'ALL';
 export type CalendarDay = { open: boolean; dayOpen?: string; dayClose?: string; nightClosed?: boolean };
@@ -40,7 +40,7 @@ export function nextSpotDate(openingDate: string, calendar: FutureCalendar = {})
 export function sessionBounds(openingDate: string, session: FutureSession, calendar: FutureCalendar = {}, expiry?: string | null) {
   const cfg = FUTURES_SESSION, day = calendar[openingDate];
   return {
-    start: kstInstant(openingDate,session==='NIGHT'?cfg.nightOpen:day?.dayOpen??cfg.dayOpen),
+    start: kstInstant(openingDate,session==='NIGHT'?cfg.nightOpen:day?.dayOpen??specialOpenings[openingDate]?.futures??cfg.dayOpen),
     end: kstInstant(session==='NIGHT'?addDate(openingDate,1):openingDate,session==='NIGHT'?cfg.nightClose:expiry===openingDate?cfg.expiryClose:day?.dayClose??cfg.dayClose),
   };
 }

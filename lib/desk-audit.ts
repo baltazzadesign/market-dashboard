@@ -1,3 +1,4 @@
+import { openMinute } from './market-calendar';
 import { db } from './member-store';
 import { readTape } from './desk-server';
 import type { Tape } from './desk-signals';
@@ -5,7 +6,7 @@ import { auditPatch, dueWindows, type Audit } from './market-dna';
 import { measure } from './measure';
 import { kstParts } from './balta-model';
 export async function recordSignal(id: string, code: string, date: string, minute: number, price: number) {
-  if (!price || price <= 0 || !Number.isFinite(price) || minute < 540 || minute >= 930) return;
+  if (!price || price <= 0 || !Number.isFinite(price) || minute < openMinute(date) || minute >= 930) return;
   try {
     await db(
       'balta_signal_audit',
@@ -24,10 +25,10 @@ export async function settle(
   budget: number,
 ) {
   const { date, minute } = now;
-  if (minute < 546) return;
+  if (minute < openMinute(date) + 6) return;
   // Revisit older unresolved marks after the close. The provider only returns the 30 bars up to the requested time.
   const recovery = budget > 0 && minute >= 935 && minute % 3 === 2;
-  const ranges = dueWindows(minute).map((r) => (recovery ? { ...r, from: 540 } : r));
+  const ranges = dueWindows(minute).map((r) => (recovery ? { ...r, from: openMinute(date) } : r));
   if (!ranges.length) return;
   const filter = ranges
     .map(({ h, from, to }) => `and(p${h}.is.null,minute.gte.${from},minute.lte.${to})`)

@@ -3,6 +3,7 @@ import { marketClosedReason } from './market-calendar';
 export type EconomicEvent = { date: string; label: string; source: string; href: string };
 export function schedule(holidays: string[] = []) {
   const events: EconomicEvent[] = [];
+  events.push({date:'2027-01-04',label:'새해 첫 거래일 · 선물 09:45, 주식 10:00 개장',source:'한국거래소',href:'https://www.kif.re.kr/KIF/Publication/OthersDetail.aspx?ControlNo=371144&NodeID=402'});
   function add(label: string, source: string, href: string, dates: string[]) {
     for (const d of dates) events.push({ date: '2027-' + d, label, source, href });
   }

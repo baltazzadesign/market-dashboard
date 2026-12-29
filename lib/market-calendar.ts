@@ -97,9 +97,18 @@ export const KRX_SESSION_LABELS: Record<KrxSession, string> = {
 export function krxRegime(date: string) {
   return date < KRX_AFTER_MARKET_EFFECTIVE_DATE ? "PRE_20260914" as const : "FROM_20260914" as const;
 }
+// KRX annual opening notice, 2026-12-17. Add confirmed exceptions by KST date.
+export const specialOpenings: Readonly<Record<string,{stock:string; futures:string; noPreMarket?:boolean}>> = {
+  '2027-01-04': {stock:'10:00', futures:'09:45', noPreMarket:true},
+};
+export function regularOpen(date:string){return specialOpenings[date]?.stock ?? '09:00'}
+export function openMinute(date:string){
+  const [hour,minute]=regularOpen(date).split(':').map(Number);
+  return hour*60+minute;
+}
 export function getKrxSession(date: string, time: string, additional: readonly string[] = []): KrxSession {
   if (marketClosedReason(date, additional) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return "CLOSED";
-  if (time >= "09:00" && time < "15:30") return "REGULAR";
+  if (time >= regularOpen(date) && time < "15:30") return "REGULAR";
   if (time >= "15:30" && time < "16:00") return "AFTER_HOURS_CLOSE";
   if (date < KRX_AFTER_MARKET_EFFECTIVE_DATE && time >= "16:00" && time < "18:00") return "OLD_AFTER_HOURS_SINGLE_PRICE";
   if (date >= KRX_AFTER_MARKET_EFFECTIVE_DATE && time >= "16:00" && time < "20:00") return "KRX_AFTER_MARKET";
@@ -108,7 +117,7 @@ export function getKrxSession(date: string, time: string, additional: readonly s
 // Keep the existing collector's 15:30 observation. This is NOT a claim that
 // a response fetched at 15:30 contains exchange-certified closing prices.
 export function isRegularObservation(date: string, time: string, additional: readonly string[] = []) {
-  return !marketClosedReason(date, additional) && /^(?:09|1[0-4]):[0-5]\d$|^15:(?:[0-2]\d|30)$/.test(time);
+  return !marketClosedReason(date, additional) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) && time >= regularOpen(date) && time <= "15:30";
 }
 export function getKrxMarketStatus(now: Date = new Date(), additional: readonly string[] = []) {
   if (!Number.isFinite(now.getTime())) throw new RangeError("Invalid market timestamp");
@@ -125,7 +134,7 @@ export function getKrxMarketStatus(now: Date = new Date(), additional: readonly 
     asOf: now.toISOString(), session, label: KRX_SESSION_LABELS[session],
     regime: krxRegime(tradeDate), closedReason: marketClosedReason(tradeDate, additional),
     regularObservationAllowed: isRegularObservation(tradeDate, time, additional),
-    officialCloseTime: "15:30", regularCloseVerified: false,
+    regularOpenTime: regularOpen(tradeDate), officialCloseTime: "15:30", regularCloseVerified: false,
     // TODO: verify KIS field semantics, timestamps, venue and session counters
     // before adding an adapter. Never substitute an index or an old auction quote.
     afterMarket: { availability: "NOT_CONNECTED" as const, collectionEnabled: false,

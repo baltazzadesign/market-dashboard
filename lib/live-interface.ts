@@ -1,4 +1,4 @@
-import { getKrxMarketStatus, maintainedCalendar, marketClosedReason } from './market-calendar';
+import { regularOpen, getKrxMarketStatus, maintainedCalendar, marketClosedReason } from './market-calendar';
 import type { AiRun } from './balta-ai-dashboard';
 
 export type MotionLevel = 'OFF' | 'LOW' | 'HIGH';
@@ -11,13 +11,13 @@ export function liveSession(now: number, holidays: readonly string[] = []) {
   const status = getKrxMarketStatus(new Date(now), holidays);
   const hour = Number(status.time.slice(0, 2));
   const lighting = hour >= 6 && hour < 10 ? 'morning' : hour >= 19 || hour < 6 ? 'night' : 'day';
-  return { ...status, lighting, theme: status.closedReason ? 'closed' : status.session === 'REGULAR' ? 'regular' : status.session !== 'CLOSED' ? 'after' : hour < 9 ? 'preopen' : 'closed' };
+  return { ...status, lighting, theme: status.closedReason ? 'closed' : status.session === 'REGULAR' ? 'regular' : status.session !== 'CLOSED' ? 'after' : status.time < regularOpen(status.tradeDate) ? 'preopen' : 'closed' };
 }
 export function freshMarketRecord(date: string, time: string, now: number, holidays: readonly string[] = []) {
   if (!now || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return false;
   const current = liveSession(now, holidays);
   const age = now - Date.parse(`${date}T${time}:00+09:00`);
-  return current.session === 'REGULAR' && date === current.tradeDate && time >= '09:00' && time < '15:30' && age >= 0 && age <= 5 * 60_000;
+  return current.session === 'REGULAR' && date === current.tradeDate && time >= regularOpen(date) && time < '15:30' && age >= 0 && age <= 5 * 60_000;
 }
 // Only promise an opening within the maintained annual exchange calendar.
 export function nextMarketOpen(now: number, holidays: readonly string[] = []): number | null {
@@ -27,7 +27,7 @@ export function nextMarketOpen(now: number, holidays: readonly string[] = []): n
   for (let i = 0; i < 15; i++, day.setUTCDate(day.getUTCDate() + 1)) {
     const date = day.toISOString().slice(0, 10);
     if (!maintainedCalendar(date)) return null;
-    const opening = Date.parse(date + 'T09:00:00+09:00');
+    const opening = Date.parse(date + 'T' + regularOpen(date) + ':00+09:00');
     if (opening > now && !marketClosedReason(date, holidays)) return opening;
   }
   return null;
