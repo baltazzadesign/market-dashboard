@@ -101,3 +101,10 @@ main .chart-skeleton,main .br-skeleton,main .chart-loading{background-image:line
  .terminal-dashboard .terminal-chart-row[data-resized=true]>.terminal-flow-panel{align-self:stretch;grid-template-rows:auto auto minmax(var(--plot),1fr) auto}
  html .terminal-dashboard .ds-slot .terminal-chart-row[data-resized=true]>.terminal-flow-panel .chart-plot.compact{height:100%!important}
 }
+
+.bt-detach{position:relative}
+.bt-detach summary{list-style:none;cursor:pointer;color:var(--accent);border:1px solid var(--border);border-radius:8px;line-height:32px;padding-inline:9px}
+.bt-detach[open] summary{background:var(--accent-soft)}
+.bt-detach>div{position:absolute;right:0;bottom:calc(100% + 5px);min-width:146px;display:grid;padding:6px;background:var(--raised);box-shadow:0 10px 26px #0007;border:1px solid var(--border);border-radius:10px;z-index:12}
+.bt-detach a{font-size:13px;padding:10px 12px;color:var(--foreground);border-radius:6px;text-decoration:none}
+.bt-detach a:is(:hover,:focus-visible){background:var(--accent-soft);color:var(--accent)}

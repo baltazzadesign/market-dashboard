@@ -208,10 +208,10 @@ export default function TerminalDashboard() {
             <output>{height?height+'px':'자동'}</output>
           </label>
           <button title="차트 높이 자동 맞춤" onClick={()=>{setDragHeight(null);saveHeight(0);setLargeFlow(false)}}>초기화</button>
-          <select aria-label="차트 새 창 열기" value="" onChange={e=>{if(e.target.value)window.open('/?screen='+e.target.value,'_blank','popup,noopener,width=1120,height=780')}}>
-            <option value="">새 창 ↗</option>
-            {(['kospi','kosdaq','flow','breadth'] as const).map(k=><option key={k} value={k}>{chartNames[k]}</option>)}
-          </select>
+          <details className="bt-detach">
+            <summary>새 창 ↗</summary>
+            <div>{(['kospi','kosdaq','flow','breadth'] as const).map(k=><a key={k} href={'/?screen='+k} target="_blank" rel="noopener noreferrer" aria-label={chartNames[k]+' 차트 새 창'}>{chartNames[k]} ↗</a>)}</div>
+          </details>
           {saveError&&<small>{saveError}</small>}
         </div>
       </div>
