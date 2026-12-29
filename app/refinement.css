@@ -236,7 +236,9 @@ dialog .terminal-chart:not(.is-compact) .chart-controls{top:0}
 .bt-rotation-tools,.bt-flow-source{justify-content:space-between;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .bt-rotation-tools>div:last-child{justify-content:space-between;gap:9px}
 .bt-rotation-tools button:disabled{opacity:.4;cursor:default}
-.bt-rotation.ax-scroll{max-height:470px}
+.bt-rotation.ax-scroll{display:block;max-height:470px;width:100%;overflow:auto}
+.bt-rotation.ax-scroll table.ax-rotation{width:100%;min-width:100%;border-spacing:2px}
+.bt-rotation.ax-scroll table.ax-rotation td button{width:100%}
 .bt-rotation .ax-rotation{table-layout:fixed}
 .bt-rotation .ax-rotation th:first-child{width:110px;white-space:normal;overflow-wrap:anywhere}
 .bt-rotation .ax-rotation button{min-width:0;padding:5px 1px;min-height:34px;white-space:nowrap}
