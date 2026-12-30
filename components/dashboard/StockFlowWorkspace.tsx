@@ -76,6 +76,13 @@ export default function StockFlowWorkspace({initialCode='',initialQuery='',initi
   const values=useMemo(()=>stockFlowSeries(rows,unit,mode),[rows,unit,mode]);
   const totals=useMemo(()=>stockFlowTotals(rows,unit),[rows,unit]);
   const selectedDay=rows[Math.min(day??rows.length-1,rows.length-1)],suffix=unit==='money'?'억':'주';
+  // Quote and flow can close on different dates. Use one dated snapshot across the legend.
+  const flowAsOf = useMemo(()=>{
+    for(let j=rows.length-1;j>=0;j--){
+      if(stockInvestors.slice(0,3).some(i=>rows[j][unit][i.key]!=null))return j;
+    }
+    return -1;
+  },[rows,unit]);
   const missingCumulative=mode==='cumulative'&&selected.some(k=>rows.some(r=>r[unit][k]===null));
   function detachChoice(key:'investor'|'mode'){
     const url = new URL(window.location.href);
@@ -101,13 +108,14 @@ export default function StockFlowWorkspace({initialCode='',initialQuery='',initi
       <div className={s.chartHeading}><h2>주가 + 투자자 수급</h2><div className={s.segment} aria-label="조회 기간">{stockRanges.map(r=><button key={r} aria-pressed={range===r} onClick={()=>setRange(r)}>{periods[r]}</button>)}</div><span className={s.daily}>일봉</span><div className={s.segment} aria-label="차트 배치"><button aria-pressed={!split} onClick={()=>setSplit(false)}>겹쳐보기</button><button aria-pressed={split} onClick={()=>setSplit(true)}>분리보기</button></div></div>
       <details className="bt-line-options"><summary>표시 설정 · {mode==='daily'?'일별':'누적'} · {unit==='money'?'금액':'수량'} · 투자자 {selected.length}종</summary>
       <div className={s.toolbar}><button className={s.investor} aria-pressed={showPrice} onClick={()=>setShowPrice(v=>!v)} style={{'--investor-color':'#dce4d5'} as React.CSSProperties}><span className={s.check} aria-hidden="true">{showPrice?'✓':''}</span>주가</button><button className={s.investor} aria-pressed={showCash} onClick={()=>{setShowCash(v=>!v);setFilingDay(null);}} style={{'--investor-color':'#d9b871'} as React.CSSProperties}><span className={s.check} aria-hidden="true">{showCash?'✓':''}</span>현금흐름</button><button className={s.investor} aria-pressed={showDisclosures} onClick={()=>setShowDisclosures(v=>!v)} style={{'--investor-color':'#79bc8d'} as React.CSSProperties}><span className={s.check} aria-hidden="true">{showDisclosures?'✓':''}</span>공시</button><div className={s.segment} aria-label="수급 계산 방식"><button aria-pressed={mode==='cumulative'} onClick={()=>{detachChoice('mode');setMode('cumulative')}}>누적 순매수</button><button aria-pressed={mode==='daily'} onClick={()=>{detachChoice('mode');setMode('daily')}}>일별 순매수</button></div><div className={s.segment} aria-label="수급 단위"><button aria-pressed={unit==='money'} onClick={()=>setUnit('money')}>금액</button><button aria-pressed={unit==='quantity'} onClick={()=>setUnit('quantity')}>수량</button></div></div></details>
+      {rows.length>0&&<div className="bt-key-time">{flowAsOf<0?'수급 자료 대기':rows[flowAsOf].date+' 기준 · '+(mode==='daily'?'일별':'기간 누적')+' 순매수'}</div>}
       <div className="bt-stock-key" aria-label="투자자별 수급선">
         {stockInvestors.filter((i,j)=>j<3||selected.includes(i.key)).map(i=>{
           const available=!visible||rows.some(r=>r[unit][i.key]!=null);
-          const value=values.at(-1)?.[i.key];
+          const value=values[flowAsOf]?.[i.key];
           return <button key={i.key} type="button" disabled={!available} aria-pressed={selected.includes(i.key)}
             onClick={()=>toggle(i.key)} style={{'--ink':i.color} as React.CSSProperties}
-            title={i.label+' · '+(rows.at(-1)?.date??'')+' '+(mode==='daily'?'일별':'기간 누적')+' 순매수'}>
+            title={i.label+' · '+(rows[flowAsOf]?.date??'')+' '+(mode==='daily'?'일별':'기간 누적')+' 순매수'}>
             <span><i/>{i.label}</span><b>{!available?'미제공':!selected.includes(i.key)?'숨김':value==null?'—':flowNumber(value,unit)+suffix}</b>
           </button>
         })}

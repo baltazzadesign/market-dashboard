@@ -37,3 +37,16 @@
   .searchInput { height:auto; min-height:46px; }
   .segment button { min-height:40px; }
 }
+
+@media(max-width:760px){
+ .page .searchBox form{padding:0;border:0}
+ .page .quote{padding:8px 0;gap:6px 10px}
+ .page .quote>div{align-items:baseline;padding-right:82px;min-height:30px;gap:3px 7px}
+ .page .quote>div h2{font-size:18px}
+ .page .quote>strong{font-size:22px}
+ .page .quote>.refresh{top:6px;font-size:11px!important;min-height:32px}
+ .page .quote>b{font-size:12px}
+ .page .notice{padding:6px 8px;font-size:11px;line-height:1.45;margin-bottom:6px}
+ .page .chartHeading{gap:6px;margin-bottom:5px}
+ .page .chartHeading h2{font-size:15px}
+}

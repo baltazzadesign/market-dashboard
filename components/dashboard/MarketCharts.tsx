@@ -158,7 +158,14 @@ function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOv
   return <div className={styles.chart + " terminal-chart" + (compact ? " is-compact" : "")} data-chart-kind={kind} data-market={market} data-inspecting={isInspecting || undefined}>
     <div className="chart-readout">
       {["breadth","ratio","score","accel"].includes(kind)&&<div className={styles.flowTools+' bt-market-tools'}><FlowMarketPicker label="차트 시장 선택"/><span>{flowMarketNames[market]} 상승·하락 종목 기준 · 미수집 구간은 표시하지 않습니다.</span></div>}
-      {kind==='flow'&&<div className={styles.flowTools+' bt-market-tools'}>{flowMarketOverride===undefined&&<FlowMarketPicker label="차트 수급 시장"/>}<button className="button small" aria-pressed={withIndex} onClick={()=>setOverlay(v=>!v)}>지수 {withIndex?'켜짐':'꺼짐'}</button>{withIndex&&market==='combined'&&<select className="filter-select" aria-label="겹쳐 볼 지수" value={combinedIndex} onChange={e=>setCombinedIndex(e.target.value as 'kospi'|'kosdaq')}><option value="kospi">코스피</option><option value="kosdaq">코스닥</option></select>}<span>{flowMarketNames[market]} · 왼쪽 수급(억원){withIndex?' / 오른쪽 '+flowMarketNames[flowIndex]+' 지수(pt)':''}</span></div>}
+      {kind==='flow'&&<div className={styles.flowTools+' bt-market-tools'}>{flowMarketOverride===undefined&&<FlowMarketPicker label="차트 수급 시장"/>}{flowOverlay===undefined&&(market==='combined'?
+      <select className="filter-select bt-index-choice" aria-label="겹쳐 볼 지수" value={withIndex?combinedIndex:'off'} onChange={e=>{
+        const next=e.target.value;
+        setOverlay(next!=='off');
+        if(next==='kospi'||next==='kosdaq')setCombinedIndex(next)
+      }}>
+        <option value="off">지수 끄기</option><option value="kospi">KOSPI 지수</option><option value="kosdaq">KOSDAQ 지수</option>
+      </select>:<button className="button small" aria-pressed={withIndex} onClick={()=>setOverlay(v=>!v)}>지수 {withIndex?'켜짐':'꺼짐'}</button>)}<span>{flowMarketNames[market]} · 왼쪽 수급(억원){withIndex?' / 오른쪽 '+flowMarketNames[flowIndex]+' 지수(pt)':''}</span></div>}
     <div className={"chart-readout-meta" + (hideMeta ? " " + styles.hiddenMeta : "")}><span className="num">{isInspecting ? "커서 " + minuteLabel(inspectedMinute) : "최신 " + (latest?.time ?? "—")}{isInspecting && !inspectedRow ? " · 기록 없음" : " 기준"}</span><span>{refreshing ? "갱신 중…" : dataCaption}</span></div>
       <div className="chart-values" aria-label={isInspecting ? "커서 시각 수치 및 차트 항목 표시" : "최신 수치 및 차트 항목 표시"}>
         {allSeries.map(s => <button key={s.key} className="series-card" aria-pressed={!hidden.includes(s.key)} aria-label={s.name + " " + displayValue(readoutRow, s) + ", 그래프 " + (hidden.includes(s.key) ? "표시" : "숨기기")} onClick={() => setHidden(old => old.includes(s.key) ? old.filter(x => x !== s.key) : [...old, s.key])}>

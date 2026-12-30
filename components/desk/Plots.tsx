@@ -53,6 +53,8 @@ function Canvas({ id, points, unit, digits, monitor }: { monitor:boolean; id: st
   const current = (hover && list.find((p) => p.t === hover.t)) || list.at(-1)!;
   const idx = (p: Point) => list.findIndex((q) => q.t === p.t);
   const value = (v: number) => n(v, digits) + unit;
+  const ticks = low === high ? [low] : [low, (low + high) / 2, high];
+  const timeLabel = (t: string) => t.includes(' ') ? t.split(' ')[1] : t.slice(5);
   function pick(e: PointerEvent<SVGSVGElement>) {
     const box = e.currentTarget.getBoundingClientRect();
     const ix = clamp(
@@ -109,6 +111,11 @@ function Canvas({ id, points, unit, digits, monitor }: { monitor:boolean; id: st
         <small>{current.t}</small>
         <b>{value(current.v)}</b>
       </div>
+      <div className="bt-plot-area">
+        <div className="bt-plot-axis">
+          {ticks.map(v=><span key={v} style={{top:y(v)/1.6+'%'}}>{value(v)}</span>)}
+        </div>
+        <div className="bt-plot-inner">
       <svg
         viewBox="0 0 400 160"
         preserveAspectRatio="none"
@@ -120,14 +127,7 @@ function Canvas({ id, points, unit, digits, monitor }: { monitor:boolean; id: st
         onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
         onPointerLeave={() => show(undefined)}
       >
-        {[low, (high + low) / 2, high].map((v, i) => (
-          <g key={i}>
-            <path d={'M6 ' + y(v) + ' H394'} stroke="currentColor" opacity=".13" strokeDasharray="3 4" />
-            <text x="6" y={y(v) - 5} fill="currentColor" opacity=".74" fontSize="11">
-              {value(v)}
-            </text>
-          </g>
-        ))}
+        {ticks.map(v=><path key={v} d={'M6 ' + y(v) + ' H394'} stroke="currentColor" opacity=".13" strokeDasharray="3 4" />)}
         <path d={path + ' L394 159 H6Z'} fill="var(--accent)" opacity=".055" />
         <path d={path} fill="none" stroke="var(--accent)" strokeWidth="1.9" vectorEffect="non-scaling-stroke" />
         <path d={'M' + x(idx(current)) + ' 7V155'} stroke="currentColor" opacity=".4" />
@@ -166,6 +166,9 @@ function Canvas({ id, points, unit, digits, monitor }: { monitor:boolean; id: st
         })}
         {!monitor&&start && idx(start) >= 0 && <circle cx={x(idx(start))} cy={y(start.v)} r="4" fill="var(--up)" />}
       </svg>
+          <div className="bt-time-axis"><span>{timeLabel(list[0].t)}</span>{list.length>2&&<span>{timeLabel(list[Math.floor(list.length/2)].t)}</span>}{list.length>1&&<span>{timeLabel(list[list.length-1].t)}</span>}</div>
+        </div>
+      </div>
       <div className="ds-line">
         <small>{list[0].t.slice(5)}</small>
         <div className="ds-options">

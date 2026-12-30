@@ -269,7 +269,7 @@ export default function TerminalHeader() {
         {menu === 'all' && <>
           <button className="terminal-search" aria-label="메뉴와 종목 통합 검색" onClick={launch}><Icon name="search"/> 종목 · 메뉴 · 날짜 검색</button>
           <nav aria-label="전체 메뉴">
-            <div className={styles.quickLinks}>{[...quickLinks.filter(q=>!mobile.some(([href])=>href===q.href)),...utilityLinks.filter(x=>x.href==='/updates'||x.href==='/alerts')].map(pageLink)}</div>
+            <div className={styles.quickLinks+' bt-shortcuts'}>{[...quickLinks.filter(q=>!mobile.some(([href])=>href===q.href)),...utilityLinks.filter(x=>(x.href==='/updates'||x.href==='/alerts')&&!mobile.some(([href])=>href===x.href))].map(pageLink)}</div>
             {groups.map(group => <details key={group.id} className={styles.accordion} open={activeGroup?.id === group.id}>
               <summary><Icon name={group.id==='market'?'activity':group.id==='flow'?'compare':group.id==='stock'?'radar':'lab'} size={16}/>{group.label}<span className={styles.chevron} aria-hidden="true"/></summary>
               <div>{sections(group)}</div>

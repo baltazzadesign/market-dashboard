@@ -259,6 +259,7 @@ export default function Desk() {
     [list, stocks] = useState<Stock[]>([]),
     [notice, tell] = useState(""),
     [error, warn] = useState(""),
+    [request, setRequest] = useState<'loading'|'ready'|'failed'>('loading'),
     [snap, show] = useState<Snapshot | null>(null),
     [entry, setEntry] = useState(""),
     [version, reload] = useState(0),
@@ -316,6 +317,7 @@ export default function Desk() {
       ctrl?.abort();
       if (document.hidden) return;
       const current = (ctrl = new AbortController());
+      setRequest("loading");
       warn("조회 중…");
       let delay = 0;
       try {
@@ -329,6 +331,7 @@ export default function Desk() {
           delay = marketClosedReason(t.date,holidays)||t.minute>=930 ? 900000 :
             Math.min(300000,Math.max(10000,(openMinute(t.date)-t.minute)*60000-Date.now()%60000+2000));
         }
+        setRequest("ready");
         show(j.bars?.length ? j : null);
         warn(
           j.notice
@@ -337,6 +340,7 @@ export default function Desk() {
         );
       } catch (e) {
         if (!done && !current.signal.aborted) {
+          setRequest("failed");
           show(null);
           warn(e instanceof Error ? e.message : "조회 실패");
         }
@@ -427,10 +431,10 @@ export default function Desk() {
               </h2>
               {d&&b && <strong className={s.readPrice}>{fmt(b.close)}원<small>{d.date.slice(5)} · {minuteLabel(b.minute)} 분봉 종가</small></strong>}
             </div>
-            {error && <p role="status">{error}</p>}
+            {error && request!=='loading' && <p role="status">{error}</p>}
             <div className={s.verdict} data-signal={!!d?.live&&!!d.candidate&&!error}>
-              <strong>{error?'조회 오류':!d?'조회 중':!d.live?'저장 기록':d.candidate?'매매 후보':d.blocked?'판단 보류':'관망'}</strong>
-              <span>{error?'다시 조회해 주세요':d?.blocked??(d?.live?'정규장 · 1분 단위':'실시간 판단 대기')}</span>
+              <strong role="status">{request==='loading'?(d?'갱신 중':'조회 중'):request==='failed'?'조회 오류':!d?'자료 대기':!d.live?'저장 기록':d.candidate?'매매 후보':d.blocked?'판단 보류':'관망'}</strong>
+              <span>{request==='loading'?'분봉 확인 중':request==='failed'?'다시 조회해 주세요':d?.blocked??(d?.live?'정규장 · 1분 단위':'실시간 판단 대기')}</span>
             </div>
             <div className="ds-stage" aria-label="분석 진행 상황">
              <span data-lit={!!b}>분봉 수집</span>
