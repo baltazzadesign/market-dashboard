@@ -88,8 +88,7 @@
 
 .balta-value { display:inline-block; font-variant-numeric:tabular-nums; }
 .balta-roll { display:inline-block; position:relative; overflow:hidden; vertical-align:bottom; }
-.balta-roll-old { position:absolute; inset:0 auto auto 0; pointer-events:none; }
-@media print { .balta-roll-old { display:none!important; } .balta-roll .balta-value { transform:none!important; opacity:1!important; } }
+@media print { .balta-roll .balta-value { transform:none!important; opacity:1!important; } }
 .balta-motion-settings { border:1px solid #55472f; border-radius:8px; padding:14px; margin:14px 0; min-width:0; grid-column:1/-1; }
 .balta-motion-settings legend { color:#e4c47f; padding:0 6px; font-size:12px; }
 .balta-motion-settings [role=group] { display:flex; gap:6px; }

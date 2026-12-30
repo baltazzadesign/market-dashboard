@@ -22,13 +22,21 @@ export function PulseDial({ pulse,delta }: { pulse: MarketPulse;delta?:number|nu
         <PulseHeartbeat pulse={pulse}/>
       </div>
       <svg viewBox="0 0 120 110" className="terminal-pulse-svg" role="img" aria-label={score == null ? '점수 산출 대기' : 'Market Pulse 종합 점수 ' + score}>
-        <defs><linearGradient id={arc} x1="0" y1="1" x2="1" y2="0">
+        <defs>
+          <radialGradient id={arc+'-wash'}>
+            <stop stopColor="var(--accent)" stopOpacity=".085"/>
+            <stop offset="1" stopColor="var(--accent)" stopOpacity="0"/>
+          </radialGradient>
+          <linearGradient id={arc} x1="0" y1="1" x2="1" y2="0">
           <stop stopColor="#ad8956"/><stop offset=".67" stopColor="#ebcf9c"/><stop offset="1" stopColor="#fae6bf"/>
         </linearGradient></defs>
-        <path d={path} fill="none" stroke="var(--border)" strokeWidth="5" strokeLinecap="round"/>
-        {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
-        {Array.from({length:21},(_,i)=><path key={i} d="M60 2v4" stroke="var(--subtle)" opacity={i%5 ? .35 : .95} transform={'rotate('+(-136+i*13.6)+' 60 58)'}/>)}
-        {score!=null&&<circle cx="60" cy="12" r="3.8" stroke="#161a22" strokeWidth="1.4" fill="#ffe2a9" transform={'rotate('+(-136+score*2.72)+' 60 58)'}/>}
+        <circle cx="60" cy="56" r="46" fill={'url(#'+arc+'-wash)'}/>
+        <path d={path} fill="none" stroke="var(--border)" strokeWidth="4" strokeLinecap="round"/>
+        {score != null && score > 0 && <path d={path} fill="none" stroke={'url(#' + arc + ')'} strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray={score + ' 100'}/>}
+        {Array.from({length:41},(_,i)=><path key={i} d={i%10===0?'M60 1v6':i%2?'M60 5v2':'M60 3v4'}
+          stroke={i%10?'var(--subtle)':'var(--accent)'} strokeWidth={i%10?1:1.6}
+          opacity={i%2 ? .26 : i%10 ? .58 : .95} transform={'rotate('+(-136+i*6.8)+' 60 58)'}/>)} 
+        {score!=null&&<circle cx="60" cy="12" r="3.5" stroke="var(--surface)" strokeWidth="1.1" fill="var(--accent)" transform={'rotate('+(-136+score*2.72)+' 60 58)'}/>}
         {delta!=null&&<text x="60" y="104" fontSize="11" fontWeight="600" textAnchor="middle" fill={delta>0?'var(--up)':delta<0?'var(--down)':'var(--muted)'}>5분 {n(delta,1,true)}p</text>}
         <text x="60" y="61" textAnchor="middle" className="terminal-dial-score">{score ?? '—'}</text>
         <text x="60" y="83" textAnchor="middle" className="terminal-dial-label">{pulse.regime}</text>

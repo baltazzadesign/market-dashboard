@@ -14,8 +14,6 @@ import { Brand } from './Icon';
 
 export function MotionValue({ value, scope = '' }: { value: string; scope?: string }) {
   const { ref, active } = useMotionTarget<HTMLSpanElement>();
-  const current = useRef<HTMLSpanElement>(null);
-  const outgoing = useRef<HTMLSpanElement>(null);
   const previous = useRef({ value, scope });
   const { level } = useMotion();
   useEffect(() => {
@@ -23,21 +21,16 @@ export function MotionValue({ value, scope = '' }: { value: string; scope?: stri
     if (document.documentElement.dataset.marketSession==='closed'||!active || before.scope !== scope || before.value === value || before.value === '—' || value === '—') return;
     const parse = (s:string) => Number(s.replace(/[,%+]/g,''));
     const diff=parse(value)-parse(before.value);
-    const jump=Math.abs(diff)>=Math.max(1,Math.abs(parse(before.value))*.005);
-    const reverse=parse(before.value)*parse(value)<0;
-    const flash=Number.isFinite(diff)&&diff!==0?ref.current?.animate([{backgroundColor:reverse?(diff>0?'#ff586855':'#528eff55'):diff>0?'#ff53642b':'#4295ff2b'},{backgroundColor:'transparent'}],{duration:reverse?900:jump&&level==='HIGH'?780:410}):null;
-    const high = level === 'HIGH';
-    const options = { duration: high ? 240 : 150, easing: 'cubic-bezier(.2,.7,.3,1)' };
-    const old = outgoing.current;
-    const enter = current.current?.animate([{ opacity: .65, transform: high ? (diff<0?'translateY(-65%)':'translateY(65%)') : 'none' }, { opacity: 1, transform: 'none' }], options);
-    const leave = high && old ? old.animate([{ transform: 'none', opacity: jump?.92:.7 }, { transform: diff<0?'translateY(100%)':'translateY(-100%)', opacity: 0 }], jump?{...options,duration:390}:options) : null;
-    if (leave && old) {
-      old.textContent = before.value;
-      leave.onfinish = () => { old.textContent = ''; };
-    }
-    return () => { flash?.cancel();enter?.cancel(); leave?.cancel(); if (old) old.textContent = ''; };
-  }, [value, scope, active, level]);
-  return <span ref={ref} className="balta-roll"><span className="balta-value" ref={current}>{value}</span><span className="balta-roll-old" ref={outgoing} aria-hidden="true" data-export-ignore="true"/></span>;
+    // Keep a single, stationary number visible, even on rapid successive ticks.
+    if (!Number.isFinite(diff) || diff === 0) return;
+    const ink=diff>0?'var(--up)':'var(--down)';
+    const tick=ref.current?.animate([
+      {boxShadow:'inset 0 -1.5px '+ink,opacity:level === 'HIGH' ? .87 : .95},
+      {boxShadow:'inset 0 -1.5px transparent',opacity:1}
+    ],{duration:level==='HIGH'?570:360,easing:'ease-out'});
+    return ()=>tick?.cancel();
+  }, [value, scope, active, level, ref]);
+  return <span ref={ref} className="balta-roll"><span className="balta-value">{value}</span></span>;
 }
 
 export function PulseHeartbeat({ pulse }: { pulse: MarketPulse }) {

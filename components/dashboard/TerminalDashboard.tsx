@@ -67,7 +67,7 @@ function IndexCard({ details,candles, quote, label, fallback, rows, onClick }: {
       </>}
     </span>
     {rows ? candles?<MiniCandles values={rows} className={styles.spark}/>:<Spark values={rows} color={color}/> : quote?.volume != null &&
-      <span className={styles.volume}>거래량 <b>{n(quote.volume)}</b></span>}
+      <span className={styles.volume}><span>거래량</span><b>{n(quote.volume)}<small> 계약</small></b></span>}
     {details}
   </button>;
 }
@@ -155,6 +155,7 @@ export default function TerminalDashboard() {
         </div>
       </details>
     </header>
+    <div className={styles.briefing}>
     <div className="bt-desk-controls">
       <button disabled={!!draft} aria-pressed={focused} title="트레이딩 집중 모드" onClick={()=>{window.dispatchEvent(new Event(focused?'balta-unfocus':'balta-focus'));window.scrollTo({top:0,behavior:'instant'})}}>{focused?'일반 모드':'집중 모드'}</button>
       <button className="bt-jump" onClick={()=>{const el=document.querySelector('.terminal-chart-row .terminal-price-panel');if(el)el.scrollIntoView({block:'start'});else expand('kospi')}}>지수·선물 ↓</button>
@@ -162,12 +163,13 @@ export default function TerminalDashboard() {
     </div>
     <div className="bt-notices">
       {date >= '2026-12-29' && date <= '2027-01-04' && <details>
-        <summary>1.4 개장　선물 09:45 · 주식 10:00</summary>
+        <summary><Icon name="calendar" size={14}/><span>1월 4일 개장</span> 선물 09:45 · 주식 10:00 <Icon name="right" size={12}/></summary>
         <p>12월 30일 마지막 거래일 · 12월 31일~1월 3일 휴장</p>
       </details>}
-      <a href="/recap">연간 결산 ↗</a>
+      <a href="/recap">연간 결산 <Icon name="northeast" size={13}/></a>
     </div>
     <ReturnStrip last={last} score={pulse.score}><ImportantSignal events={events}/></ReturnStrip>
+    </div>
     {(feed.error || feed.warning) && <div className="terminal-notice" role="alert">{feed.error || feed.warning}{rows.length > 0 && ' · 마지막 조회 기록을 표시합니다.'}</div>}
     <Board trading={focused} activity={<MarketEvents events={events}/>} draft={draft} arrange={arrange} cards={{stats:<div className={styles.quotes} data-quotes="market"><IndexCard details={<SessionRange rows={rows} market="kospi" prior={prior}/>} candles={candles} label="KOSPI" quote={quotes.find(q => q.code === '0001')} fallback={last?.kospi} rows={rows.map(r => r.kospi)} onClick={() => expand('kospi')}/><IndexCard details={<SessionRange rows={rows} market="kosdaq" prior={prior}/>} candles={candles} label="KOSDAQ" quote={quotes.find(q => q.code === '1001')} fallback={last?.kosdaq} rows={rows.map(r => r.kosdaq)} onClick={() => expand('kosdaq')}/><IndexCard label="최근월 선물" quote={quotes.find(q => !['0001', '1001'].includes(q.code))} onClick={() => setModal('future')}/><PulseDial pulse={pulse} delta={delta}/></div>
       ,charts: <div className="terminal-chart-row" data-large-flow={largeFlow} data-resized={!!height} style={height?{'--plot':height+'px'} as React.CSSProperties:undefined}>
@@ -179,18 +181,24 @@ export default function TerminalDashboard() {
         <TerminalPriceChart rows={rows} quotes={quotes} date={date} onExpand={expand}/>
         <section className={'terminal-panel terminal-flow-panel ' + styles.flow}>
           <div className="terminal-panel-heading">
-            <h2>{flowMarketNames[flowMarket]} 누적 수급 <small>억원</small></h2>
+            <h2>{flowMarketNames[flowMarket]} 누적 수급 <small className={styles.unit}>억원</small></h2>
             <span className={styles.axis}><i style={{background:overlay.color}}/>{overlay.name} · 우측</span>
             <button className="terminal-icon-button" onClick={() => expand('flow')} aria-label="수급 차트 확대"><Icon name="expand" size={16}/></button>
           </div>
           <div className={styles.investors}>
-            {seriesMap.flow.map(item => <span key={item.key}>
-              <span><i style={{background:item.color}}/>{item.name === '외인' ? '외국인' : item.name}</span>
-              <b style={{color:item.color}}>
-                {(()=>{const a=flowLast?.[item.key as keyof MarketRow],b=prevFlow?.[item.key as keyof MarketRow];return typeof a==='number'&&typeof b==='number'?<small title={'직전 1분 대비 '+n(a-b,0,true)+'억'}>{a>b?'↑ ':a<b?'↓ ':'→ '}</small>:null})()}
-                <MotionValue value={n(flowLast?.[item.key as keyof MarketRow] as number | null, 0, true)} scope={date+flowMarket}/>
-              </b>
-            </span>)}
+            {seriesMap.flow.map(item => {
+              const a=flowLast?.[item.key as keyof MarketRow];
+              const b=prevFlow?.[item.key as keyof MarketRow];
+              const diff=typeof a==='number'&&typeof b==='number'?a-b:null;
+              return <span key={item.key}>
+                <span><i style={{background:item.color}}/>{item.name==='외인'?'외국인':item.name}
+                  {diff!=null&&<small className={styles.delta} title={'직전 1분 대비 '+n(diff,0,true)+'억'} aria-label={'직전 1분 대비 '+n(diff,0,true)+'억'}>
+                    <span>1분 </span>{diff>0?'↑':diff<0?'↓':'–'}<span> {n(Math.abs(diff),0)}</span>
+                  </small>}
+                </span>
+                <b style={{color:item.color}}><MotionValue value={n(a as number | null,0,true)} scope={date+flowMarket}/></b>
+              </span>;
+            })}
           </div>
           {rows.length
             ? <MarketChart rows={rows} kind="flow" domain={chartDomain} compact events={events} syncGroup="terminal-overview" onExpand={() => expand('flow')}/>
@@ -198,7 +206,7 @@ export default function TerminalDashboard() {
           <div className="terminal-chart-caption bt-flow-footer">
             <span>{last ? last.time+' 기준' : '수급 기록 대기'}</span>
             <button type="button" aria-pressed={largeFlow} onClick={()=>{saveHeight(0);setLargeFlow(v=>!v)}}>{largeFlow?'기본 크기':'크게 보기'}</button>
-            <Link href="/flow">수급 상세 ›</Link>
+            <Link href="/flow">수급 상세 <Icon name="right" size={12}/></Link>
           </div>
         </section>
         <div className="bt-resize" role="group" aria-label="차트 크기와 새 창">
