@@ -112,11 +112,11 @@ dialog.modal.bt-quick-sheet[open]{position:fixed;inset:auto 0 0;margin:0 auto;wi
 }
 dialog.modal.bt-cinema[open]{position:fixed;inset:0;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0;border-radius:0;overflow:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media(orientation:landscape) and (max-height:560px){
- dialog.bt-cinema .terminal-expanded-chart>.terminal-chart{display:flex!important;flex-direction:column;gap:6px}
- dialog.bt-cinema .terminal-expanded-chart>.terminal-chart>.chart-plot{order:-1;flex:none;width:100%;height:calc(100dvh - 105px)!important;min-height:180px!important}
- dialog.bt-cinema .terminal-expanded-chart{padding:4px 10px}
- dialog.bt-cinema .terminal-segments{margin-block:0 4px}
- dialog.bt-cinema .modal-title{min-height:38px;padding-block:2px}
+ dialog:is(.bt-cinema,.bt-chart-dialog) .terminal-expanded-chart>.terminal-chart{display:flex!important;flex-direction:column;gap:6px}
+ dialog:is(.bt-cinema,.bt-chart-dialog) .terminal-expanded-chart>.terminal-chart>.chart-plot{order:-1;flex:none;width:100%;height:calc(100dvh - 105px)!important;min-height:180px!important}
+ dialog:is(.bt-cinema,.bt-chart-dialog) .terminal-expanded-chart{padding:4px 10px}
+ dialog:is(.bt-cinema,.bt-chart-dialog) .terminal-segments{margin-block:0 4px}
+ dialog:is(.bt-cinema,.bt-chart-dialog) .modal-title{min-height:38px;padding-block:2px}
 }
 .bt-cinema .terminal-candle-wrap svg{height:calc(100dvh - 120px)!important;min-height:180px}
 .bt-cinema .chart-frame.chart-plot{height:max(198px,62dvh)!important}

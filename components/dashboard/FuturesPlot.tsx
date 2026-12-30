@@ -68,6 +68,15 @@ export function FuturesPlot({
     if (!i || b.breakBefore) groups.push([]);
     groups.at(-1)!.push(i);
   });
+  // Keep every data break in the series, but avoid shading each individual bar.
+  const boundaries=new Set<number>();
+  let lastMark=-Infinity;
+  for(const [i] of groups){
+    if(!i)continue;
+    if((i-lastMark)*step>=65 || visible[i].session!==visible[i-1].session || visible[i].contract_code!==visible[i-1].contract_code){
+      boundaries.add(i);lastMark=i;
+    }
+  }
   const ticks = Math.min(count, Math.max(2, Math.floor(span / 66)));
   const priceStep = (max - min + pad * 2) / Math.max(3, Math.floor((bottom - top) / 45));
   const magnitude = 10 ** Math.floor(Math.log10(priceStep));
@@ -215,8 +224,8 @@ export function FuturesPlot({
             return (
               <g key={i}>
                 {night && <rect x={a} width={length} y={top} height={floor - top} fill="#8e80de12" />}
-                {i > 0 && intraday && (
-                  <line x1={a} x2={a} y1={top} y2={floor} stroke="#968779" strokeDasharray="2 4" />
+                {intraday && boundaries.has(i) && (
+                  <line x1={a} x2={a} y1={top} y2={floor} stroke="#968779" strokeOpacity=".52" strokeDasharray="3 6" />
                 )}
               </g>
             );

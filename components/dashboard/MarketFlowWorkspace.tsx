@@ -12,7 +12,7 @@ import MarketChart from "./MarketCharts";
 import { useMarketFeed } from "./useMarketFeed";
 import { buildMarketEvents } from "@/lib/balta-signals";
 import { CLOSE_MINUTE, OPEN_MINUTE, formatNumber, kstParts, minuteLabel, moveDate, type MarketRow } from "@/lib/balta-model";
-import { chartColors, type Domain } from "./chart-model";
+import { observedDomain, chartColors, type Domain } from "./chart-model";
 import { BaltaJungyongHeaderLink } from "./BaltaJungyongHeaderLink";
 
 type SpeedRow={minute:number;foreign:number;inst:number;indiv:number};
@@ -57,9 +57,11 @@ function HourChart({data}:{data:HourRow[]}){
 }
 
 export default function MarketFlowWorkspace(){
-  const [date,setDate]=useState(""); const [today,setToday]=useState(""); const [domain,setDomain]=useState<Domain>([OPEN_MINUTE,CLOSE_MINUTE]);
+  const [date,setDate]=useState(""); const [today,setToday]=useState(""); const [manual,setDomain]=useState<Domain|null>(null);
   useEffect(()=>{const p=kstParts();setToday(p.date);setDate(p.date);},[]);
   const feed=useMarketFeed(date,!!date&&date===today,true); const rows=feed.rows; const last=rows.at(-1); const events=useMemo(()=>buildMarketEvents(rows.filter(r=>r.session==="REGULAR")),[rows]);
+  const domain=useMemo(()=>manual??observedDomain(rows),[manual,rows]);
+  useEffect(()=>setDomain(null),[date]);
   const speed=useMemo(()=>velocity(rows),[rows]); const byHour=useMemo(()=>hourly(rows),[rows]);
   const combined=last?.foreignFlow!=null&&last.instFlow!=null?last.foreignFlow+last.instFlow:null;
 
@@ -67,7 +69,7 @@ export default function MarketFlowWorkspace(){
   const delta=(k:'foreignFlow'|'instFlow'|'indivFlow')=>last?.[k]!=null&&five?.[k]!=null?last[k]!-five[k]!:null;
   const f5=delta('foreignFlow'),i5=delta('instFlow');
   const switches=useMemo(()=>{const out:{time:string;label:string;tone:string}[]=[];let prev:number|null=null;for(const row of rows){const v=row.flowPower;if(v==null)continue;if(prev!==null&&Math.sign(prev)!==Math.sign(v)&&Math.abs(prev-v)>20)out.push({time:row.time,label:v>=0?"외인+기관 순매수 전환":"외인+기관 순매도 전환",tone:v>=0?"positive":"negative"});prev=v;}return out.slice(-4).reverse();},[rows]);
-  const chartProps={rows,kind:"flow" as const,domain,selectedMinute:null,events,showMarkers:true,autoScale:true,onDomainChange:setDomain,onReset:()=>setDomain([OPEN_MINUTE,CLOSE_MINUTE]),onLatest:()=>{const end=last?.minute??CLOSE_MINUTE;setDomain([Math.max(OPEN_MINUTE,end-60),end]);},refreshing:feed.refreshing,dataCaption:feed.warning||"5분까지 확대 · 저장 시각 기준"};
+  const chartProps={rows,kind:"flow" as const,domain,selectedMinute:null,events,showMarkers:true,autoScale:true,onDomainChange:setDomain,onReset:()=>setDomain(null),onLatest:()=>{const end=last?.minute??CLOSE_MINUTE;setDomain([Math.max(OPEN_MINUTE,end-60),end]);},refreshing:feed.refreshing,dataCaption:feed.warning||"5분까지 확대 · 저장 시각 기준"};
   const cards=[
     {name:"외국인",value:last?.foreignFlow,color:chartColors.blue,delta:f5},
     {name:"기관",value:last?.instFlow,color:chartColors.red,delta:i5},
@@ -81,13 +83,13 @@ export default function MarketFlowWorkspace(){
       <div className="flow-top-actions"><Link className="topnav-search" href="/research"><Icon name="search" size={14}/><span>종목명 또는 코드 검색...</span></Link><a href="/baltagyeong.html" className="reading-link"><Icon name="book" size={15}/>발타경</a><BaltaJungyongHeaderLink/></div>
     </header>
     <main className="flow-page-main bt-market-flow">
-      <section className="flow-hero"><div><span>MARKET FLOW INTELLIGENCE</span><h1>시장 수급</h1><p>외국인, 기관, 개인의 흐름을 실시간으로 추적합니다.</p><small>수급이 움직이는 곳에, 기회가 있습니다.</small></div><div className="flow-hero-quote"><b>流</b><strong>흐름을 읽는 자가<br/>시장을 이끈다.</strong></div><div className="flow-date-tools"><button aria-label="이전 날짜" onClick={()=>setDate(d=>moveDate(d,-1))}><Icon name="left"/></button><label><Icon name="calendar"/><input type="date" aria-label="조회 날짜" value={date} max={today||undefined} onChange={e=>setDate(e.target.value)}/></label><button aria-label="다음 날짜" disabled={!date||date>=today} onClick={()=>setDate(d=>moveDate(d,1))}><Icon name="right"/></button><button aria-label="데이터 새로고침" onClick={()=>void feed.refresh(true)}><Icon name="refresh" className={feed.refreshing?"spin":""}/></button></div></section>
+      <section className="bt-flow-top"><h1>시장 수급</h1><div className="flow-date-tools"><button aria-label="이전 날짜" onClick={()=>setDate(d=>moveDate(d,-1))}><Icon name="left"/></button><label><Icon name="calendar"/><input type="date" aria-label="조회 날짜" value={date} max={today||undefined} onChange={e=>setDate(e.target.value)}/></label><button aria-label="다음 날짜" disabled={!date||date>=today} onClick={()=>setDate(d=>moveDate(d,1))}><Icon name="right"/></button><button aria-label="데이터 새로고침" onClick={()=>void feed.refresh(true)}><Icon name="refresh" className={feed.refreshing?"spin":""}/></button></div></section>
       {feed.error&&<div className="flow-notice"><Icon name="warning"/>{feed.error}</div>}
       <div className="bt-flow-source"><span>{last? last.time+' 기준 · '+(last.session==='REGULAR'?'정규장':'장후 포함')+' · 양 시장 합산':'기록 대기'}</span><div className="toolbar"><MarketChartImageButton rows={rows} date={date} domain={domain} events={events} loading={feed.loading} warning={feed.error||feed.warning}/></div></div>
       <section className="flow-stat-grid">{cards.map(card=><article key={card.name} className="flow-stat" style={{"--flow-color":card.color} as CSSProperties}><span>{card.name}</span><strong style={{color:card.color}}><MotionValue value={fmt(card.value,0,true)} scope={date}/><small>억원</small></strong><p>최근 5분 <b className={sign(card.delta)}>{fmt(card.delta,0,true)}</b></p><div className="flow-stat-spark"/></article>)}</section>
 
       <section className="flow-primary-grid">
-        <article className="flow-panel flow-cumulative"><div className="flow-panel-head"><div><h2>투자주체별 누적 수급 <small>(억원)</small></h2></div><span className="flow-panel-time">{last?.time??"—"} 기준</span></div>{rows.length?<MarketChart {...chartProps}/>:<div className="flow-empty">수급 기록을 불러오는 중입니다.</div>}</article>
+        <article className="flow-panel flow-cumulative bt-plot-first"><div className="flow-panel-head"><div><h2>투자주체별 누적 수급 <small>(억원)</small></h2></div><button type="button" className="bt-auto-fit" aria-pressed={!manual} onClick={()=>setDomain(null)}>기록 맞춤</button><button className="bt-auto-fit" type="button" aria-pressed={!!manual&&manual[0]===OPEN_MINUTE&&manual[1]===CLOSE_MINUTE} onClick={()=>setDomain([OPEN_MINUTE,CLOSE_MINUTE])}>하루 전체</button></div>{rows.length?<MarketChart {...chartProps}/>:<div className="flow-empty">{feed.loading?'수급 기록을 불러오는 중입니다.':'선택한 날짜에 표시할 기록이 없습니다.'}</div>}</article>
         <aside className="flow-side-stack"><article className="flow-panel"><div className="flow-panel-head"><div><h2>순매수 속도 <small>(5분 변화)</small></h2><p>누적 수급의 단기 가속을 비교합니다.</p></div></div><SpeedChart data={speed}/></article><article className="flow-panel"><div className="flow-panel-head"><div><h2>수급 압력 <small>(외인+기관)</small></h2><p>체결강도가 아닌 저장된 수급 변화 기반 지표입니다.</p></div><b className={sign(f5!=null&&i5!=null?f5+i5:null)}>{fmt(f5!=null&&i5!=null?f5+i5:null,0,true)}</b></div><PressureChart rows={rows}/></article></aside>
       </section>
       <details className="bt-secondary"><summary>투자자별 자금 이동 도식 · 상세</summary><CapitalFlow rows={rows}/></details>

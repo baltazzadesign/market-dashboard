@@ -239,3 +239,15 @@
  .desk>p{font-size:12px;margin-block:6px 12px}
  .desk .layout{gap:10px}
 }
+
+@media(max-width:780px){
+ .desk{margin-top:12px}
+ .desk>p{margin:3px 0 8px;letter-spacing:-.025em}
+ .desk h1{font-size:23px}
+ .desk>.row>button{min-height:36px;padding:4px 10px;font-size:12px}
+ .desk .layout>.panel:first-child{padding:8px 11px}
+ .desk .layout>.panel:first-child h2{font-size:15px}
+ .desk .layout>.panel:first-child input{margin:4px 0 0;padding:5px 10px;min-height:38px}
+ .desk .layout>.panel:first-child>small{font-size:11px}
+ .desk .list button{padding:6px 9px;margin-top:0;gap:1px;font-size:13px}
+}

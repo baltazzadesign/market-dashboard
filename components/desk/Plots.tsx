@@ -32,7 +32,7 @@ export function Spark({ values }: { values: number[] }) {
     </svg>
   );
 }
-function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; unit: string; digits: number }) {
+function Canvas({ id, points, unit, digits, monitor }: { monitor:boolean; id: string; points: Point[]; unit: string; digits: number }) {
   const [mode, tool] = useState('조회'),
     [memo, type] = useState(''),
     [start, first] = useState<Point>(),
@@ -42,7 +42,7 @@ function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; uni
   const [lines, save, error] = useDevice<Line[]>('lines.' + id, []);
   const pointers = useRef(new Map<number, number[]>()),
     gesture = useRef({ gap: 0, bars: 0, pinch: false });
-  const size = Math.min(points.length, limit || points.length),
+  const size = monitor?points.length:Math.min(points.length, limit || points.length),
     end = points.length - clamp(offset, 0, points.length - size);
   const list = points.slice(end - size, end);
   const vals = list.map((p) => p.v),
@@ -82,7 +82,7 @@ function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; uni
   function drag(e: PointerEvent<SVGSVGElement>) {
     const active = pointers.current;
     if (active.has(e.pointerId)) active.set(e.pointerId, [e.clientX, e.clientY]);
-    if (active.size === 2) resize((gesture.current.bars * gesture.current.gap) / gap());
+    if (active.size === 2 && !monitor) resize((gesture.current.bars * gesture.current.gap) / gap());
     else if (!active.size || !gesture.current.pinch) show(pick(e).p);
   }
   function up(e: PointerEvent<SVGSVGElement>) {
@@ -90,7 +90,7 @@ function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; uni
     const { p, v } = pick(e);
     show(p);
     const a = { t: p.t, v };
-    if (mode === '조회') return;
+    if (monitor || mode === '조회') return;
     if (mode === '추세선' && !start) {
       first(a);
       return;
@@ -105,7 +105,7 @@ function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; uni
   }
   return (
     <>
-      <div className="ds-line">
+      <div className="ds-line bt-plot-quote">
         <small>{current.t}</small>
         <b>{value(current.v)}</b>
       </div>
@@ -164,7 +164,7 @@ function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; uni
             </g>
           );
         })}
-        {start && idx(start) >= 0 && <circle cx={x(idx(start))} cy={y(start.v)} r="4" fill="var(--up)" />}
+        {!monitor&&start && idx(start) >= 0 && <circle cx={x(idx(start))} cy={y(start.v)} r="4" fill="var(--up)" />}
       </svg>
       <div className="ds-line">
         <small>{list[0].t.slice(5)}</small>
@@ -242,10 +242,12 @@ function Canvas({ id, points, unit, digits }: { id: string; points: Point[]; uni
 }
 export function Plot({
   code,
+  monitor = false,
   mini = false,
   preview = false,
 }: {
   code: string;
+  monitor?: boolean;
   mini?: boolean;
   preview?: boolean;
 }) {
@@ -275,7 +277,7 @@ export function Plot({
         <h3>
           {label}　<small>{stock ? '3개월 일봉' : '정규장'}</small>
         </h3>
-        {!mini && <button onClick={() => pin(code)}>고정</button>}
+        {!mini && !monitor && <button onClick={() => pin(code)}>고정</button>}
       </div>
       {feed.error && <small role="alert">{feed.error}</small>}
       {!points.length ? (
@@ -290,6 +292,7 @@ export function Plot({
         </>
       ) : (
         <Canvas
+          monitor={monitor}
           key={code + (market.data?.date || '')}
           id={code + (market.data?.date || '')}
           points={points}

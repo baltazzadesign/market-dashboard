@@ -270,6 +270,7 @@ export function Watch() {
   );
 }
 export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | null; stocks: Quote[] }) {
+  const [exchange,setExchange]=useState('all');
   const [view, switchTo] = useState('업종'),
     stock = view === '순위 종목';
   const investor = view === '외인 수급' ? 'foreign' : view === '기관 수급' ? 'institution' : null;
@@ -278,7 +279,7 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
     300000,
   );
   const group = feed.data?.group;
-  const sectors = mapSectors((snapshot?.sectors ?? []) as Sector[])
+  const sectors = mapSectors(((snapshot?.sectors ?? []) as Sector[]).filter(s=>exchange==='all'||s.market===exchange))
     .filter((x) => x.industry && Number.isFinite(x.change))
     .map(x=>({...x,change:x.change!,turnoverRaw:x.turnoverRaw??0}))
     .sort((a, b) => b.turnoverRaw - a.turnoverRaw)
@@ -318,6 +319,9 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
           ))}
         </div>
       </div>
+      {view==='업종'&&<div className="ds-options bt-exchanges" role="group" aria-label="지도 시장">
+        {(['all','kospi','kosdaq'] as const).map((m,i)=><button key={m} aria-pressed={exchange===m} onClick={()=>setExchange(m)}>{['전체 시장','KOSPI','KOSDAQ'][i]}</button>)}
+      </div>}
       {investor ? (
         <small>
           {feed.data?.date} · 순매수 상위 8개와 순매도 상위 8개 · 절대 금액이 클수록 넓고 진하게 표시됩니다.
@@ -329,7 +333,7 @@ export function Heat({ snapshot, stocks }: { snapshot: PulseSectorSnapshot | nul
         </small>
       )}
       {items.length ? (
-        <TurnoverMap key={view} items={items} mode={view}/>
+        <TurnoverMap key={view+exchange} items={items} mode={view}/>
       ) : (
         <p>
           {investor

@@ -74,3 +74,13 @@
   .table thead tr > th:nth-child(2) { z-index:3; background:var(--raised); }
   .table td:nth-child(2) { max-width:35vw; white-space:normal; overflow-wrap:anywhere; }
 }
+
+@media(max-width:760px){
+ .workspace .controls{gap:5px;margin:0 0 10px;padding:0 0 8px}
+ .workspace .heroActions{align-items:center;gap:5px}
+ .workspace .buttonGroup button,.workspace .refresh,.workspace .selectLabel select{min-height:36px}
+ .workspace .controls .selectLabel{width:100%;display:flex;align-items:center}
+ .workspace .controls .selectLabel select{flex:1;min-width:0}
+ .workspace .panelHead{padding:11px;gap:6px}
+ .workspace .panelHead p{margin-top:4px}
+}

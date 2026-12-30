@@ -41,6 +41,8 @@ function runInfo(run:AiRun|null){
 }
 
 export default function AiResearchWorkspace(){
+  const [panel,setPanel]=useState('선정 종목');
+  const [fullTable,setFullTable]=useState(false);
   const [days,setDays]=useState<(typeof periods)[number]>(30);
   const [horizon,setHorizon]=useState<AiHorizon>(1);
   const [strategy,setStrategy]=useState<'all'|AiStrategy>('all');
@@ -104,14 +106,18 @@ export default function AiResearchWorkspace(){
   const candidateCount=allFiltered.reduce((sum,s)=>sum+s.picks.length,0);
   const hasChart=chartData.some(x=>x.baseline!==null||x.acceleration!==null||x.cash!==null||x.persistence!==null||x.liquidity!==null);
 
-  return <main className={'terminal-detail-page '+styles.workspace} id="main-content">
-    <WorkspaceHeading title="AI 종목 연구소" description="선정일에 기록한 후보를 실제 가격으로 검증합니다. 기간과 전략별로 모의 성과를 비교하세요.">
+  return <main className={'terminal-detail-page bt-lab '+styles.workspace} id="main-content">
+    <WorkspaceHeading title="AI 종목 연구소" description="선정일별 후보와 모의 성과를 비교합니다.">
       <div className={styles.heroActions}>
         <span className={styles.labFlag}><span className={styles.dot}/>실거래 없음 · 연구 중</span>
-        <button className={styles.refresh} onClick={()=>setRefresh(v=>v+1)} disabled={loading}>{loading?'조회 중…':'데이터 새로고침 ↻'}</button>
+        <button className={styles.refresh} onClick={()=>setRefresh(v=>v+1)} disabled={loading}>{loading?'조회 중…':'새로고침 ↻'}</button>
       </div>
     </WorkspaceHeading>
 
+    <nav className="bt-lab-nav" aria-label="연구소 메뉴">
+      {(['선정 종목','전략 성과','백테스트','위험관리','시스템'] as const).map(tab=>
+        <button key={tab} aria-pressed={panel===tab} onClick={()=>setPanel(tab)}>{tab}</button>)}
+    </nav>
     <div className={styles.controls}>
       <div className={styles.buttonGroup} aria-label="조회 기간">
         {periods.map(v=><button key={v} aria-pressed={days===v} className={days===v?styles.active:''} onClick={()=>setDays(v)}>{v}일</button>)}
@@ -131,6 +137,47 @@ export default function AiResearchWorkspace(){
       <strong>아직 저장된 AI 매수 후보가 없습니다.</strong>
     </div>}
 
+    {panel==='선정 종목'&&!loading&&!error&&(
+      <section className={styles.panel+' bt-candidates'} data-full={fullTable}>
+        <div className={styles.panelHead}>
+          <div><h2>선정 종목 및 사후 검증</h2><p>선정일의 당시 수급 근거와 0·1·3·5거래일별 결과를 분리 표시합니다.</p></div>
+          <label className={styles.selectLabel}>선정일 <select value={selectedDate} disabled={!dates.length} onChange={e=>setRequestedDate(e.target.value)}>
+            {!dates.length&&<option value="">데이터 없음</option>}
+            {dates.map(d=><option key={d} value={d}>{d}</option>)}
+          </select></label>
+        </div>
+        <div className="bt-candidate-switch">
+          <span>{selected.reduce((count,row)=>count+row.picks.length,0)}건 · {horizon?horizon+'거래일':'당일 종가'} 검증</span>
+          <button className="button small" aria-pressed={fullTable} onClick={()=>setFullTable(v=>!v)}>{fullTable?'요약 보기':'전체 열 보기'}</button>
+        </div>
+        <div className={styles.tableScroll}>
+          <table className={styles.table}><thead><tr>
+            <th>전략·순위</th><th>종목</th><th>외국인</th><th>기관</th><th>평가 점수</th>{evaluation.map(({h})=><th key={h} data-return={h===horizon} className={h===horizon?styles.focusColumn:undefined}>{h?h+'일':'당일'}</th>)}<th>시장 초과</th>
+          </tr></thead><tbody>
+            {selected.flatMap(s=>s.picks.map((p,i)=>{
+              const result=(h:number)=>outcomeMap.get(outcomeKey(s.trade_date,s.strategy,p.code,h))?.return_pct??null;
+              const stock=outcomeMap.get(outcomeKey(s.trade_date,s.strategy,p.code,horizon));
+              const index=benchmarkMap.get(benchmarkKey(s.trade_date,p.market,horizon));
+              const excess=stock&&index&&stock.entry_date===index.entry_date&&stock.exit_date===index.exit_date?
+                stock.return_pct-index.return_pct:null;
+              return <tr key={[s.trade_date,s.strategy,p.code].join(':')}>
+                <td><small className={styles.strategy}>{strategyLabel(s.strategy)}</small><br/>#{i+1}</td>
+                <td><Link data-stock-code={p.code} href={'/stock-flow?code='+encodeURIComponent(p.code)} className={styles.stockName}>{p.name}</Link><small className={styles.code}>{p.code} · {p.market.toUpperCase()}</small>{p.cash_score!==undefined&&<small className={styles.code}>현금흐름 {p.cash_score}/100 · {p.cash_year}년 {p.cash_basis} · 영업CF {fixed(p.cash_operating_eok??null,1)}억 · FCF {fixed(p.cash_fcf_eok??null,1)}억 · {p.cash_momentum==='improving'?'개선 중':'현금창출'}</small>}{p.net_to_turnover_pct!==undefined&&<small className={styles.code}>순매수/20일 거래대금 {fixed(p.net_to_turnover_pct,2)}% · 시총 {fixed(p.market_cap_eok??null,0)}억원</small>}{p.positive_sessions_5!==undefined&&<small className={styles.code}>동반매수 {p.positive_sessions_5}/5일 · 상대 {fixed(p.relative_flow_ratio??null,2)}배</small>}</td>
+                <td className={styles.foreign}>{fixed(p.foreign,1)}</td>
+                <td className={styles.institution}>{fixed(p.institution,1)}</td>
+                <td>{fixed(p.score,1)}</td>
+                {evaluation.map(({h,label,why})=><td key={h} data-return={h===horizon} className={[tone(result(h)),h===horizon?styles.focusColumn:''].join(' ')}>
+                  {result(h)===null?<span title={why} aria-label={why}>{label}</span>:pct(result(h))}
+                </td>)}
+                <td className={tone(excess)}>{excess===null?'—':(excess>0?'+':'')+fixed(excess)+'%p'}</td>
+              </tr>;
+            }))}{!selected.some(s=>s.picks.length)&&<tr><td colSpan={10} className={styles.noRows}>선택한 날짜와 전략에 저장된 후보가 없습니다.</td></tr>}
+          </tbody></table>
+        </div>
+        <div className={styles.tableNote}>{evaluation.filter(({h})=>selected.some(s=>s.picks.some(p=>!outcomeMap.has(outcomeKey(s.trade_date,s.strategy,p.code,h))))).map(({h,why})=><div key={h}>{h?h+'일':'당일'} · {why}</div>)}외국인·기관 순매수는 억원, 지속·상대 강도 점수는 무차원입니다. 5일 지속 전략은 종목 자체 5일 순매수로 정규화합니다. 거래대금 보정 전략은 사전 선정된 일부 종목만 KIS 20일 거래대금·조회 시점 시총으로 검증하며 전체 시장 스크리닝이 아닙니다. 수익률은 저장된 KIS 수정주가 기반 모의 평가이며, 대기·미확인·미평가 건은 성과 집계에서 제외합니다. 시장 초과는 위에서 선택한 보유 기간에 대한 값입니다.</div>
+      </section>
+    )}
+    {panel==='전략 성과'&&<>
     <div className={styles.metricGrid} aria-label="연구 성과 지표">
       <div className={styles.metric}><span>수집된 후보 관측</span><strong><MotionValue scope={String(days)+strategy} value={error||loading?'—':nf.format(candidateCount)}/><small>건</small></strong><p>전략별 선택 종목의 누적 관측 건수 · {dates.length}거래일</p></div>
       <div className={styles.metric}><span>검증 완료</span><strong><ObservationCount scope={(data?.lookbackDays??days)+strategy+horizon} value={error||!data?null:stats.observations}/><small>건</small></strong><p>선택한 기간·전략·보유 기간의 평가 수</p></div>
@@ -138,7 +185,6 @@ export default function AiResearchWorkspace(){
       <div className={styles.metric}><span>관측 승률</span><strong>{error||loading?'—':stats.winRate===null?'—':fixed(stats.winRate,1)+'%'}</strong><p>수익률 0% 초과 비율 · 검증 표본 기준</p></div>
     </div>
 
-    <ResearchRadar data={data} loading={loading} error={!!error} observations={stats.observations} scope={(data?.lookbackDays??days)+strategy+horizon} onRefresh={refreshResearch}/>
     <section className={styles.panel}>
       <div className={styles.panelHead}>
         <div><h2>전략별 일일 성과 비교</h2><p>선정일별 동일 보유 기간의 종목 평균 수익률 · 누적 복리수익률이 아닙니다.</p></div>
@@ -199,58 +245,7 @@ export default function AiResearchWorkspace(){
       <div className={styles.legend}><span><i style={{background:'#d6b36c'}}/>AI 선정 종목</span><span><i style={{background:'#78aefe'}}/>동일 종목군 가중 지수</span><span>거래일별 평균 · 누적 복리 아님</span></div>
       <p className={styles.tableNote}>초과수익은 정확히 같은 진입일과 청산일을 가진 종목·지수 자료에서만 계산됩니다. 미수집·거래정지·미확정일은 제외하며 실거래 비용과 세금은 미반영입니다.</p>
     </section>
-
-    {!loading&&!error&&data&&<AiResearchInsights data={data} horizon={horizon}/>}
-    {!loading&&!error&&data&&<AiResearchSimulator data={data} horizon={horizon} strategy={strategy}/>}
-    {!loading&&!error&&data&&<AiResearchDefensiveStudy data={data} horizon={horizon} strategy={strategy}/>}
-    {!loading&&!error&&data&&<AiResearchPortfolio data={data}/>}
-
-    <div className={styles.lowerGrid}>
-      <section className={styles.panel}>
-        <div className={styles.panelHead}>
-          <div><h2>선정 종목 및 사후 검증</h2><p>선정일의 당시 수급 근거와 0·1·3·5거래일별 결과를 분리 표시합니다.</p></div>
-          <label className={styles.selectLabel}>선정일 <select value={selectedDate} disabled={!dates.length} onChange={e=>setRequestedDate(e.target.value)}>
-            {!dates.length&&<option value="">데이터 없음</option>}
-            {dates.map(d=><option key={d} value={d}>{d}</option>)}
-          </select></label>
-        </div>
-        <div className={styles.tableScroll}>
-          <table className={styles.table}><thead><tr>
-            <th>전략·순위</th><th>종목</th><th>외국인</th><th>기관</th><th>평가 점수</th>{evaluation.map(({h})=><th key={h} className={h===horizon?styles.focusColumn:undefined}>{h?h+'일':'당일'}</th>)}<th>시장 초과</th>
-          </tr></thead><tbody>
-            {selected.flatMap(s=>s.picks.map((p,i)=>{
-              const result=(h:number)=>outcomeMap.get(outcomeKey(s.trade_date,s.strategy,p.code,h))?.return_pct??null;
-              const stock=outcomeMap.get(outcomeKey(s.trade_date,s.strategy,p.code,horizon));
-              const index=benchmarkMap.get(benchmarkKey(s.trade_date,p.market,horizon));
-              const excess=stock&&index&&stock.entry_date===index.entry_date&&stock.exit_date===index.exit_date?
-                stock.return_pct-index.return_pct:null;
-              return <tr key={[s.trade_date,s.strategy,p.code].join(':')}>
-                <td><small className={styles.strategy}>{strategyLabel(s.strategy)}</small><br/>#{i+1}</td>
-                <td><Link data-stock-code={p.code} href={'/stock-flow?code='+encodeURIComponent(p.code)} className={styles.stockName}>{p.name}</Link><small className={styles.code}>{p.code} · {p.market.toUpperCase()}</small>{p.cash_score!==undefined&&<small className={styles.code}>현금흐름 {p.cash_score}/100 · {p.cash_year}년 {p.cash_basis} · 영업CF {fixed(p.cash_operating_eok??null,1)}억 · FCF {fixed(p.cash_fcf_eok??null,1)}억 · {p.cash_momentum==='improving'?'개선 중':'현금창출'}</small>}{p.net_to_turnover_pct!==undefined&&<small className={styles.code}>순매수/20일 거래대금 {fixed(p.net_to_turnover_pct,2)}% · 시총 {fixed(p.market_cap_eok??null,0)}억원</small>}{p.positive_sessions_5!==undefined&&<small className={styles.code}>동반매수 {p.positive_sessions_5}/5일 · 상대 {fixed(p.relative_flow_ratio??null,2)}배</small>}</td>
-                <td className={styles.foreign}>{fixed(p.foreign,1)}</td>
-                <td className={styles.institution}>{fixed(p.institution,1)}</td>
-                <td>{fixed(p.score,1)}</td>
-                {evaluation.map(({h,label,why})=><td key={h} className={[tone(result(h)),h===horizon?styles.focusColumn:''].join(' ')}>
-                  {result(h)===null?<span title={why} aria-label={why}>{label}</span>:pct(result(h))}
-                </td>)}
-                <td className={tone(excess)}>{excess===null?'—':(excess>0?'+':'')+fixed(excess)+'%p'}</td>
-              </tr>;
-            }))}{!selected.some(s=>s.picks.length)&&<tr><td colSpan={10} className={styles.noRows}>선택한 날짜와 전략에 저장된 후보가 없습니다.</td></tr>}
-          </tbody></table>
-        </div>
-        <div className={styles.tableNote}>{evaluation.filter(({h})=>selected.some(s=>s.picks.some(p=>!outcomeMap.has(outcomeKey(s.trade_date,s.strategy,p.code,h))))).map(({h,why})=><div key={h}>{h?h+'일':'당일'} · {why}</div>)}외국인·기관 순매수는 억원, 지속·상대 강도 점수는 무차원입니다. 5일 지속 전략은 종목 자체 5일 순매수로 정규화합니다. 거래대금 보정 전략은 사전 선정된 일부 종목만 KIS 20일 거래대금·조회 시점 시총으로 검증하며 전체 시장 스크리닝이 아닙니다. 수익률은 저장된 KIS 수정주가 기반 모의 평가이며, 대기·미확인·미평가 건은 성과 집계에서 제외합니다. 시장 초과는 위에서 선택한 보유 기간에 대한 값입니다.</div>
-      </section>
-
-      <aside className={styles.sideColumn}>
-        <section className={styles.panel}>
-          <div className={styles.panelHead}><div><h2>수집·검증 실행 상태</h2><p>자동 실행 시스템에서 저장한 연구 기록</p></div></div>
-          <div className={styles.runList}>
-            {([{key:'morning',title:'오전 후보 선정',value:morning},{key:'close',title:'오후 성과 검증',value:close}] as const).map(v=>
-              <div key={v.key} className={styles.run}><div><strong>{v.title}</strong><span>{runInfo(v.value)}</span></div>
-                <b className={v.value?.result==='complete'?styles.runOk:v.value?.result==='incomplete'?styles.runWarn:styles.runNeutral}>{runLabel(v.value)}</b></div>)}
-          </div>
-          <p className={styles.sideNote}>실행 기록이 없다고 오류로 단정하지 않습니다. 자동 실행과 DB 저장 상태를 확인해야 합니다.</p>
-        </section>
+    {!loading&&!error&&data&&<AiResearchInsights section="regimes" data={data} horizon={horizon}/>}
         <section className={styles.panel}>
           <div className={styles.panelHead}><div><h2>전략별 검증 통계</h2><p>선택 보유 기간 · 실제 완료된 표본</p></div></div>
           <div className={styles.strategyCards}>
@@ -265,8 +260,27 @@ export default function AiResearchWorkspace(){
             })}
           </div>
         </section>
-      </aside>
+    </>}
+    <div hidden={panel!=='백테스트'}>
+    {!loading&&!error&&data&&<AiResearchSimulator data={data} horizon={horizon} strategy={strategy}/>}
+    {!loading&&!error&&data&&<AiResearchDefensiveStudy data={data} horizon={horizon} strategy={strategy}/>}
     </div>
+    <div hidden={panel!=='위험관리'}>
+    {!loading&&!error&&data&&<AiResearchPortfolio data={data}/>}
+    </div>
+    {panel==='시스템'&&<>
+    <ResearchRadar data={data} loading={loading} error={!!error} observations={stats.observations} scope={(data?.lookbackDays??days)+strategy+horizon} onRefresh={refreshResearch}/>
+        <section className={styles.panel}>
+          <div className={styles.panelHead}><div><h2>수집·검증 실행 상태</h2><p>자동 실행 시스템에서 저장한 연구 기록</p></div></div>
+          <div className={styles.runList}>
+            {([{key:'morning',title:'오전 후보 선정',value:morning},{key:'close',title:'오후 성과 검증',value:close}] as const).map(v=>
+              <div key={v.key} className={styles.run}><div><strong>{v.title}</strong><span>{runInfo(v.value)}</span></div>
+                <b className={v.value?.result==='complete'?styles.runOk:v.value?.result==='incomplete'?styles.runWarn:styles.runNeutral}>{runLabel(v.value)}</b></div>)}
+          </div>
+          <p className={styles.sideNote}>실행 기록이 없다고 오류로 단정하지 않습니다. 자동 실행과 DB 저장 상태를 확인해야 합니다.</p>
+        </section>
+    {!loading&&!error&&data&&<AiResearchInsights section="health" data={data} horizon={horizon}/>}
+    </>}
 
     <footer className={styles.disclaimer}>
       <strong>연구 자료 · 실거래 아님</strong>

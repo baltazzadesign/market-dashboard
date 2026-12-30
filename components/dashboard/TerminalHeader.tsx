@@ -91,9 +91,17 @@ function isCurrent(path: string, href: string) {
 
 export default function TerminalHeader() {
   const path = usePathname();
-  const [slim,shrink]=useState(false);
+  const [slim,shrink]=useState(false),[dockHidden,hideDock]=useState(false);
   useEffect(()=>{
-    const sync=()=>{if(scrollY>100)shrink(true);else if(scrollY<38)shrink(false)};
+    let last=scrollY;
+    hideDock(false);
+    const sync=()=>{
+      const y=Math.max(0,scrollY);
+      if(y>100)shrink(true);else if(y<38)shrink(false);
+      if(y<90||y+innerHeight>=document.documentElement.scrollHeight-20)hideDock(false);
+      else if(Math.abs(y-last)>14)hideDock(y>last);
+      if(Math.abs(y-last)>14)last=y;
+    };
     sync();window.addEventListener('scroll',sync,{passive:true});
     return ()=>window.removeEventListener('scroll',sync)
   },[path]);
@@ -234,7 +242,7 @@ export default function TerminalHeader() {
         </div>
       </div>
     </header>
-    {!menu && <nav className={styles.dock} aria-label="모바일 바로가기">
+    {!menu && <nav className={styles.dock} data-away={dockHidden} onFocus={()=>hideDock(false)} aria-label="모바일 바로가기">
       {mobile.map(([href,label,icon])=>
         <Link key={href} href={href} aria-current={path===href?'page':undefined}><Icon name={icon} size={18}/>{label}</Link>)}
       <button type="button" className="bt-quick" aria-haspopup="dialog" onClick={()=>showQuick(true)}><Icon name="grid" size={18}/>빠른 메뉴</button>
@@ -261,9 +269,9 @@ export default function TerminalHeader() {
         {menu === 'all' && <>
           <button className="terminal-search" aria-label="메뉴와 종목 통합 검색" onClick={launch}><Icon name="search"/> 종목 · 메뉴 · 날짜 검색</button>
           <nav aria-label="전체 메뉴">
-            <div className={styles.quickLinks}>{[...quickLinks,...utilityLinks.filter(x=>x.href==='/updates'||x.href==='/alerts')].map(pageLink)}</div>
+            <div className={styles.quickLinks}>{[...quickLinks.filter(q=>!mobile.some(([href])=>href===q.href)),...utilityLinks.filter(x=>x.href==='/updates'||x.href==='/alerts')].map(pageLink)}</div>
             {groups.map(group => <details key={group.id} className={styles.accordion} open={activeGroup?.id === group.id}>
-              <summary>{group.label}<span className={styles.chevron} aria-hidden="true"/></summary>
+              <summary><Icon name={group.id==='market'?'activity':group.id==='flow'?'compare':group.id==='stock'?'radar':'lab'} size={16}/>{group.label}<span className={styles.chevron} aria-hidden="true"/></summary>
               <div>{sections(group)}</div>
             </details>)}
           </nav>

@@ -8,11 +8,13 @@ import { useDesk, useWatch, type Stock } from '@/components/desk/Personal';
 const initial = { panes: 4, items: Object.keys(fields) };
 function Panel({
   i,
+  monitor,
   code,
   pick,
   watch,
 }: {
   i: number;
+  monitor: boolean;
   code: string;
   pick: (s: string) => void;
   watch: Stock[];
@@ -75,7 +77,7 @@ function Panel({
         />
         <button disabled={!codeToPick}>적용</button>
       </form>
-      {q && !stockCode(q) && (
+      {!monitor && q && !stockCode(q) && (
         <div className="ds-options" role="group" aria-label="검색 결과">
           {matches.length ? (
             matches.map((s) => (
@@ -90,7 +92,7 @@ function Panel({
           )}
         </div>
       )}
-      <Plot code={code} />
+      <Plot code={code} monitor={monitor} />
     </section>
   );
 }
@@ -98,6 +100,7 @@ export default function Charts() {
   const { owner } = useDesk();
   const [layout, save, error] = useDevice('charts', initial);
   const { rows } = useWatch();
+  const [monitor, setMonitor] = useState(true);
   const [override, set] = useState(0);
   const [pair, preview] = useState<string[] | null>(null);
   const [slot, choose] = useState('장전');
@@ -135,10 +138,9 @@ export default function Charts() {
     if (location.search) window.history.replaceState(null, '', '/charts');
   }
   return (
-    <main className="ds ds-page ds-stack dn-charts"><div className="ds-options"><a href="/command?view=chart">선물·지수 동기화와 드로잉 ↗</a><button onClick={()=>window.open(location.href,'_blank','popup,width=1240,height=880,noopener')}>멀티차트 새 창 ↗</button></div>
-      <div className="ds-line">
+    <main className="ds ds-page ds-stack dn-charts" data-monitor={monitor}><div className="ds-options bt-editor"><a href="/command?view=chart">선물·지수 동기화와 드로잉 ↗</a><a href={'/charts?panes='+count+(pair?'&code='+encodeURIComponent(pair[0])+'&index='+encodeURIComponent(pair[1]):'')} target="_blank" rel="noopener noreferrer">멀티차트 새 창 ↗</a></div>
+      <div className="ds-line bt-multi-head">
         <div>
-          <small>BALTA　/　CHARTS</small>
           <h1>멀티차트</h1>
         </div>
         <div className="ds-options">
@@ -153,10 +155,11 @@ export default function Charts() {
               {n}분할
             </button>
           ))}
-          <Link href="/glance">한눈에 보기 →</Link>
+          <button className="bt-mode" onClick={()=>setMonitor(v=>!v)}>{monitor?'편집 · 그리기':'감시 모드'}</button>
+          {!monitor&&<Link href="/glance">한눈에 보기 →</Link>}
         </div>
       </div>
-      <small>
+      <small className={issue||error?undefined:"bt-editor"}>
         {issue ||
           error ||
           '지수·수급은 분 단위, 종목은 일별 종가입니다. 두 손가락으로 확대하세요. 구성과 표시(차트별 최근 40개)는 이 기기에 저장됩니다.'}
@@ -175,7 +178,7 @@ export default function Charts() {
           </button>
         </div>
       )}
-      <div className="ds-line">
+      <div className="ds-line bt-editor">
         <div className="ds-options">
           <select
             aria-label="차트 작업 시간대"
@@ -219,6 +222,7 @@ export default function Charts() {
       <div className="dn-panels" data-count={count}>
         {items.slice(0, count).map((code, i) => (
           <Panel
+            monitor={monitor}
             key={i}
             i={i}
             code={valid(code) ? code : initial.items[i]}

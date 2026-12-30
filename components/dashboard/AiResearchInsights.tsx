@@ -12,7 +12,7 @@ const labels:Record<string,string>={
  FLOW_CASH_V1:'수급 + 현금흐름'
 };
 const ratio=(v:number|null)=>v===null?'—':(v>0?'+':'')+v.toFixed(2)+'%p';
-export default function AiResearchInsights({data,horizon}:{data:AiResearchPayload;horizon:AiHorizon}){
+export default function AiResearchInsights({data,horizon,section}:{data:AiResearchPayload;horizon:AiHorizon;section?:'health'|'regimes'}){
  const health=useMemo(()=>researchHealth({
   signals:data.signals,runs:data.runs,outcomes:data.outcomes,benchmarks:data.benchmarks,
   nowIso:data.serverNow,holidays:data.additionalHolidays
@@ -25,7 +25,7 @@ export default function AiResearchInsights({data,horizon}:{data:AiResearchPayloa
  },[data.signals]);
  const reliable=evidence.filter(x=>x.regime!=='unknown').length;
  return <>
-  <section className={styles.section} aria-label="AI 연구 자동 수집 상태">
+  {section!=='regimes'&&<section className={styles.section} aria-label="AI 연구 자동 수집 상태">
    <div className={styles.head}>
     <div><span className={styles.eyebrow}>RESEARCH OPERATIONS</span><h2>자동 수집 상태 진단</h2></div>
     <span className={styles.subtle}>대상 거래일 {health.latestTradingDate} · 서버 기준 조회</span>
@@ -48,8 +48,8 @@ export default function AiResearchInsights({data,horizon}:{data:AiResearchPayloa
     <span>시장 지수 성과 <strong>{health.benchmarks}건</strong></span>
    </div>
    <p className={styles.note}>실행 기록은 DB에 저장된 결과만 반영합니다. 첫 실행 이전·마감 평가 이전·휴장일은 장애로 판단하지 않습니다. 수급 원천은 직전 거래일 자료와 기록 시점을 대조합니다. 성과 건수는 완료 여부 판정이 아닌 기록량입니다.</p>
-  </section>
-  <section className={styles.section} aria-label="시장 상태별 수급전략 검증">
+  </section>}
+  {section!=='health'&&<section className={styles.section} aria-label="시장 상태별 수급전략 검증">
    <div className={styles.head}>
     <div><span className={styles.eyebrow}>FROZEN MARKET CONTEXT</span><h2>시장 상태별 전략 성과</h2>
      <p>후보 선정 이전 거래일의 15:30 관측값 기준 · 실제 시장 초과수익과 교차 검증</p></div>
@@ -74,6 +74,6 @@ export default function AiResearchInsights({data,horizon}:{data:AiResearchPayloa
    </div>
    <p className={styles.note}>상승/하락: KOSPI·KOSDAQ이 각각 ±0.5% 이상 같은 방향이고 시장폭 비율도 53% 이상/47% 이하인 경우. 횡보: 두 지수 변동률 절댓값 0.5% 이하, 상승 종목 비율 43~57%. 그 외는 판정 유보입니다. 전 거래일의 관측 자료가 선정 시점에 고정된 경우만 판정하며, 미래 실적은 분류에 사용하지 않습니다.</p>
    <p className={styles.note}>평균 초과수익은 동일 진입·청산 날짜의 종목-시장 수익률 차이입니다. 최소 30건 및 서로 다른 10거래일 이상인 경우에만 수치를 보여줍니다. 종목 수와 날짜가 겹치므로 전략 간 유의성·수익 우위는 증명되지 않았으며, 비용·세금·슬리피지는 미반영입니다.</p>
-  </section>
+  </section>}
  </>;
 }

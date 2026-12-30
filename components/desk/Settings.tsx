@@ -90,7 +90,7 @@ export function RecentPages({links,favorites,close}:{links:Shortcut[];favorites:
       if(Array.isArray(paths))set(paths.filter(v=>typeof v==='string'))
     }catch{}
   },[owner]);
-  const pages=[...new Set(recent)].flatMap(p=>links.filter(l=>l.href===p&&p!==path).slice(0,1)).slice(0,4);
+  const pages=[...new Set(recent)].filter(p=>!favorites.some(l=>l.href===p)&&!['/history','/board','/updates','/alerts','/'].includes(p)).flatMap(p=>links.filter(l=>l.href===p&&p!==path).slice(0,1)).slice(0,4);
   const chips=(rows:Shortcut[])=>rows.map(x=><Link key={x.href} onClick={close} href={x.href}>{x.label}</Link>);
   return <section className="bt-recent"><h3>즐겨찾기 · 하단 메뉴</h3><div>{chips(favorites)}</div>
     {!!pages.length&&<><h3>최근 방문</h3><div>{chips(pages)}</div></>}

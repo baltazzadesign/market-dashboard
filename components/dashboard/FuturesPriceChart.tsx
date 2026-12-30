@@ -211,7 +211,7 @@ export function FuturesPriceChart({
           <p>
             {data.caption}
             {intraday
-              ? ` → ${minutes}분봉 · 봉의 첫 관측 시각 기준 · 세로 점선은 수집 공백 또는 세션·월물 변경`
+              ? ` → ${minutes}분봉 · 봉의 첫 관측 시각 기준 · 수집 공백·세션·월물 변경은 같은 시간 구간 안에서도 봉을 분리하며, 가까운 경계의 점선은 간략 표시합니다.`
               : ''}
           </p>
           <p>

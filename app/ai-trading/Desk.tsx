@@ -379,17 +379,16 @@ export default function Desk() {
     <main className={s.desk}>
       <div className={s.row}>
         <div>
-          <small>BALTA &nbsp; / &nbsp; INTRADAY</small>
+          
           <h1>AI 매매</h1>
         </div>
         <button onClick={() => reload((v) => v + 1)}>새로고침 ↻</button>
       </div>
       <p>
-        선택 종목을 정규장에 1분마다 분석합니다. 규칙 기반 모의 신호이며 주문은
-        전송되지 않습니다.
+        정규장 1분 간격 · 규칙 기반 모의 신호 · 주문 전송 없음
       </p>
       <div className={s.layout}>
-        <section className={s.panel}>
+        <section className={s.panel+" bt-ai-picker"}>
           <div className={s.row}><h2>{query ? "종목 검색" : "거래대금 상위"}</h2>
           {list.length>1&&<div className={s.arrows}><button aria-label="이전 종목 목록" onClick={()=>slide(-1)}>‹</button><button aria-label="다음 종목 목록" onClick={()=>slide(1)}>›</button></div>}</div>
           <form

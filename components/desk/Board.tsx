@@ -446,8 +446,9 @@ export function Board({
               </div>
             )}
             {!draft && !['stats', 'links', 'charts'].includes(k) && (
-              <div className={focus !== k && ['capital','flows','ranks'].includes(k) ? 'br-section-label' : 'br-zoom'}>
-                {focus !== k && ['capital','flows','ranks'].includes(k) && <span>{panels[k]}</span>}
+              <div className={(focus !== k && ['capital','flows','ranks'].includes(k) ? 'br-section-label' : 'br-zoom')+(!focus?' bt-section-tools':'')}>
+                {focus!==k&&<span className={['capital','flows','ranks'].includes(k)?'':'bt-mobile-heading'}>{panels[k]}</span>}
+                {!focus&&<button type="button" className="bt-fold" aria-expanded={!folded.includes(k)} aria-label={panels[k]+(folded.includes(k)?' 펼치기':' 접기')} onClick={()=>fold(xs=>xs.includes(k)?xs.filter(x=>x!==k):[...xs,k])}>{folded.includes(k)?'펼치기 ＋':'접기 −'}</button>}
                 <button
                   className="br-expand"
                   aria-label={panels[k] + (focus === k ? ' 축소' : ' 전체화면')}
@@ -458,7 +459,6 @@ export function Board({
                 </button>
               </div>
             )}
-            {!draft&&!focus&&!['stats','links','charts'].includes(k)&&<button className="bt-fold" aria-expanded={!folded.includes(k)} onClick={()=>fold(xs=>xs.includes(k)?xs.filter(x=>x!==k):[...xs,k])}>{panels[k]} {folded.includes(k)?'펼치기 ＋':'접기 −'}</button>}
             {(draft||focus||!folded.includes(k))&&cards[k]}
             {(draft||focus||!folded.includes(k))&&k === (pairWatch ? 'watch' : 'context') && activity}
           </section>

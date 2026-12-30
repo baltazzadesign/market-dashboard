@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useState} from 'react';
+import {useState,useEffect,useRef} from 'react';
 import {formatNumber as n} from '@/lib/balta-model';
 
 type Tile={label:string;value:number;amount:number;url:string;market?:string};
@@ -9,8 +9,18 @@ const sum=(list:Tile[])=>list.reduce((v,t)=>v+t.amount,0);
 // Split along the longer dimension near half the total weight.
 export function TurnoverMap({items,mode}:{items:Tile[];mode:string}){
   const [selected,pick]=useState('');
+  const container=useRef<HTMLDivElement>(null);
+  const [narrow,setNarrow]=useState(false);
+  useEffect(()=>{
+    if(!container.current)return;
+    const observer=new ResizeObserver(([entry])=>setNarrow(entry.contentRect.width<570));
+    observer.observe(container.current);
+    return ()=>observer.disconnect();
+  },[]);
   const investor=mode.endsWith('수급');
   const sorted=items.filter(t=>t.amount>0).sort((a,b)=>b.amount-a.amount);
+  const shown=narrow?sorted.slice(0,8):sorted;
+  const rest=narrow?[...sorted.slice(8),...items.filter(t=>!t.amount)]:[];
   const total=sum(sorted), peak=sorted[0]?.amount||1;
   const key=(t:Tile)=>[t.url,t.market,t.label].join(':');
   const active=items.find(t=>key(t)===selected)??sorted[0]??items[0];
@@ -41,7 +51,7 @@ export function TurnoverMap({items,mode}:{items:Tile[];mode:string}){
     </div>
   }
   if(!active)return null;
-  return <div className="bt-map">
+  return <div className="bt-map" ref={container}>
     <div className="bt-map-read">
       <select aria-label="지도 상세 항목" value={key(active)} onChange={e=>pick(e.target.value)}>
         {items.map((t,i)=><option key={i} value={key(t)}>{t.label} {t.market}</option>)}
@@ -50,6 +60,12 @@ export function TurnoverMap({items,mode}:{items:Tile[];mode:string}){
       <span>{investor?'순매매 절대액':mode==='업종'?'거래대금':'거래량'} 비중 {share(active)}</span>
       <Link href={active.url}>{mode==='업종'?'업종 분석':'종목 수급'} ↗</Link>
     </div>
-    {total>0?<div className="bt-map-body">{draw(sorted,1.65)}</div>:<p>비중을 계산할 거래 자료가 없습니다.</p>}
+    {total>0?<div className="bt-map-body">{draw(shown,narrow ? .77 : 1.65)}</div>:<p>비중을 계산할 거래 자료가 없습니다.</p>}
+    {rest.length>0&&<div className="bt-map-rest">
+      <small>지도 상위 {shown.length}개 · 비중은 전체 {items.length}개 기준</small>
+      {rest.map(t=><button key={key(t)} aria-pressed={active===t} onClick={()=>pick(key(t))}>
+        <span>{t.label} <small>{t.market}</small></span><b style={{color:t.value>0?'var(--up)':t.value<0?'var(--down)':'var(--muted)'}}>{value(t)}</b><span>{share(t)}</span>
+      </button>)}
+    </div>}
   </div>
 }
