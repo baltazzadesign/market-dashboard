@@ -149,7 +149,11 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
     setTableView("signals");
     goToSection('records','records');
   }
-  function changeDomain(value:Domain){setRange("custom");setCustomDomain(fit(...value));}
+  function changeDomain(value:Domain){
+    const bounds=fit(...value);
+    if(selectedMinute!==null&&(selectedMinute<bounds[0]||selectedMinute>bounds[1]))setSelectedMinute(null);
+    setRange("custom");setCustomDomain(bounds);
+  }
   function resetCharts(){setRange("data");setSelectedMinute(null);setHoverMinute(null);}
   function latestCharts(){setRange("60");setSelectedMinute(null);setHoverMinute(null);}
   function openChart(key:ChartKind){setReturnToModal(modal==="board"||modal==="command"?modal:null);setExpandedKind(key);setHoverMinute(null);setModal("chart");}

@@ -50,7 +50,7 @@ export default function DailyHeader({date,today,time,count,loading,refreshing,ch
     <div className="daily-title"><h1>일별 분석</h1><span role="status">{note}</span></div>
     <div className="daily-date" role="group" aria-label="날짜 선택">
       <button type="button" aria-label="이전 날짜" disabled={!date} onClick={()=>changeDate(moveDate(date,-1))}><Icon name="left" size={17}/></button>
-      <label><Icon name="calendar" size={16}/><input aria-label="조회 날짜" type="date" value={date} max={today||undefined} onChange={e=>changeDate(e.target.value)}/></label>
+      <label><input aria-label="조회 날짜" type="date" value={date} max={today||undefined} onChange={e=>changeDate(e.target.value)}/></label>
       <button type="button" aria-label="다음 날짜" disabled={!date||date>=today} onClick={()=>changeDate(moveDate(date,1))}><Icon name="right" size={17}/></button>
       <button type="button" disabled={!today||date===today} onClick={()=>changeDate(today)}>오늘</button>
       <button type="button" aria-label="데이터 새로고침" title="데이터 새로고침" disabled={refreshing||!date} onClick={refresh}><Icon name="refresh" size={16} className={refreshing?'spin':''}/></button>

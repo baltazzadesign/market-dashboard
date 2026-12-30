@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState,type ReactNode} from 'react';
+import {PanelVisibility} from './PanelVisibility';
 import {cleanPanels,type PanelPreference} from '@/lib/market-research';
 export default function PanelLayout({scope,items,subset}:{scope:string;subset?:string[];items:{id:string;title:string;content:ReactNode}[]}){
  const ids=items.map(i=>i.id),[pref,setPref]=useState<PanelPreference>({order:ids,hidden:[]}),[ready,setReady]=useState(false),[editing,setEditing]=useState(false),[warning,setWarning]=useState('');
@@ -14,7 +15,10 @@ export default function PanelLayout({scope,items,subset}:{scope:string;subset?:s
    {[...available,...retained].map(id=>{
      const item=items.find(x=>x.id===id);
      if(item?.content==null)return null;
-     return <div key={id} data-day-panel={id} hidden={!available.includes(id)}>{item.content}</div>;
+     const active=available.includes(id);
+     return <div key={id} data-day-panel={id} hidden={!active}>
+       <PanelVisibility.Provider value={active}>{item.content}</PanelVisibility.Provider>
+     </div>;
    })}
  </>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import {usePanelVisible} from './PanelVisibility';
 import {flowZones,buyingTurns} from '@/lib/visual-flow';
 import {tap} from '../visual/Haptics';
 import {useScrub} from '../desk/useScrub'
@@ -50,6 +51,7 @@ type ChartProps = {
   dataCaption?: string; refreshing?: boolean; hideMeta?: boolean; plotHeight?: number;
 };
 function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOverlay, kind, domain, onDomainChange, selectedMinute, events = [], showMarkers = true, compact = false, autoScale = true, syncGroup = "balta-main", hoverMinute = null, onHoverMinute, onExpand, onReset, onLatest, dataCaption = "", refreshing = false, hideMeta = false, plotHeight }: ChartProps) {
+  const panelVisible=usePanelVisible();
   const sharedMarket=useFlowMarket().market,market=flowMarketOverride??sharedMarket;
   const rows=useMemo(()=>['flow','breadth','ratio','score','accel'].includes(kind)?selectMarketRows(sourceRows,market):sourceRows,[sourceRows,kind,market]);
   const [overlay,setOverlay]=useState(true),[combinedIndex,setCombinedIndex]=useState<'kospi'|'kosdaq'>('kospi');
@@ -99,9 +101,10 @@ function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOv
   const inspectedMinute = scrub.locked??scrub.other??(onHoverMinute ? hoverMinute : localHover);
   const inspectedRow = inspectedMinute === null ? undefined : rowByMinute.get(inspectedMinute);
   const isInspecting = inspectedMinute !== null;
-  const readoutRow = isInspecting ? inspectedRow : latest;
+  const selectedInView = selectedMinute != null && selectedMinute >= domain[0] && selectedMinute <= domain[1] ? selectedMinute : null;
+  const readoutRow = isInspecting ? inspectedRow : selectedInView !== null ? rowByMinute.get(selectedInView) : latest;
   const cross=visible[0]&&inspectedRow?valueForPlot(inspectedRow,visible[0]):null;
-  const referenceMinute = inspectedMinute ?? selectedMinute;
+  const referenceMinute = inspectedMinute ?? selectedInView;
   const setHover = (minute: number | null) => { scrub.send(scrub.locked??minute);setLocalHover(minute); onHoverMinute?.(minute); };
   const reset = () => { setHover(null); if (onReset) onReset(); else onDomainChange?.(observedDomain(rows)); };
   const zoom = (factor: number, anchor?: number) => onDomainChange?.(zoomDomain(domain, factor, anchor));
@@ -120,7 +123,7 @@ function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOv
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, [domain, leftInset, rightInset, onDomainChange]);
+  }, [domain, leftInset, rightInset, onDomainChange, panelVisible]);
 
   const fixedDomain = useMemo(() => {
     if (kind === "score") return [-110, 110];
@@ -151,6 +154,7 @@ function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOv
     }
     return selected;
   }, [showMarkers, visible, kind, width, compact, events, domain, rowByMinute, valueForPlot,market,turns]);
+  if(!panelVisible)return null;
   const hasData = points.some(point => visible.some(series => point[series.key] !== null && point[series.key] !== undefined));
   const unit = percent ? "%" : kind === "flow" ? "억원" : kind === "ratio" ? "%" : kind === "score" ? "점" : kind === "breadth" ? "개" : kind === "accel" ? "개" : "pt";
   const axisTick = (value: number) => Number(value).toLocaleString("ko-KR", { maximumFractionDigits: percent ? 3 : ["index", "kospi", "kosdaq"].includes(kind) ? 2 : 0 });
@@ -166,8 +170,8 @@ function MarketChart({ previousClose,rows:sourceRows, flowMarketOverride, flowOv
       }}>
         <option value="off">지수 끄기</option><option value="kospi">KOSPI 지수</option><option value="kosdaq">KOSDAQ 지수</option>
       </select>:<button className="button small" aria-pressed={withIndex} onClick={()=>setOverlay(v=>!v)}>지수 {withIndex?'켜짐':'꺼짐'}</button>)}<span>{flowMarketNames[market]} · 왼쪽 수급(억원){withIndex?' / 오른쪽 '+flowMarketNames[flowIndex]+' 지수(pt)':''}</span></div>}
-    <div className={"chart-readout-meta" + (hideMeta ? " " + styles.hiddenMeta : "")}><span className="num">{isInspecting ? "커서 " + minuteLabel(inspectedMinute) : "최신 " + (latest?.time ?? "—")}{isInspecting && !inspectedRow ? " · 기록 없음" : " 기준"}</span><span>{refreshing ? "갱신 중…" : dataCaption}</span></div>
-      <div className="chart-values" aria-label={isInspecting ? "커서 시각 수치 및 차트 항목 표시" : "최신 수치 및 차트 항목 표시"}>
+    <div className={"chart-readout-meta" + (hideMeta ? " " + styles.hiddenMeta : "")}><span className="num">{isInspecting ? "커서 " + minuteLabel(inspectedMinute) : selectedInView !== null ? "선택 " + minuteLabel(selectedInView) : "최신 " + (latest?.time ?? "—")}{referenceMinute != null && !readoutRow ? " · 기록 없음" : " 기준"}</span><span>{refreshing ? "갱신 중…" : dataCaption}</span></div>
+      <div className="chart-values" aria-label={isInspecting ? "커서 시각 수치 및 차트 항목 표시" : selectedInView !== null ? "선택 시각 수치 및 차트 항목 표시" : "최신 수치 및 차트 항목 표시"}>
         {allSeries.map(s => <button key={s.key} className="series-card" aria-pressed={!hidden.includes(s.key)} aria-label={s.name + " " + displayValue(readoutRow, s) + ", 그래프 " + (hidden.includes(s.key) ? "표시" : "숨기기")} onClick={() => setHidden(old => old.includes(s.key) ? old.filter(x => x !== s.key) : [...old, s.key])}>
           <span className="series-name"><i style={{ background: s.color }}/>{s.name}<span className="series-visibility">{hidden.includes(s.key) ? "숨김" : ""}</span></span>
           <strong className="num" style={{ color: s.color }}>{displayValue(readoutRow, s)}</strong>{percent && <small className={styles.changeValue}>{formatNumber(relativeIndexValue(readoutRow, s, baseline), 2, true)}{relativeIndexValue(readoutRow, s, baseline) === null ? "" : "%"}</small>}

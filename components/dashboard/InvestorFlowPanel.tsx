@@ -1,4 +1,5 @@
 "use client";
+import {usePanelVisible} from './PanelVisibility';
 import { MotionValue } from './LiveEffects';
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -29,6 +30,8 @@ export default function InvestorFlowPanel({ rows, date, domain, loading = false,
   }), [visibleRows, market]);
   useEffect(() => setHover(null), [date, market, bounds[0], bounds[1]]);
   const toggle = (key: InvestorKey) => setSelected(current => current.includes(key) ? current.filter(v => v !== key) : [...current, key]);
+  const panelVisible=usePanelVisible();
+  if(!panelVisible)return null;
   return <section className={styles.panel} aria-label="투자자 세부 수급" data-investor-panel>
     <div className={styles.header}>
       <div><h2>투자자 세부 수급 <small>누적 순매수 · 억원</small></h2><p>{date} · {minuteLabel(bounds[0])}–{minuteLabel(bounds[1])}</p></div>
