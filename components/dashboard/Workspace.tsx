@@ -7,9 +7,10 @@ import { BaltaJungyongHeaderLink } from './BaltaJungyongHeaderLink';
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { OPEN_MINUTE, CLOSE_MINUTE, type MarketEvent, type MarketRow, kstParts, isValidDate, moveDate, minuteLabel, formatNumber, dataStatus, rowsCsv, sourceLabel, breadthLabel } from "@/lib/balta-model";
+import { OPEN_MINUTE, CLOSE_MINUTE, type MarketEvent, type MarketRow, kstParts, isValidDate, minuteLabel, formatNumber, dataStatus, rowsCsv, sourceLabel, breadthLabel } from "@/lib/balta-model";
 import { buildMarketEvents } from "@/lib/balta-signals";
 import PanelLayout from "./PanelLayout";
+import DailyHeader, { DailySwitch, dailyPanels, type DailyView } from './DailyHeader';
 import ComparisonReport from "./ComparisonReport";
 import Diagnostics from "./Diagnostics";
 import { Brand, Icon } from "./Icon";
@@ -67,6 +68,30 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
   const [boardMarkers,setBoardMarkers] = useState(false);
   const [toast,setToast] = useState(""),[loggingOut,setLoggingOut] = useState(false);
   const dailyLayout = useRef<HTMLDivElement>(null);
+  const [dailyView,setDailyView] = useState<DailyView>('intraday');
+  const panels=mode==='daily'&&dailyView!=='all'?dailyPanels[dailyView]:undefined;
+  const chooseView=(next:DailyView)=>{
+    setDailyView(next);
+    setHoverMinute(null);
+  };
+  useEffect(()=>{
+    if(mode!=='daily')return;
+    const followHash=()=>{
+      const dest=window.location.hash.slice(1);
+      const view:Record<string,DailyView>={'market-charts':'intraday','market-pulse':'intraday','records':'records','closing-report':'report'};
+      if(!Object.prototype.hasOwnProperty.call(view,dest))return;
+      setDailyView(view[dest]);
+      requestAnimationFrame(()=>document.getElementById(dest)?.scrollIntoView({block:'start'}));
+    };
+    followHash();
+    window.addEventListener('hashchange',followHash);
+    return ()=>window.removeEventListener('hashchange',followHash);
+  },[mode]);
+  function goToSection(view:DailyView,id:string){
+    if(mode==='daily'&&dailyView!=='all')chooseView(view);
+    else window.dispatchEvent(new CustomEvent("balta-reveal-panel",{detail:view==='intraday'?'main-chart':id}));
+    requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));
+  }
   const dailySize = useDailyChartSize(mode==="daily");
   function heightControl(key:DailyChartSizeKey,label:string){return <StockChartResizeHandle value={dailySize.size[key]} min={dailyChartLimits[key][0]} max={dailyChartLimits[key][1]} onChange={value=>dailySize.set(key,value)} onReset={()=>dailySize.set(key,dailyChartDefaults[key])} label={label+" 높이 조절"}/>;}
   const dateInitialized = useRef(false);
@@ -115,12 +140,14 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
     }
   },[date,today,rows.length,events,settings.notifications,feed.loading,feed.error,feed.warning]);
   function changeDate(value:string){if(!isValidDate(value)||value>today)return;setFollowToday(value===today);setDate(value);}
-  function focusMinute(minute:number){window.dispatchEvent(new CustomEvent("balta-reveal-panel",{detail:"main-chart"}));setSelectedMinute(minute);setCustomDomain(fit(minute-30,minute+30));setRange("custom");document.getElementById("market-charts")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}
+  function focusMinute(minute:number){
+    setSelectedMinute(minute);setCustomDomain(fit(minute-30,minute+30));setRange("custom");
+    goToSection('intraday','market-charts');
+  }
   function showRecords(){
     if(mode==="overview"){window.location.assign("/daily#records");return;}
-    window.dispatchEvent(new CustomEvent("balta-reveal-panel",{detail:"records"}));
     setTableView("signals");
-    document.getElementById("records")?.scrollIntoView({behavior:"smooth",block:"start"});
+    goToSection('records','records');
   }
   function changeDomain(value:Domain){setRange("custom");setCustomDomain(fit(...value));}
   function resetCharts(){setRange("data");setSelectedMinute(null);setHoverMinute(null);}
@@ -138,13 +165,15 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
     catch{setLoggingOut(false);setToast("로그아웃하지 못했어요. 다시 시도해 주세요.");}
   }
   const chartProps={rows,kind,domain,selectedMinute,events,showMarkers:settings.markers,autoScale:settings.autoScale,onDomainChange:changeDomain,hoverMinute,onHoverMinute:setHoverMinute,onReset:resetCharts,onLatest:latestCharts,refreshing:feed.refreshing,dataCaption:feed.warning?"수집 상태 확인":status.tone?status.label:settings.autoRefresh?"60초 자동 갱신":"자동 갱신 일시정지"};
-  function comparisonChart(key:ChartKind){return <section className="panel comparison-panel" key={key}><div className="panel-header"><h2 className="panel-title">{chartLabels[key]}</h2><span className="panel-subtitle">{date}</span></div><MarketChart {...chartProps} kind={key} compact plotHeight={mode==="daily"?dailySize.size[key]:undefined} onExpand={()=>openChart(key)}/>{mode==="daily"&&heightControl(key,chartLabels[key])}</section>;}
+  function comparisonChart(key:ChartKind){return <section className={"panel comparison-panel"+(mode==="daily"?" bt-plot-first":"")} key={key}><div className="panel-header"><h2 className="panel-title">{chartLabels[key]}</h2><span className="panel-subtitle">{date}</span></div><MarketChart {...chartProps} kind={key} compact plotHeight={mode==="daily"?dailySize.size[key]:undefined} onExpand={()=>openChart(key)}/>{mode==="daily"&&heightControl(key,chartLabels[key])}</section>;}
   function ranges(){return <div className="segmented" aria-label="차트 시간 범위">{[{value:"data",label:"수집 구간"},{value:"60",label:"1시간"},{value:"30",label:"30분"},{value:"all",label:"전체 장"}].map(item=><button key={item.value} className={range===item.value?"active":""} aria-pressed={range===item.value} onClick={()=>{setRange(item.value);setSelectedMinute(null);setHoverMinute(null);}}>{item.label}</button>)}</div>;}
-  function mainChartPanel(){return <section className="panel overview-main-chart" id="market-charts" style={{scrollMarginTop:24}} aria-labelledby="chart-heading"><div className="panel-header"><div><h2 className="panel-title" id="chart-heading">장중 흐름</h2><p className="panel-subtitle">{date||"선택 날짜"} · {rows.length}개 기록{selectedMinute!==null?" · "+minuteLabel(selectedMinute)+" 선택":""}</p></div><div className="toolbar">{ranges()}<button className="button icon small" onClick={()=>openChart(kind)} aria-label="차트 크게 보기" disabled={!rows.length}><Icon name="expand" size={16}/></button></div></div>
-    <div className="chart-tabs" aria-label="차트 지표">{(mode==="overview"?(["kospi","kosdaq"] as ChartKind[]):chartKeys).map(key=><button key={key} className={"chart-tab"+(kind===key?" active":"")} aria-pressed={kind===key} onClick={()=>setKind(key)}>{chartLabels[key]}</button>)}</div>
+  function mainChartPanel(){return <section className={"panel overview-main-chart"+(mode==="daily"?" bt-plot-first":"")} id="market-charts" style={{scrollMarginTop:24}} aria-labelledby="chart-heading"><div className="panel-header"><div><h2 className="panel-title" id="chart-heading">{mode==='daily'?chartLabels[kind]:'장중 흐름'}</h2>
+      {mode==='daily'&&<select className="daily-indicator" aria-label="차트 지표 선택" value={kind} onChange={e=>{setKind(e.target.value as ChartKind);setHoverMinute(null)}}>{chartKeys.map(key=><option key={key} value={key}>{chartLabels[key]}</option>)}</select>}
+      <p className="panel-subtitle">{date||"선택 날짜"} · {rows.length}개 기록{selectedMinute!==null?" · "+minuteLabel(selectedMinute)+" 선택":""}</p></div><div className="toolbar">{ranges()}<button className="button icon small" onClick={()=>openChart(kind)} aria-label="차트 크게 보기" disabled={!rows.length}><Icon name="expand" size={16}/></button></div></div>
+    <div className="chart-tabs" aria-label="차트 지표">{(mode==="overview"?(["kospi","kosdaq"] as ChartKind[]):chartKeys).map(key=><button key={key} className={"chart-tab"+(kind===key?" active":"")} aria-pressed={kind===key} onClick={()=>{setKind(key);setHoverMinute(null)}}>{chartLabels[key]}</button>)}</div>
     {feed.loading?<div className="chart-loading"><Icon name="refresh" className="spin"/>시장 기록을 불러오는 중</div>:!rows.length?<div className="empty-state" style={{minHeight:320}}><Icon name={feed.error?"warning":"chart"} size={34}/><strong>{feed.error?"시장 기록을 불러오지 못했어요":"선택한 날짜의 기록이 없어요"}</strong><p>{feed.error?"데이터 연결을 확인한 뒤 다시 시도해 주세요.":"주말·휴장일이거나 아직 기록이 수집되지 않았을 수 있어요. 다른 날짜를 선택해 보세요."}</p><button className="button" onClick={()=>void feed.refresh(true)} disabled={feed.refreshing}><Icon name="refresh" size={15}/>다시 조회</button></div>:<MarketChart {...chartProps} plotHeight={mode==="daily"?dailySize.size.main:undefined}/>}
     {mode==="daily"&&!feed.loading&&rows.length>0&&heightControl("main","장중 흐름")} 
-    <div className="chart-footer"><span className="num">{minuteLabel(domain[0])}–{minuteLabel(domain[1])}</span><span className="desktop-hint">5분까지 확대 · 모든 차트 시간축 연동</span><button className="button ghost small" onClick={()=>{setRange("data");setSelectedMinute(null);}}>확대 초기화</button></div>
+    {mode==="overview"&&<div className="chart-footer"><span className="num">{minuteLabel(domain[0])}–{minuteLabel(domain[1])}</span><span className="desktop-hint">5분까지 확대 · 모든 차트 시간축 연동</span><button className="button ghost small" onClick={()=>{setRange("data");setSelectedMinute(null);}}>확대 초기화</button></div>}
   </section>;}
   const overviewStats = [
     {label:"시장 폭", value:last?.diff, unit:"개", signed:true, tone:(last?.diff??0)>0?"positive":(last?.diff??0)<0?"negative":""},
@@ -186,20 +215,24 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
       </div>
     </header>
     <main id="main-content" className="main-content">
-      <div className="page-heading dashboard-heading mockup-hero">
-        <div className="dashboard-heading-copy">
-          <span className="dashboard-kicker">BALTA MARKET INTELLIGENCE</span>
-          <h1>{mode==="overview"?<><span>시장을 읽는</span><strong>발바닥의 감각</strong></>:"일별 분석"}</h1>
-          <p>{mode==="overview"?"데이터로 더 나은 판단을, 발타툴과 함께.":"시간대별 흐름과 주요 신호를 다시 살펴보세요."}</p>
-          {mode==="overview"&&<span className="hero-english">GOOD DATA. BETTER DECISIONS.</span>}
-        </div>
-        <div className="dashboard-hero-signature" aria-hidden="true"><span>市場</span><strong>흔들리지 않는 시선이<br/>기회를 만든다.</strong></div>
-        {mode==="daily"&&<div className="toolbar hero-toolbar"><button className="button icon" aria-label="이전 날짜" disabled={!date} onClick={()=>changeDate(moveDate(date,-1))}><Icon name="left" size={16}/></button><label className="date-control"><Icon name="calendar" size={16}/><span className="sr-only">조회 날짜</span><input type="date" value={date} max={today||undefined} onChange={e=>changeDate(e.target.value)} /></label><button className="button icon" aria-label="다음 날짜" disabled={!date||date>=today} onClick={()=>changeDate(moveDate(date,1))}><Icon name="right" size={16}/></button>{date&&date!==today&&<button className="button" onClick={()=>changeDate(today)}>오늘</button>}<button className="button icon" onClick={()=>void feed.refresh(true)} disabled={feed.refreshing||!date} aria-label="데이터 새로고침" title="데이터 새로고침"><Icon name="refresh" className={feed.refreshing?"spin":""}/></button><button className="button command-center-launch" onClick={()=>{setHoverMinute(null);setModal("command");}}><Icon name="grid" size={16}/>Command Center</button><button className="button" onClick={()=>{setHoverMinute(null);setModal("board");}}><Icon name="grid" size={16}/>차트 전체보기</button><MarketChartImageButton rows={rows} date={date} domain={domain} events={events} loading={feed.loading} warning={feed.error||feed.warning}/><button className="button primary" onClick={exportDay} disabled={!rows.length}><Icon name="download" size={16}/><span>내보내기</span></button></div>}
-      </div>
+      {mode==='daily'?
+        <DailyHeader date={date} today={today} time={last?.time} count={rows.length} loading={feed.loading}
+          refreshing={feed.refreshing} changeDate={changeDate} refresh={()=>void feed.refresh(true)} exportDay={exportDay}
+          open={tool=>{setHoverMinute(null);setModal(tool)}}
+          image={<MarketChartImageButton rows={rows} date={date} domain={domain} events={events} loading={feed.loading} warning={feed.error||feed.warning}/>}
+        />:
+        <div className="page-heading dashboard-heading mockup-hero">
+          <div className="dashboard-heading-copy">
+            <span className="dashboard-kicker">BALTA MARKET INTELLIGENCE</span>
+            <h1><span>시장을 읽는</span><strong>발바닥의 감각</strong></h1>
+            <p>데이터로 더 나은 판단을, 발타툴과 함께.</p>
+            <span className="hero-english">GOOD DATA. BETTER DECISIONS.</span>
+          </div>
+          <div className="dashboard-hero-signature" aria-hidden="true"><span>市場</span><strong>흔들리지 않는 시선이<br/>기회를 만든다.</strong></div>
+        </div>}
       {feed.error&&<div className="notice" role="alert"><Icon name="warning"/><span>{feed.error}{rows.length>0?" 마지막으로 조회한 기록을 유지하고 있어요.":""}</span><button className="button small" onClick={()=>void feed.refresh(true)} disabled={feed.refreshing}>다시 시도</button></div>}
       {!feed.error&&feed.warning&&<div className="notice" role="status"><Icon name="warning"/><span>{feed.warning}</span></div>}
       {!feed.error&&!feed.warning&&!feed.loading&&status.tone==="warn"&&<div className="notice" role="status"><Icon name="clock"/><span>{status.detail} · {sourceLabel(last?.flowSource)} · {breadthLabel(last?.breadthSource)}</span></div>}
-      {mode==="daily"&&<div className="toolbar" style={{marginBottom:16}}><Link className="button small" href={"/research?date="+date}>섹터 · 날짜 비교 · 기간 성과 · 메모 검색</Link></div>}
       {mode==="overview"?<div className="overview-metric-row">
         <div className="overview-metrics-source"><Metrics rows={rows} loading={feed.loading}/></div>
         <section className="metric overview-pulse-metric" id="market-pulse" aria-label="Market Pulse 2.0">
@@ -218,7 +251,7 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
             {pulse.factors.slice(0,5).map((factor,index)=><div key={factor.name}><span>{pulseMiniLabels[index]??factor.name}</span><strong className="num">{factor.value==null?"—":Math.round(50+factor.value*50)}</strong></div>)}
           </div>
         </section>
-      </div>:<Metrics rows={rows} loading={feed.loading}/>} 
+      </div>:<Metrics daily rows={rows} loading={feed.loading}/>} 
       {mode==="overview"? <>
         <div className="dashboard-grid overview-dashboard-grid">
           <div className="main-column">{mainChartPanel()}</div>
@@ -240,18 +273,21 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
           <div className="overview-summary-card overview-signal-card"><SignalPanel events={events} onSelect={focusMinute} onAll={showRecords}/></div>
         </section>
       </>:<>
-        <div className={resizeStyles.controls} aria-label="일별 분석 크기 설정"><div><strong>화면 크기 조절</strong><span className={resizeStyles.widthHint}>가운데 경계로 가로 폭 · </span>하단 손잡이로 높이 조절 · 이 브라우저에 자동 저장</div><button className="button small" onClick={dailySize.reset}>크기 초기화</button></div>
-        <div className={"dashboard-grid "+resizeStyles.layout} ref={dailyLayout} style={{"--daily-chart-share":dailySize.size.share+"fr","--daily-side-share":(100-dailySize.size.share)+"fr"} as CSSProperties}><div className="main-column">
-          <PanelLayout scope={mode} items={[
+        <DailySwitch view={dailyView} select={chooseView}/>
+        {dailyView==='compare'&&<div className="daily-compare-tools"><span>시간축 연동 · {minuteLabel(domain[0])}–{minuteLabel(domain[1])}</span>{ranges()}</div>}
+        {dailyView==='all'&&<div className={resizeStyles.controls} aria-label="일별 분석 크기 설정"><div><strong>화면 크기 조절</strong><span className={resizeStyles.widthHint}>가운데 경계로 가로 폭 · </span>하단 손잡이로 높이 조절 · 이 브라우저에 자동 저장</div><button className="button small" onClick={dailySize.reset}>크기 초기화</button></div>}
+        <div className={"dashboard-grid "+resizeStyles.layout} data-day-view={dailyView} ref={dailyLayout} style={{"--daily-chart-share":dailySize.size.share+"fr","--daily-side-share":(100-dailySize.size.share)+"fr"} as CSSProperties}><div className="main-column">
+          {dailyView==='compare'&&!rows.length&&<div className="panel empty-state" role="status">{feed.loading?'시장 기록 조회 중':'비교할 기록이 없습니다. 다른 날짜를 선택해 주세요.'}</div>}
+          <PanelLayout scope={mode} subset={panels?.main} items={[
             {id:"main-chart",title:"장중 흐름",content:mainChartPanel()},
             {id:"investor-flow",title:"투자자 세부 수급",content:<InvestorFlowPanel rows={rows} date={date} domain={domain} loading={feed.loading} plotHeight={dailySize.size.investors} resizeControl={heightControl("investors","투자자 세부 수급")}/>},
-            ...[...overviewKinds,...comparisonKinds].map(key=>({id:"chart-"+key,title:chartLabels[key]+" 차트",content:settings.compare&&rows.length>0&&key!==kind?comparisonChart(key):<p className="panel-subtitle">비교 차트 설정이 꺼져 있거나 현재 주 차트와 같은 지표입니다.</p>})),
+            ...[...overviewKinds,...comparisonKinds].map(key=>({id:"chart-"+key,title:chartLabels[key]+" 차트",content:rows.length>0&&(dailyView==='compare'||(settings.compare&&key!==kind))?comparisonChart(key):null})),
             {id:"summary",title:"일별 요약",content:<SessionSummary rows={signalRows} events={events}/>},
             {id:"report",title:"동시간대 비교 · 리포트",content:<ComparisonReport rows={signalRows} events={events} date={date}/>},
             {id:"diagnostics",title:"시장 모니터",content:<Diagnostics rows={rows} events={events} date={date} now={now} error={feed.error||feed.warning} loading={feed.loading} onSelect={focusMinute}/>},
             {id:"records",title:"기록 탐색",content:<RecordsPanel rows={rows} events={events} date={date} selectedMinute={selectedMinute} onSelect={focusMinute} view={tableView} onViewChange={setTableView} tableHeight={dailySize.size.records} resizeControl={heightControl("records","기록 탐색")}/>} 
           ]}/>
-        </div><div className={resizeStyles.gutter}><StockChartResizeHandle axis="x" value={dailySize.size.share} min={dailyChartLimits.share[0]} max={dailyChartLimits.share[1]} onChange={value=>dailySize.set("share",value)} onReset={()=>dailySize.set("share",dailyChartDefaults.share)} scale={()=>100/Math.max(1,(dailyLayout.current?.clientWidth??1)-23)} label="일별 분석 가로 폭 조절"/></div><aside className="insight-column" aria-label="시장 요약"><PanelLayout scope={mode+"-aside"} items={[{id:"brief",title:"시장 브리핑",content:<div id="market-pulse"><MarketPulsePanel pulse={pulse} sectorStatus={sectorStatus} warning={feed.error || feed.warning || (status.tone === "warn" ? status.label : "")}/></div>},{id:"flows",title:"투자자 수급",content:<FlowPanel row={last}/>},{id:"signals",title:"최근 신호",content:<SignalPanel events={events} onSelect={focusMinute} onAll={showRecords}/>}]} /></aside></div>
+        </div><div className={resizeStyles.gutter}><StockChartResizeHandle axis="x" value={dailySize.size.share} min={dailyChartLimits.share[0]} max={dailyChartLimits.share[1]} onChange={value=>dailySize.set("share",value)} onReset={()=>dailySize.set("share",dailyChartDefaults.share)} scale={()=>100/Math.max(1,(dailyLayout.current?.clientWidth??1)-23)} label="일별 분석 가로 폭 조절"/></div><aside className="insight-column" aria-label="시장 요약"><PanelLayout scope={mode+"-aside"} subset={panels?.side} items={[{id:"brief",title:"시장 브리핑",content:<div id="market-pulse"><MarketPulsePanel pulse={pulse} sectorStatus={sectorStatus} warning={feed.error || feed.warning || (status.tone === "warn" ? status.label : "")}/></div>},{id:"flows",title:"투자자 수급",content:<FlowPanel row={last}/>},{id:"signals",title:"최근 신호",content:<SignalPanel events={events} onSelect={focusMinute} onAll={showRecords}/>}]} /></aside></div>
       </>}
       {mode==="overview"&&<section className="mockup-shortcuts" aria-label="빠른 메뉴">
         <Link href="/history" className="mockup-shortcut-card calendar"><span className="mockup-shortcut-icon"><Icon name="calendar" size={26}/></span><div><strong>시장 캘린더</strong><p>과거를 보면 오늘이 보입니다.</p></div><Icon name="right" size={16}/></Link>
@@ -330,7 +366,7 @@ export default function Workspace({ mode }: { mode:"overview" | "daily" }) {
       {feed.loading?<div className="chart-loading">시장 기록을 불러오는 중</div>:!rows.length?<div className="empty-state"><strong>{feed.error||"선택한 날짜의 기록이 없습니다."}</strong><button className="button" onClick={()=>void feed.refresh(true)}>다시 조회</button></div>:boardInvestors?<InvestorFlowPanel rows={rows} date={date} domain={domain}/>:<div className={"chart-board-grid columns-"+boardColumns+" "+chartStyles.boardGrid}>{(["flow","breadth","ratio","kospi","kosdaq","score","index","accel"] as ChartKind[]).map(key=><section className={"panel"+(key==="index"?" "+chartStyles.comparisonCard:"")} key={key}><div className="panel-header"><h3 className="panel-title">{chartLabels[key]}</h3><button className="button icon small" aria-label={chartLabels[key]+" 크게 보기"} onClick={()=>openChart(key)}><Icon name="expand" size={14}/></button></div><MarketChart {...chartProps} kind={key} compact hideMeta showMarkers={boardMarkers} syncGroup="balta-board" onExpand={()=>openChart(key)}/></section>)}</div>}
 
     </Modal>
-    <Modal open={modal==="chart"} onClose={()=>{setModal(returnToModal);setReturnToModal(null);}} title={chartLabels[expandedKind]+" · "+date} wide><div className="panel-header"><div className="chart-legend"><span className="panel-subtitle">연결된 시간 범위</span><strong className="num" style={{fontSize:14}}>{minuteLabel(domain[0])}–{minuteLabel(domain[1])}</strong></div>{ranges()}</div><MarketChart {...chartProps} kind={expandedKind} showMarkers={returnToModal==="board"?boardMarkers:settings.markers} syncGroup="balta-fullscreen"/><div className="chart-footer"><span>Ctrl/⌘ + 휠 확대 · Esc로 닫기</span><button className="button small" onClick={()=>{setRange("data");setSelectedMinute(null);}}>수집 구간</button></div></Modal>
+    <Modal open={modal==="chart"} onClose={()=>{setModal(returnToModal);setReturnToModal(null);}} title={chartLabels[expandedKind]+" · "+date} wide className={mode==='daily'?'bt-chart-dialog daily-expand':''}><div className={mode==='daily'?'terminal-expanded-chart bt-plot-first':''}><div className="panel-header"><div className="chart-legend"><span className="panel-subtitle">연결된 시간 범위</span><strong className="num" style={{fontSize:14}}>{minuteLabel(domain[0])}–{minuteLabel(domain[1])}</strong></div>{ranges()}</div><MarketChart {...chartProps} kind={expandedKind} showMarkers={returnToModal==="board"?boardMarkers:settings.markers} syncGroup="balta-fullscreen"/><div className="chart-footer"><span>Ctrl/⌘ + 휠 확대 · Esc로 닫기</span><button className="button small" onClick={()=>{setRange("data");setSelectedMinute(null);}}>수집 구간</button></div></div></Modal>
     {toast&&<div className="toast" role="status"><Icon name="check" size={16}/><span>{toast}</span><button className="button ghost small icon" onClick={()=>setToast("")} aria-label="메시지 닫기"><Icon name="close" size={14}/></button></div>}
   </div>;
 }

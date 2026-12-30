@@ -1,5 +1,5 @@
-.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid #3e392b;border-radius:6px;background:#15150f;color:#bdb79f;font-size:11px;line-height:1.6}
-.controls strong{color:#e3ca94;margin-right:10px;font-size:12px}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--muted);font-size:12px;line-height:1.6}
+.controls strong{color:var(--accent);margin-right:10px;font-size:12px}
 .controls button{flex-shrink:0}
 :global(.workspace-daily) .layout:global(.dashboard-grid){grid-template-columns:minmax(0,var(--daily-chart-share,74fr)) 13px minmax(240px,var(--daily-side-share,26fr));column-gap:5px}
 .gutter{display:flex;align-self:stretch;min-height:0}

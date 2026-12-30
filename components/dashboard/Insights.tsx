@@ -49,13 +49,13 @@ function ScoreGauge({ value }: { value?: number | null }) {
     <div className="gauge-labels"><span>−100 하락 우위</span><span>상승 우위 +100</span></div>
   </div>;
 }
-export function Metrics({ rows:sourceRows, loading, pulseCard }: { rows: MarketRow[]; loading: boolean; pulseCard?: React.ReactNode }) {
+export function Metrics({ rows:sourceRows, loading, pulseCard, daily=false }: { rows: MarketRow[]; loading: boolean; pulseCard?: React.ReactNode; daily?:boolean }) {
   const {market}=useFlowMarket(),rows=selectMarketRows(sourceRows,market);
   const last = rows.at(-1), prev = rows.at(-2);
   function delta(current?: number | null, previous?: number | null) {
     if (current == null || previous == null || previous === 0) return <span>직전 비교 없음</span>;
     const move = current - previous;
-    return <><span className={valueClass(move)}>{move > 0 ? "▲" : move < 0 ? "▼" : "―"} {fmt(Math.abs(move / previous * 100), 2)}%</span><span>직전 기록 대비</span></>;
+    return <><span className={valueClass(move)}>{move > 0 ? "▲" : move < 0 ? "▼" : "―"} {fmt(Math.abs(move / previous * 100), 2)}%</span><span>{daily?"직전 대비":"직전 기록 대비"}</span></>;
   }
   const cards: { name: string; value: number | null | undefined; icon: IconName; digits?: number; unit?: string; separateBreadth?: boolean; signed?: boolean; foot: React.ReactNode; series: (number | null)[]; color?: string }[] = [
     { name: "KOSPI", value: last?.kospi, digits: 2, icon: "chart", foot: delta(last?.kospi, prev?.kospi), series: rows.map(r=>r.kospi), color: chartColors.green },
@@ -63,7 +63,8 @@ export function Metrics({ rows:sourceRows, loading, pulseCard }: { rows: MarketR
     { name: flowMarketNames[market]+" 시장 폭", value: last?.diff, separateBreadth: true, unit: "개", signed: true, icon: "activity", foot: <><span className="positive">상승 {fmt(last?.up)}</span><span>·</span><span className="negative">하락 {fmt(last?.down)}</span></>, series: rows.map(r=>r.diff), color: chartColors.yellow },
     { name: flowMarketNames[market]+" 외국인 + 기관", value: last?.flowPower, unit: "억", signed: true, icon: "layers", foot: <span>{last ? sourceLabel(last.flowSource) : "수급 기록 대기"}</span>, series: rows.map(r=>r.flowPower), color: "#9ca7b8" },
   ];
-  return <div className="metric-grid">{cards.filter(card => !pulseCard || !card.separateBreadth).map(card => <section key={card.name} className="metric" aria-label={card.name} style={{ "--metric-color": card.color ?? "#7de2d1" } as CSSProperties}><div className="metric-label"><span>{card.name}</span><span className="metric-icon"><Icon name={card.icon} size={17}/></span></div>{loading ? <><div className="loading-line large"/><div className="loading-line"/></> : <><div className={"metric-value num " + (card.signed ? valueClass(card.value) : "")}>{fmt(card.value, card.digits ?? 0, card.signed)}{card.unit && card.value != null && <small>{card.unit}</small>}</div><div className="metric-foot">{card.foot}</div><div className="metric-trend"><Sparkline values={card.series.slice(-60)} color={card.color ?? "#7de2d1"}/></div></>}</section>)}{pulseCard}</div>;
+  const marketLabel=market==='combined'?'양 시장':flowMarketNames[market];
+  return <div className="metric-grid">{cards.filter(card => !pulseCard || !card.separateBreadth).map(card => <section key={card.name} className="metric" aria-label={card.name} style={{ "--metric-color": card.color ?? "#7de2d1" } as CSSProperties}><div className="metric-label">{daily&&card.signed?<><span>{card.separateBreadth?'시장 폭':'외국인 + 기관'}</span><small>{marketLabel}</small></>:<span>{card.name}</span>}<span className="metric-icon"><Icon name={card.icon} size={17}/></span></div>{loading ? <><div className="loading-line large"/><div className="loading-line"/></> : <><div className={"metric-value num " + (card.signed ? valueClass(card.value) : "")}>{fmt(card.value, card.digits ?? 0, card.signed)}{card.unit && card.value != null && <small>{card.unit}</small>}</div><div className="metric-foot">{card.foot}</div><div className="metric-trend" title={daily?"최근 60개 기록":undefined}><Sparkline values={card.series.slice(-60)} color={card.color ?? "#7de2d1"}/></div></>}</section>)}{pulseCard}</div>;
 }
 export function MarketSummary({ row }: { row?: MarketRow }) {
   const total = row ? row.up + row.down + row.flat : 0;
