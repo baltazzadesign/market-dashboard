@@ -8,14 +8,16 @@
 .switchBar,.switch,.views,.switch button,.preview,.preview button,.header,.heading,.filters,.filters button,.number,.line,.caption,.action{display:flex;align-items:center}
 .switchBar{margin:0 0 14px;gap:15px;min-width:0}
 .switch,.views{gap:3px;padding:3px;border:1px solid var(--line);background:var(--surface);border-radius:11px;flex-shrink:0}
-.switchBar button,.agenda button{cursor:pointer;font:inherit;color:var(--sub);border:0;background:none}
+.switch button,.preview button,.switchBar .current,.agenda button{cursor:pointer;font:inherit;color:var(--sub);border:0;background:none}
 .switch button,.views button,.filters button,.switchBar .current,.agenda .action{
  font-size:13px;font-weight:570;border-radius:8px;min-height:36px;padding:6px 13px;white-space:nowrap;gap:6px;justify-content:center
 }
 .switch button[aria-pressed=true],.views button[aria-pressed=true]{background:var(--accent-soft,#2b251c);color:var(--gold);box-shadow:0 0 0 1px var(--gold-edge,#705b41) inset}
 .switch button b{color:var(--gold);font-size:12px}
-.switchBar button:hover,.agenda button:hover,.items a:hover{color:var(--ink)}
-.switchBar .current{margin-left:auto;background:var(--surface);border:1px solid var(--line)}
+.switch button:hover,.preview button:hover,.switchBar .current:hover,.agenda button:hover,.items a:hover{color:var(--ink)}
+.actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0;position:relative}
+.actions [role=status],.actions [role=alert]{position:absolute;z-index:3;right:0;top:calc(100% + 4px);width:max-content;max-width:min(280px,85vw);padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--ink);box-shadow:0 4px 12px #0003}
+.switchBar .current{background:var(--surface);border:1px solid var(--line)}
 .preview{gap:16px;min-width:0}
 .preview button{min-width:0;font-size:13px;gap:7px;padding:4px 0;min-height:34px}
 .preview time{color:var(--tone);font-weight:620}
@@ -97,7 +99,10 @@
 }
 @media(max-width:640px){
  .header{padding:9px 10px 6px;gap:6px}
- .switchBar{margin-bottom:9px}
+ .switchBar{margin-bottom:9px;column-gap:5px}
+ .actions{gap:5px}
+ .actions>div>button{min-height:36px;padding:5px 8px;gap:4px}
+ .actions>div>button svg{display:none}
  .switch button,.switchBar .current{font-size:12px;padding:5px 9px;gap:4px}
  .preview{gap:10px}
  .preview button{font-size:12px;min-width:0;max-width:calc(50% - 6px)}
@@ -124,8 +129,13 @@
  .items strong{font-size:14px}
  .note{padding:10px 12px;font-size:11px}
 }
-@media(max-width:360px){
- .switch button{padding-inline:6px}
+@media(max-width:420px){
  .switch button svg{display:none}
+ .switch button{padding-inline:7px}
+ .switchBar .current{padding-inline:7px}
+}
+@media(max-width:360px){
+ .switch button{padding-inline:5px}
+ .actions>div>button,.switchBar .current{padding-inline:5px}
  .filters button{padding-inline:2px}
 }

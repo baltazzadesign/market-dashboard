@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode, type Ref } from "react";
 import { calendarEvents, categories, hasAgenda, kinds, matchesKind, type CalendarEvent, type EventKind } from "@/lib/calendar-agenda";
 import { marketClosedReason } from "@/lib/market-calendar";
 import { shiftMonth } from "@/lib/market-history-model";
@@ -45,10 +45,11 @@ export function EventLabel({events,small=false}:{events:CalendarEvent[];small?:b
 }
 
 type SwitchProps={
+  children?:ReactNode;
   month:string;today:string;agenda:boolean;events:CalendarEvent[];
   open:(date?:string)=>void;market:()=>void;current:()=>void;
 };
-export function AgendaSwitch({month,today,agenda,events,open,market,current}:SwitchProps){
+export function AgendaSwitch({month,today,agenda,events,open,market,current,children}:SwitchProps){
   const currentMonth=today.slice(0,7);
   const upcoming=useMemo(()=>{
     if(agenda || !hasAgenda(month))return [];
@@ -65,15 +66,19 @@ export function AgendaSwitch({month,today,agenda,events,open,market,current}:Swi
         <time>{e.date.slice(5).replace("-","/")}</time><span>{e.title}</span>
       </button>)}</div>}
     {agenda&&<span className={styles.clock}>발표 시각은 한국 시간 · 해외 휴장은 현지 거래일</span>}
-    <button type="button" className={styles.current} onClick={current}>이번 달</button>
+    <div className={styles.actions}>
+      <button type="button" className={styles.current} onClick={current}>이번 달</button>
+      {children}
+    </div>
   </div>;
 }
 
 type Props={
+  panelRef?:Ref<HTMLElement>;
   events:CalendarEvent[]; month:string; today:string; initialDay?:string;
   closedDates:Record<string,string>; detail:(date:string)=>void;
 };
-export default function CalendarAgenda({month,today,events,initialDay,closedDates,detail}:Props){
+export default function CalendarAgenda({panelRef,month,today,events,initialDay,closedDates,detail}:Props){
   const [filter,setFilter]=useState<EventKind|"all">("all");
   const [list,setList]=useState(false);
   const [chosen,setChosen]=useState(initialDay||"");
@@ -92,9 +97,9 @@ export default function CalendarAgenda({month,today,events,initialDay,closedDate
     i<first||i>=first+length?"":month+"-"+String(i-first+1).padStart(2,"0"));
   const holidayDates=new Set(events.filter(e=>e.kind==="holiday").map(e=>e.date));
   const closed=closedDates[selected]||marketClosedReason(selected);
-  const heading=Number(month.slice(-2))+"월 일정";
+  const heading=month.slice(0,4)+"년 "+Number(month.slice(-2))+"월 일정";
   const dayEntries=groups.get(selected)??[];
-  return <section className={styles.agenda} aria-label="월간 일정">
+  return <section ref={panelRef} className={styles.agenda} aria-label="월간 일정">
     <div className={styles.header}>
       <div className={styles.heading}><h2>{heading}</h2><span aria-live="polite">{filtered.length}건</span></div>
       <div className={styles.views}>

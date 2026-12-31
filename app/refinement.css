@@ -288,8 +288,9 @@ dialog .terminal-chart:not(.is-compact) .chart-controls{top:0}
  .bt-rotation .ax-rotation button{font-size:11px;min-height:38px}
  .bt-rotation .ax-rotation td button{font-size:12px}
  .bt-rotation-tools button{min-height:38px}
- .bt-calendar>.panel-header>div:first-child{display:none}
- .history-workspace .bt-calendar>.panel-header{padding:0;margin:0;min-height:0}
+ .bt-calendar>.panel-header>div:first-child{flex:none}
+ .bt-calendar>.panel-header .panel-subtitle{display:none}
+ .history-workspace .bt-calendar>.panel-header{padding:0;margin:0;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
  .bt-calendar>.panel-header .toolbar{margin:0;display:flex;flex-wrap:wrap;gap:6px}
  .bt-calendar>.panel-header .toolbar .button{font-size:12px;min-height:35px;padding:6px 10px}
  .bt-calendar .bt-days button{min-height:46px;height:clamp(46px,6.1svh,55px);gap:2px}

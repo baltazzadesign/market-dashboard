@@ -1,4 +1,6 @@
 'use client';
+import type { RefObject } from 'react';
+import { captureCalendarPNG } from './calendar-png';
 import {calendarPulse,calendarTone,calendarBackground,compareCloses,type CalendarCloses,type CalendarSelection} from '@/lib/calendar-presentation';
 import { marketClosedReason, maintainedCalendar, monthWeekdaySlots } from '@/lib/market-calendar';
 import { formatNumber as n } from '@/lib/balta-model';
@@ -47,8 +49,22 @@ function CalendarPlot({month,today,days,closedDates,closes,selection}:Props){
     })}
   </svg>;
 }
-export default function MarketCalendarImageButton(props:Props){
-  return <ChartImageButton label="캘린더 PNG 저장" title="선택한 월 전체의 지수·수급·시장폭·거래대금·Pulse를 PNG로 저장합니다." disabled={!props.month} createJob={()=>{
+type ExportProps = Props & {panel:RefObject<HTMLElement|null>; agenda:boolean; disabled:boolean};
+export default function MarketCalendarImageButton({panel,agenda,disabled,...props}:ExportProps){
+  const title=agenda
+    ? "현재 일정 달력 또는 목록을 선택한 필터와 함께 PNG로 저장합니다."
+    : "PNG는 현재 시세 달력 그대로, PDF는 월간 보고서 형식으로 저장합니다.";
+  return <ChartImageButton label={agenda?"PNG 저장":"내보내기"} title={title}
+    pngOnly={agenda} disabled={disabled||!props.month} createJob={pdf=>{
+    if(!pdf){
+      const root=panel.current;
+      if(!root)throw Error("저장할 달력을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.");
+      return {
+        filename:`baltatool-${agenda?"agenda":"market"}-calendar-${props.month}.png`,
+        capture:signal=>captureCalendarPNG(root,signal),
+      };
+    }
+    // Keep the print report independent of the screen's active breakpoints and filters.
     const snapshot=structuredClone(props),label=snapshot.month.replace('-','년 ')+'월';
     return {plots:1,filename:`baltatool-market-calendar-${snapshot.month}.png`,content:<CalendarPlot {...snapshot}/>,report:root=>{
       const plot=snapshotPlot(root.querySelector('svg[data-market-calendar-image-chart]'));if(!plot)throw Error('시장 캘린더 이미지가 준비되지 않았습니다.');

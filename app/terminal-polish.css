@@ -400,7 +400,7 @@ nav[aria-label="모바일 바로가기"][data-away=true]:not(:focus-within){tran
 @media(max-width:760px){
  .history-workspace .panel.bt-calendar{padding:10px;box-sizing:border-box}
  .history-workspace .panel.bt-calendar>:is(.bt-compare,.bt-hint,.bt-month,.panel-header){margin-inline:0}
- .history-workspace .bt-calendar>.panel-header .toolbar{width:100%;justify-content:flex-end}
+ .history-workspace .bt-calendar>.panel-header .toolbar{width:auto;justify-content:flex-end}
  .history-workspace .bt-calendar .bt-days button{border-radius:8px;font-variant-numeric:tabular-nums}
  .history-workspace .bt-calendar .bt-days button strong{font-weight:620}
  .history-workspace .bt-calendar .bt-days button span{font-size:clamp(10px,2.95vw,13px)}
