@@ -1,4 +1,6 @@
 "use client";
+import CalendarAgenda, {AgendaSwitch, DayEvents, EventLabel} from "./CalendarAgenda";
+import {calendarEvents, hasAgenda, LAST_MONTH, type CalendarEvent} from "@/lib/calendar-agenda";
 import {SameDay} from './SameDay';
 import {useChoice,isFlag} from '../desk/Device';
 import {calendarPulse,calendarTone,calendarBackground,type CalendarCloses,type CalendarSelection} from "@/lib/calendar-presentation";
@@ -29,23 +31,31 @@ function eventIcon(k?:number|null,q?:number|null){
  const label=x>=2&&y<=-2?'양 지수 엇갈림':x>=2?'2% 이상 상승':y<=-2?'2% 이상 하락':'';
  return label?<span title={label} aria-label={label} style={{color:x>=2&&y<=-2?'#efd391':x>=2?'#ff9a8e':'#89beff'}}> {x>=2&&y<=-2?'◆':x>=2?'▲':'▼'}</span>:null;
 }
-function DayDetail({date,onClose}:{date:string;onClose:()=>void}){
+function DayDetail({date,onClose,agenda}:{date:string;onClose:()=>void;agenda:CalendarEvent[]}){
   const feed=useMarketFeed(date,false,false),[kind,setKind]=useState<ChartKind>("flow"),[domain,setDomain]=useState<Domain>([OPEN_MINUTE,CLOSE_MINUTE]);
   const events=useMemo(()=>buildMarketEvents(feed.rows),[feed.rows]);
   return <Modal open className="bt-date-sheet ds-sheet" onClose={onClose} title={date+" · 장중 상세"} wide><div className="history-detail">
     <div className="toolbar"><div className="segmented">{([['flow','투자자 수급'],['kospi','KOSPI'],['kosdaq','KOSDAQ'],['breadth','시장폭'],['score','시장폭 점수']] as [ChartKind,string][]).map(([key,label])=><button key={key} onClick={()=>setKind(key)} className={key===kind?"active":""} aria-pressed={key===kind}>{label}</button>)}</div><Link href={"/daily?date="+date} className="button small">일별 분석 열기</Link><Link href={"/daily?date="+date+"#closing-report"} className="button small">일일 리포트</Link><Link href={"/replay?date="+date} className="button small">복기 · 메모</Link><Link href={"/research?date="+date} className="button small">시장 리서치</Link></div>
+    {agenda.length>0&&<details className="bt-compare"><summary>이날 일정 {agenda.length}건 · {agenda[0].title}</summary><DayEvents events={agenda}/></details>}
     <SameDay key={date} date={date}/>
     {feed.loading?<div className="chart-loading">장중 기록 조회 중</div>:feed.error?<div className="empty-state" role="alert"><strong>{feed.error}</strong><button className="button" onClick={()=>void feed.refresh(true)}>다시 시도</button></div>:!feed.rows.length?<div className="empty-state"><strong>저장된 장중 기록이 없습니다.</strong><p>해당 날짜가 휴장일인지 또는 수집이 누락되었는지 확인해 주세요.</p></div>:<MarketChart rows={feed.rows} kind={kind} domain={domain} onDomainChange={setDomain} events={events} showMarkers onReset={()=>setDomain([OPEN_MINUTE,CLOSE_MINUTE])} dataCaption="저장된 장중 기록"/>}
     <p className="history-footnote">장중 수급은 KOSPI·KOSDAQ 합계입니다. 월간 화면의 시장별 수급과 범위가 다릅니다.</p>
   </div></Modal>;
 }
-export default function HistoryWorkspace({ initialDate, initialTab }: { initialDate: string; initialTab: Tab }){
+export default function HistoryWorkspace({ initialDate, initialTab, initialAgenda=false, initialMonth }: { initialDate: string; initialTab: Tab; initialAgenda?: boolean; initialMonth?:string }){
   const [cards,setCards]=useChoice<boolean>("calendar.mobileCards",false,isFlag);
   const [heat,setHeat]=useState<Market>('kospi');
   const gesture=useRef<{x:number;y:number}|null>(null);
   const [compact,setCompact]=useChoice<boolean>("calendar.compact",false,isFlag);
   const [closedDates,setClosedDates]=useState<Record<string,string>>({});
-  const [today,setToday]=useState(initialDate),[month,setMonth]=useState(initialDate.slice(0,7)),[market,setMarket]=useState<Market>("kospi"),[tab,setTab]=useState<Tab>(initialTab);
+  const [today,setToday]=useState(initialDate),[month,setMonth]=useState(initialMonth??initialDate.slice(0,7)),[market,setMarket]=useState<Market>("kospi"),[tab,setTab]=useState<Tab>(initialTab);
+  const [agenda,setAgenda]=useState(initialAgenda);
+  const [agendaDate,setAgendaDate]=useState<string>();
+  const currentMonth=today.slice(0,7);
+  const limit=tab==="calendar"&&currentMonth<LAST_MONTH?LAST_MONTH:currentMonth;
+  const showAgenda=tab==="calendar"&&agenda&&hasAgenda(month);
+  const monthEvents=useMemo(()=>calendarEvents(month,closedDates),[month,closedDates]);
+  const eventsOn=(date:string)=>monthEvents.filter(e=>e.date===date);
   const [lookback,setLookback]=useState(3),[days,setDays]=useState<DailyMarket[]>([]),[reload,setReload]=useState(0),[asOf,setAsOf]=useState("");
   const [detail,setDetail]=useState<string|null>(null);
   const [settled, setSettled] = useState({ key: '', error: '' });
@@ -63,7 +73,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
   const includeCloses = tab === "calendar";
   const query = "/api/market/history?month="+month+"&months="+Math.max(3,lookback)+(includeCloses?"&closes=1":"");
   const requestKey = query + '/' + reload;
-  const loading = settled.key !== requestKey;
+  const loading = !showAgenda && settled.key !== requestKey;
   const error = loading ? '' : settled.error;
   function selectDay(date: string) {
     if (!picking) { setDetail(date); return; }
@@ -71,6 +81,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
     setPicking(picking === 'A' && !selection.B ? 'B' : picking === 'B' && !selection.A ? 'A' : null);
   }
   useEffect(()=>{
+    if(showAgenda)return;
     const controller=new AbortController();let active=true;
     fetch(query,{cache:"no-store",signal:controller.signal}).then(async res=>{
       if(res.status===401){window.location.assign("/login");return;}
@@ -90,7 +101,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
       if (active) setSettled({ key: requestKey, error: '' });
     }).catch(e=>{if(active)setSettled({ key: requestKey, error: e instanceof Error ? e.message : "조회 오류" });});
     return()=>{active=false;controller.abort();};
-  },[month,query,requestKey,includeCloses]);
+  },[month,query,requestKey,includeCloses,showAgenda]);
   useEffect(()=>{if(!month||month!==today.slice(0,7))return;const id=setInterval(()=>{if(!document.hidden){const d=kstParts().date;setToday(d);setReload(v=>v+1);}},60000);return()=>clearInterval(id);},[month,today]);
   const report=useMemo(()=>monthlyReport(days,month,market),[days,month,market]);
   const positions=useMemo(()=>estimatePositions(days,market,start,end),[days,market,start,end]);
@@ -100,23 +111,42 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
   const todayTarget=useRef<HTMLButtonElement>(null);
   const centered=useRef('');
   useEffect(()=>{
-    if(tab!=='calendar'||cards||loadedCalendarMonth!==month||month!==today.slice(0,7)){centered.current='';return}
+    if(showAgenda||tab!=='calendar'||cards||loadedCalendarMonth!==month||month!==today.slice(0,7)){centered.current='';return}
     const el=todayTarget.current;
     if(!el||!el.offsetWidth||centered.current===today||!matchMedia('(max-width:760px)').matches)return;
     centered.current=today;
     const box=el.getBoundingClientRect();
     if(box.bottom>innerHeight-80&&window.scrollY<100)window.scrollBy({top:box.bottom-innerHeight+90,behavior:'instant'})
-  },[month,loadedCalendarMonth,today,cards,tab,loading]);
-  function changeMonth(value:string){if(validMonth(value)&&value<=today.slice(0,7))setMonth(value);}
+  },[month,loadedCalendarMonth,today,cards,tab,loading,showAgenda]);
+  function changeMonth(value:string){
+    if(!validMonth(value)||value>limit||value<"2000-01")return;
+    setAgendaDate(undefined);
+    if(value>currentMonth)setAgenda(true);
+    if(!hasAgenda(value))setAgenda(false);
+    setMonth(value);
+  }
+  function openAgenda(date?:string){
+    const target=date?.slice(0,7)??(hasAgenda(month)?month:hasAgenda(currentMonth)?currentMonth:LAST_MONTH);
+    setMonth(target);setAgendaDate(date);setAgenda(true);setPicking(null);
+  }
+  function showMarket(){
+    if(month>currentMonth)setMonth(currentMonth);
+    setAgenda(false);setAgendaDate(undefined);
+  }
+  function changeTab(value:Tab){
+    if(value!=="calendar")showMarket();
+    setTab(value);
+  }
   return <div className="workspace history-workspace">
     <a className="skip-link" href="#main-content">본문으로 이동</a>
-    <aside className="sidebar" aria-label="주 메뉴"><Link href="/"><Brand/></Link><div className="workspace-label">MARKET</div><nav className="nav-list"><Link className="nav-link" href="/" title="시장 대시보드"><Icon name="grid"/><span className="nav-label">시장 대시보드</span></Link><Link className="nav-link" href="/daily" title="일별 분석"><Icon name="chart"/><span className="nav-label">일별 분석</span></Link>{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} title={tabNames[key]} className={"nav-link"+(tab===key?" active":"")} aria-pressed={tab===key} onClick={()=>setTab(key)}><Icon name={key==="calendar"?"calendar":key==="review"?"layers":"chart"}/><span className="nav-label">{tabNames[key]}</span></button>)}</nav><div className="workspace-label reading-label">BALTA ARCHIVE</div><nav className="nav-list reading-nav" aria-label="발타 아카이브"><a className="nav-link" href="/baltagyeong.html"><Icon name="book"/><span className="nav-label">발타경</span></a><Link className="nav-link" href="/balta-jungyong"><Icon name="balance"/><span className="nav-label">발타 중용</span></Link></nav><div className="sidebar-bottom"><div className="sidebar-note"><Icon name="layers"/><span><strong>KR MARKET</strong>KOSPI · KOSDAQ</span></div></div></aside>
+    <aside className="sidebar" aria-label="주 메뉴"><Link href="/"><Brand/></Link><div className="workspace-label">MARKET</div><nav className="nav-list"><Link className="nav-link" href="/" title="시장 대시보드"><Icon name="grid"/><span className="nav-label">시장 대시보드</span></Link><Link className="nav-link" href="/daily" title="일별 분석"><Icon name="chart"/><span className="nav-label">일별 분석</span></Link>{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} title={tabNames[key]} className={"nav-link"+(tab===key?" active":"")} aria-pressed={tab===key} onClick={()=>changeTab(key)}><Icon name={key==="calendar"?"calendar":key==="review"?"layers":"chart"}/><span className="nav-label">{tabNames[key]}</span></button>)}</nav><div className="workspace-label reading-label">BALTA ARCHIVE</div><nav className="nav-list reading-nav" aria-label="발타 아카이브"><a className="nav-link" href="/baltagyeong.html"><Icon name="book"/><span className="nav-label">발타경</span></a><Link className="nav-link" href="/balta-jungyong"><Icon name="balance"/><span className="nav-label">발타 중용</span></Link></nav><div className="sidebar-bottom"><div className="sidebar-note"><Icon name="layers"/><span><strong>KR MARKET</strong>KOSPI · KOSDAQ</span></div></div></aside>
     <header className="topbar"><div className="mobile-brand"><Link href="/"><Brand/></Link></div><div className="breadcrumb"><Icon name="layers" size={15}/><span>워크스페이스</span><Icon name="right" size={12}/><strong>{tabNames[tab]}</strong></div><div className="topbar-meta"><nav className="topbar-reading-links compact-reading-links" aria-label="발타 문서"><a className="reading-link" href="/baltagyeong.html"><Icon name="book" size={16}/>발타경</a><Link className="reading-link" href="/balta-jungyong"><Icon name="balance" size={16}/>발타 중용</Link></nav><span className="clock-label num">{asOf||"—"} KST</span><span className="tag">{loading?"조회 중":"저장 기록 분석"}</span></div></header>
     <main id="main-content" className="main-content">
-      <div className="page-heading"><div><h1>{tabNames[tab]}</h1><Link href="/recap" style={{color:'#c5a566',display:'inline-block',padding:'8px 0',fontWeight:700}}>연간 결산 · 히트맵 ↗</Link><p>{tab==="calendar"?"하루의 흐름을 쌓아, 한 달의 방향을 읽습니다.":tab==="review"?"수익률·시장폭·수급으로 살펴보는 시장의 체력.":"투자주체의 순매수 흐름을 지수 가격에 연결합니다."}</p></div><div className="toolbar"><button className="button icon" disabled={!month} aria-label="이전 달" onClick={()=>changeMonth(shiftMonth(month,-1))}><Icon name="left"/></button><label className="date-control"><Icon name="calendar"/><span className="sr-only">조회 월</span><input type="month" value={month} min="2000-01" max={today.slice(0,7)} onChange={e=>changeMonth(e.target.value)}/></label><button className="button icon" aria-label="다음 달" disabled={!month||month>=today.slice(0,7)} onClick={()=>changeMonth(shiftMonth(month,1))}><Icon name="right"/></button><button className="button icon" disabled={loading} aria-label="시장 기록 새로고침" onClick={()=>setReload(v=>v+1)}><Icon name="refresh" className={loading?"spin":""}/></button></div></div>
-      <div className="history-toolbar"><div className="segmented">{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} className={tab===key?"active":""} aria-pressed={tab===key} onClick={()=>setTab(key)}>{tabNames[key]}</button>)}</div>{tab!=="calendar"&&<div className="segmented" aria-label="분석 시장">{(["kospi","kosdaq"] as Market[]).map(key=><button key={key} onClick={()=>setMarket(key)} aria-pressed={market===key} className={market===key?"active":""}>{key.toUpperCase()}</button>)}</div>}</div>
+      <div className="page-heading"><div><h1>{tabNames[tab]}</h1><Link href="/recap" style={{color:'#c5a566',display:'inline-block',padding:'8px 0',fontWeight:700}}>연간 결산 · 히트맵 ↗</Link><p>{tab==="calendar"?"지수와 수급, 공휴일과 주요 경제 일정을 함께 확인하세요.":tab==="review"?"수익률·시장폭·수급으로 살펴보는 시장의 체력.":"투자주체의 순매수 흐름을 지수 가격에 연결합니다."}</p></div><div className="toolbar"><button className="button icon" disabled={!month||month<="2000-01"} aria-label="이전 달" onClick={()=>changeMonth(shiftMonth(month,-1))}><Icon name="left"/></button><label className="date-control"><Icon name="calendar"/><span className="sr-only">조회 월</span><input type="month" value={month} min="2000-01" max={limit} onChange={e=>changeMonth(e.target.value)}/></label><button className="button icon" aria-label="다음 달" disabled={!month||month>=limit} onClick={()=>changeMonth(shiftMonth(month,1))}><Icon name="right"/></button>{!showAgenda&&<button className="button icon" disabled={loading} aria-label="시장 기록 새로고침" onClick={()=>setReload(v=>v+1)}><Icon name="refresh" className={loading?"spin":""}/></button>}</div></div>
+      <div className="history-toolbar"><div className="segmented">{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} className={tab===key?"active":""} aria-pressed={tab===key} onClick={()=>changeTab(key)}>{tabNames[key]}</button>)}</div>{tab!=="calendar"&&<div className="segmented" aria-label="분석 시장">{(["kospi","kosdaq"] as Market[]).map(key=><button key={key} onClick={()=>setMarket(key)} aria-pressed={market===key} className={market===key?"active":""}>{key.toUpperCase()}</button>)}</div>}</div>
       {month&&(!maintainedCalendar(month)||(tab==="positions"&&start&&!maintainedCalendar(start)))&&<div className="notice" role="status"><Icon name="calendar"/><span>2026~2027년 외의 기간은 주말·고정 휴일만 기본 반영됩니다. 대체·음력·임시 휴장일은 해당 연도 목록을 추가로 설정해야 합니다.</span></div>}
-      {error?<div className="notice" role="alert"><Icon name="warning"/><span>{error}</span><button className="button small" onClick={()=>setReload(v=>v+1)}>다시 시도</button></div>:(includeCloses ? !month || loadedCalendarMonth !== month : loading)?<div className="chart-loading" role="status"><Icon name="refresh" className="spin"/>시장 기록을 불러오는 중</div>:<>
+      {tab==="calendar"&&<AgendaSwitch month={month} today={today} agenda={showAgenda} events={monthEvents} open={openAgenda} market={showMarket} current={()=>changeMonth(currentMonth)}/>}
+      {showAgenda?<CalendarAgenda key={month} month={month} today={today} initialDay={agendaDate} events={monthEvents} closedDates={closedDates} detail={setDetail}/>:error?<div className="notice" role="alert"><Icon name="warning"/><span>{error}</span><button className="button small" onClick={()=>setReload(v=>v+1)}>다시 시도</button></div>:(includeCloses ? !month || loadedCalendarMonth !== month : loading)?<div className="chart-loading" role="status"><Icon name="refresh" className="spin"/>시장 기록을 불러오는 중</div>:<>
       {!days.length&&<div className="notice" role="status"><Icon name="calendar"/><span>조회 기간에 저장된 장중 기록이 없습니다.</span></div>}
       {tab === "calendar" && <section className="panel bt-calendar">
         <div className="panel-header">
@@ -147,10 +177,12 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
               if(!d)return <span key={j}/>;
               const closed=closedDates[d]??marketClosedReason(d),q=closes[d],r=q?.[heat]?.changePct??byDate.get(d)?.[heat].changePct??null;
               const value=closed||d>today?null:r;
+              const daily=eventsOn(d);
+              const scheduleOnly=!!closed||d>today;
               const mark=selection.A===d?'A':selection.B===d?'B':'';
-              return <button key={d} ref={d===today?todayTarget:undefined} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))} disabled={!!closed||d>today||!!picking&&!(q?.kospi||q?.kosdaq)}
+              return <button key={d} ref={d===today?todayTarget:undefined} aria-current={d===today?'date':undefined} aria-label={d+' '+(closed||pct(value))+' '+daily.map(e=>e.title).join(" ")} disabled={scheduleOnly?!!picking||!daily.length:!!picking&&!(q?.kospi||q?.kosdaq)}
                 style={value?{background:'rgba('+(value>0?'240,81,103':'74,139,246')+','+(.095+Math.min(.48,Math.round(Math.abs(value)*2)*.066))+')'}:undefined}
-                onClick={()=>selectDay(d)}><strong>{Number(d.slice(-2))}{mark||eventIcon(value)}</strong><span>{closed?'휴장':pct(value)}</span></button>
+                onClick={()=>scheduleOnly?openAgenda(d):selectDay(d)}><strong>{Number(d.slice(-2))}{mark||eventIcon(value)}<EventLabel events={daily} small/></strong><span>{closed?'휴장':pct(value)}</span></button>
             })}
           </div>
         </div>}
@@ -161,6 +193,8 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
             if (!date) return <div className="calendar-blank" key={'blank'+i}/>;
             const closure = closedDates[date] ?? marketClosedReason(date);
             const future = date > today;
+            const daily=eventsOn(date);
+            const scheduleOnly=future||!!closure;
             const day = closure || future ? undefined : byDate.get(date);
             const quotes = closure || future ? undefined : closes[date];
             const hasQuote = Boolean(quotes?.kospi || quotes?.kosdaq);
@@ -173,9 +207,10 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
             return <button key={date} type="button"
               style={day || hasQuote ? {background:calendarBackground[calendarTone(change('kospi'), change('kosdaq'))]} : undefined}
               className={['calendar-day', (day || hasQuote) && 'has-data', date === today && 'is-today', closure && 'is-closed', marked && 'compare-marked'].filter(Boolean).join(' ')}
-              disabled={future || Boolean(closure) || (picking !== null && !hasQuote)} onClick={() => selectDay(date)}
-              aria-label={date + (day||hasQuote? " 코스피 "+pct(change("kospi"))+" 코스닥 "+pct(change("kosdaq")):"") + (closure ? ' '+closure+' 휴장' : picking ? ' 선택 '+picking : day ? ' 시장 기록 상세' : ' 기록 조회') + (marked ? ' · '+marked : '')}>
+              disabled={scheduleOnly?!!picking||!daily.length:!!picking&&!hasQuote} onClick={() => scheduleOnly?openAgenda(date):selectDay(date)}
+              aria-label={date + (day||hasQuote? " 코스피 "+pct(change("kospi"))+" 코스닥 "+pct(change("kosdaq")):"") + (closure ? ' '+closure+' 휴장' : picking ? ' 선택 '+picking : day ? ' 시장 기록 상세' : ' 기록 조회') + (marked ? ' · '+marked : '')+' '+daily.map(e=>e.title).join(" ")}>
               <span className="calendar-date"><strong>{Number(date.slice(8))}{eventIcon(change("kospi"),change("kosdaq"))}<span className="calendar-weekday">{weekdays[i % 5]}</span>{marked && <span className="calendar-mark">{marked}</span>}</strong><small>{status}</small></span>
+              {!closure&&<EventLabel events={daily}/>}
               {(day || hasQuote) && (['kospi','kosdaq'] as const).map(market =>
                 <span className="calendar-index calendar-close-row" key={market}>
                   <span>{market.toUpperCase()}</span><strong aria-label="종가">{n(quotes?.[market]?.price,2)}</strong>
@@ -210,7 +245,7 @@ export default function HistoryWorkspace({ initialDate, initialTab }: { initialD
       </>}
       <footer className="workspace-footer"><span>저장 시각 기준 · KST · 금액은 억원 · 추정 지표는 투자 결과를 보장하지 않습니다.</span><Link href="/">실시간 대시보드로<Icon name="right" size={13}/></Link></footer>
     </main>
-    <nav className="mobile-nav" aria-label="모바일 메뉴"><Link href="/"><Icon name="grid"/><span>대시보드</span></Link>{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} className={tab===key?"active":""} onClick={()=>setTab(key)}><Icon name={key==="calendar"?"calendar":key==="review"?"layers":"chart"}/><span>{key==="calendar"?"캘린더":key==="review"?"월간 평가":"추정 포지션"}</span></button>)}</nav>
-    {detail&&<DayDetail key={detail} date={detail} onClose={()=>setDetail(null)}/>}
+    <nav className="mobile-nav" aria-label="모바일 메뉴"><Link href="/"><Icon name="grid"/><span>대시보드</span></Link>{(Object.keys(tabNames) as Tab[]).map(key=><button key={key} className={tab===key?"active":""} onClick={()=>changeTab(key)}><Icon name={key==="calendar"?"calendar":key==="review"?"layers":"chart"}/><span>{key==="calendar"?"캘린더":key==="review"?"월간 평가":"추정 포지션"}</span></button>)}</nav>
+    {detail&&<DayDetail key={detail} date={detail} agenda={eventsOn(detail)} onClose={()=>setDetail(null)}/>}
   </div>;
 }
